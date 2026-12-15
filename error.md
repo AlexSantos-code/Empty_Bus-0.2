@@ -1,10 +1,20 @@
 # error.md — Revisão do Empty-Bus
 
-Revisão feita sobre `empty-bus03-completo.html`. **Nenhum código foi alterado**: o conteúdo foi apenas separado em `index.html`, `css/style.css` e `js/*.js` (a união dos arquivos é equivalente ao original, ignorando espaços em branco) e todos os scripts passam em `node --check`.
+Revisão inicial feita sobre `empty-bus03-completo.html`: o conteúdo foi separado em `index.html`, `css/style.css` e `js/*.js` (a união dos arquivos é equivalente ao original, ignorando espaços em branco) e todos os scripts passam em `node --check`.
 
-Os itens abaixo são problemas encontrados, **ainda não corrigidos**.
+Os itens abaixo são problemas encontrados. As correções estão sendo feitas **uma de cada vez**, da maior para a menor gravidade, e cada uma só avança depois de testada. Os itens já corrigidos levam ✅ e a versão em que saíram; os demais **ainda não foram corrigidos**.
 
 Gravidade: 🔴 alta · 🟠 média · 🟡 baixa
+
+## Andamento
+
+| Versão | Itens corrigidos |
+|--------|------------------|
+| v0.2.1 | ✅ 1.1 modo escuro em todas as telas · ✅ 1.2 atribuição do mapa visível · ✅ 5.1 foco do teclado visível |
+
+Pendentes de gravidade 🔴: **3.1** (autenticação só no navegador; só se resolve de verdade com um backend). Próximos pela ordem: os 🟠.
+
+Achados novos durante os testes da v0.2.1, ainda não corrigidos: **1.16**, **1.17** e **5.9**.
 
 ---
 
@@ -12,8 +22,8 @@ Gravidade: 🔴 alta · 🟠 média · 🟡 baixa
 
 | # | Gravidade | Arquivo | Problema |
 |---|-----------|---------|----------|
-| 1.1 | 🔴 | `js/config.js` + `css/style.css` | **Modo escuro só afeta Configurações e Perfil.** O tema é aplicado em `<html data-tema>`, mas o CSS só reage em `.cf` e `.cf-err`. Login, Início, Linhas, Linha e Mapa continuam claros. |
-| 1.2 | 🔴 | `js/mapa.js` / `css/style.css` | **O bottom sheet cobre a atribuição do Leaflet/OSM** (canto inferior), que fica atrás do painel com `z-index: 1000`. A licença do OpenStreetMap exige atribuição visível. |
+| 1.1 | ✅ 🔴 | `js/config.js` + `css/style.css` | **Modo escuro só afeta Configurações e Perfil.** O tema é aplicado em `<html data-tema>`, mas o CSS só reage em `.cf` e `.cf-err`. Login, Início, Linhas, Linha e Mapa continuam claros. **✅ Corrigido na v0.2.1:** o tema vale em todas as telas (bloco "MODO ESCURO" no fim de `style.css`), só os tiles de ruas do mapa são escurecidos (classe `tiles-ruas`) e o tema salvo é aplicado no `<head>` para não piscar. |
+| 1.2 | ✅ 🔴 | `js/mapa.js` / `css/style.css` | **O bottom sheet cobre a atribuição do Leaflet/OSM** (canto inferior), que fica atrás do painel com `z-index: 1000`. A licença do OpenStreetMap exige atribuição visível. **✅ Corrigido na v0.2.1:** o `mapa.js` mede a altura do painel (variável `--sheet-h`) e a atribuição sobe acima dele (abaixo de 900 px); em telas baixas a lista do painel é limitada e, com o celular deitado, os botões flutuantes ficam ao lado da busca. Testado em 36 combinações de tamanho, painel e tema. |
 | 1.3 | 🟠 | `js/linhas.js`, `js/mapa.js`, `js/config.js` | **Dados não são separados por usuário.** O perfil usa `painel:perfil:<id>`, mas favoritos de linhas (`painel:linhas-favoritas`), relatos de lotação (`painel:relatos`) e favoritos de paradas (`painel:favoritos`) são globais. Dois usuários no mesmo navegador compartilham tudo isso. |
 | 1.4 | 🟠 | `js/mapa.js` | **Busca por endereço não funciona**, embora o campo diga "Buscar endereço, linha de ônibus...". Só procura nome de parada ou número de linha. Na Home, Enter com um endereço leva ao mapa e resulta em "Nenhuma parada ou linha encontrada". |
 | 1.5 | 🟠 | `js/linhas.js` | **A busca não considera "destinos ou região"** (placeholder da tela Linhas). `matches()` só compara `line`, `name` e `direction`; as paradas em `via` não entram, e todas as linhas têm direção "Centro". |
@@ -27,6 +37,8 @@ Gravidade: 🔴 alta · 🟠 média · 🟡 baixa
 | 1.13 | 🟡 | `js/config.js` | Telefone só valida a quantidade de dígitos; letras e símbolos são aceitos (ex.: `81 abc 91234-5678`) e gravados como estão. |
 | 1.14 | 🟡 | `js/login.js` | Se não há Web Crypto, só aparece um aviso: os formulários continuam ativos e falham com mensagem genérica. |
 | 1.15 | 🟡 | `js/rotas.js` | Título de `#mapa` é "Mapa de Linhas" (sem "- Empty-Bus"), diferente das outras telas. |
+| 1.16 | 🟡 | `js/mapa.js` | **Título do popup cortado.** O botão de fechar (×) do Leaflet fica sobre o texto: "Terminal Central" aparece como "Terminal Centra". *(achado na v0.2.1)* |
+| 1.17 | 🟡 | `css/style.css` | **Pinos do itinerário ovais.** Na tela da linha, os pinos de início e fim aparecem ovais em vez de redondos (visto em 360 px e no desktop). *(achado na v0.2.1)* |
 
 ## 2. Código duplicado, morto ou inconsistente
 
@@ -75,7 +87,7 @@ Observação: o próprio código avisa que é protótipo 100% client-side. Os po
 
 | # | Gravidade | Arquivo | Problema |
 |---|-----------|---------|----------|
-| 5.1 | 🔴 | `css/style.css` | **Foco invisível em áreas brancas:** `:focus-visible` usa outline branco, que some sobre o cartão branco do login (abas, mostrar senha, botão Entrar) e é pouco visível sobre o mapa. |
+| 5.1 | ✅ 🔴 | `css/style.css` | **Foco invisível em áreas brancas:** `:focus-visible` usa outline branco, que some sobre o cartão branco do login (abas, mostrar senha, botão Entrar) e é pouco visível sobre o mapa. **✅ Corrigido na v0.2.1:** o contorno usa a variável `--focus` (branco sobre o roxo, roxo escuro no cartão do login, no mapa e nos botões flutuantes; lilás no modo escuro). Também corrigido: o campo de busca do mapa não tinha nenhum indicador de foco e agora a barra toda ganha contorno. Contraste medido ao percorrer as telas com Tab: 3:1 ou mais em todos os elementos. |
 | 5.2 | 🟠 | `index.html` (mapa) | Botões só com ícone sem nome acessível: localizar, camadas e limpar busca. O campo de busca do mapa e o link voltar também não têm `aria-label`. |
 | 5.3 | 🟠 | `js/linhas.js` | Card com `role="link"` contém um `<button>` de favoritar (interativo dentro de interativo), e o `aria-label` do card sobrescreve o conteúdo, escondendo o botão do leitor de tela. O texto "3 min ›" também é lido de forma estranha. |
 | 5.4 | 🟠 | `js/mapa.js` | Alça do bottom sheet (`.drag-handle`) é um `div` clicável sem teclado/role; não há arrastar de fato. Botões Favoritos/Paradas sem `aria-pressed`. |
@@ -83,6 +95,7 @@ Observação: o próprio código avisa que é protótipo 100% client-side. Os po
 | 5.6 | 🟡 | `js/rotas.js` | Troca de tela não move o foco nem anuncia a nova tela. |
 | 5.7 | 🟡 | `css/style.css` | Contraste estimado abaixo de 4.5:1: `.see-all` (#5cf1ff sobre #9900FF, ~4:1) e título `.cf-hd h2` (#1b0b33 sobre #9900FF, ~3,4:1); `.bus-item.dark` com texto pequeno fica no limite. |
 | 5.8 | 🟡 | `index.html` | Ícones Font Awesome (`<i>`) decorativos sem `aria-hidden="true"`. |
+| 5.9 | 🟡 | `js/mapa.js` | **Marcador no limite da tela.** Em telas baixas um marcador de parada pode ficar no limite inferior ou fora da área visível (ex.: Boa Viagem em 390×800 px, y ≈ 790); ao tabular até ele o foco não aparece na tela. *(achado na v0.2.1)* |
 
 ## 6. Funcionalidades incompletas (placeholders)
 
