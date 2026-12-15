@@ -104,6 +104,7 @@
   const baseLayers = {
     ruas: L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19,
+      className: 'tiles-ruas', // permite escurecer só esta camada no modo escuro
       attribution: '&copy; OpenStreetMap',
     }),
     satelite: L.tileLayer(
@@ -219,6 +220,15 @@
     favBtn.classList.remove('active');
     stopsBtn.classList.remove('active');
   });
+
+  // A atribuição do OpenStreetMap/Leaflet precisa ficar sempre visível (exigência da licença).
+  // O painel inferior cobre o canto de baixo do mapa, então a altura dele vai para --sheet-h
+  // e o CSS sobe a atribuição por essa medida (painel aberto, fechado ou com a tela girada).
+  const mapScreen = $('#screen-map');
+  const syncSheetHeight = () =>
+    mapScreen.style.setProperty('--sheet-h', `${Math.ceil(sheet.getBoundingClientRect().height)}px`);
+  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(syncSheetHeight).observe(sheet);
+  syncSheetHeight();
 
   // ---------- Controles flutuantes ----------
   let userMarker;

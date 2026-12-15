@@ -6,7 +6,7 @@
 }
 [hidden] { display: none !important; }
 body { background-color: #6f10ad; min-height: 100dvh; }
-:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+:focus-visible { outline: 3px solid var(--focus, #fff); outline-offset: 2px; }
 
 .app-container { width: 100%; max-width: 430px; min-height: 100dvh; margin: 0 auto; position: relative; }
 .main-screen { background-color: #9900FF; color: #FFFFFF; padding: 20px 16px 32px; }
@@ -478,4 +478,236 @@ body { background-color: #6f10ad; min-height: 100dvh; }
 .cf :focus-visible { outline-color: #9900FF; }
 [data-tema="escuro"] .cf :focus-visible { outline-color: #fff; }
 .cf-hd :focus-visible { outline-color: #fff; }
+
+/* ==========================================================================
+   RESPONSIVO (tablet e desktop)
+   Seção acrescentada ao final: o layout mobile acima continua sendo a base e
+   não foi alterado. A partir de 600px o fundo roxo ocupa a tela toda e o
+   conteúdo é centralizado com a largura útil --w (via padding lateral, sem
+   mexer no HTML nem no JS).
+   Breakpoints: até 359px (celular pequeno) · 600px (tablet) · 900px (desktop)
+   · 1200px (tela grande)
+   ========================================================================== */
+
+/* celulares bem pequenos */
+@media (max-width: 359px) {
+    .main-screen { padding-inline: 12px; }
+    .auth-screen, .bd-screen { padding-inline: 16px; }
+    .user-info h1, .topbar h1 { font-size: 1.2rem; }
+    .actions-grid { gap: 10px; }
+    .action-card { padding: 14px 12px; }
+    .bd-options { gap: 6px; }
+    .cf-who { gap: 12px; }
+    .cf-av { width: 76px; height: 76px; }
+}
+
+/* tablet: coluna central mais larga, sem as faixas escuras dos lados */
+@media (min-width: 600px) {
+    :root { --w: 560px; }
+
+    .app-container { max-width: none; }
+    .main-screen { padding: 28px max(16px, calc((100% - var(--w)) / 2)) 40px; }
+    .bd-screen { padding: 32px max(22px, calc((100% - var(--w)) / 2)) 32px; }
+
+    /* login centralizado na tela */
+    .auth-screen { padding: 48px 24px; align-items: center; justify-content: center; }
+    .auth-header, .auth-card { width: 100%; max-width: 440px; }
+
+    /* configurações e perfil: folha centralizada; botões do cabeçalho alinhados a ela */
+    .cf-sheet { width: 100%; max-width: 720px; margin-inline: auto; padding: 24px 28px 40px; }
+    .cf-hb.l { left: max(14px, calc(50% - 346px)); }
+    .cf-hb.r { right: max(14px, calc(50% - 346px)); }
+
+    /* mapa: busca e painel inferior centralizados, sem esticar a tela toda */
+    .floating-search-bar { left: 50%; right: auto; width: calc(100% - 32px); max-width: 528px; transform: translateX(-50%); }
+    .bottom-sheet { left: 50%; right: auto; width: 100%; max-width: 560px; transform: translateX(-50%); }
+}
+
+/* desktop */
+@media (min-width: 900px) {
+    :root { --w: 1040px; }
+
+    /* tipografia um pouco maior */
+    .user-info h1, .topbar h1 { font-size: 1.8rem; }
+    .user-info p { font-size: .95rem; }
+    .search-box input { font-size: 1rem; }
+    .section-header h2 { font-size: 1.25rem; }
+    .action-card h3 { font-size: 1rem; }
+    .action-card p { font-size: .8rem; }
+    .bus-details { font-size: .82rem; }
+    .bus-details h4 { font-size: .95rem; }
+
+    /* listas em colunas */
+    .bus-list { grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); }
+    #view-lines .search-box { max-width: 560px; }
+
+    /* Início: busca e atalhos à esquerda, ônibus à direita */
+    #view-home {
+        display: grid;
+        grid-template-columns: 360px minmax(0, 1fr);
+        grid-template-areas:
+            "head   head"
+            "search list"
+            "actions list"
+            "banner list";
+        grid-template-rows: auto auto auto 1fr;
+        column-gap: 32px;
+        align-items: start;
+    }
+    #view-home .app-header { grid-area: head; margin-bottom: 28px; }
+    #view-home .search-box { grid-area: search; }
+    #view-home .actions-grid { grid-area: actions; }
+    #view-home .bus-section { grid-area: list; }
+    #view-home .footer-banner { grid-area: banner; margin-top: 0; }
+
+    /* Linha: ocupação e reporte à esquerda, itinerário à direita */
+    .bd-screen {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        grid-template-areas:
+            "top    top"
+            "card   rtitle"
+            "title  route"
+            "meter  route"
+            "note   route"
+            "report route"
+            "map    route";
+        grid-template-rows: auto auto auto auto auto auto 1fr;
+        column-gap: 40px;
+        align-content: start;
+        padding-block: 36px 40px;
+    }
+    .bd-screen > .bd-top { grid-area: top; }
+    .bd-screen > .bd-card { grid-area: card; }
+    .bd-screen > .bd-title { grid-area: title; }
+    .bd-screen > .bd-meter { grid-area: meter; }
+    .bd-screen > .bd-note { grid-area: note; }
+    .bd-screen > .bd-report { grid-area: report; }
+    .bd-screen > .bd-route-title { grid-area: rtitle; margin-top: 22px; align-self: start; font-size: 18px; }
+    /* a lista começa na mesma linha do título (sobrepostos na célula) e desce 56px para ficar logo abaixo dele */
+    .bd-screen > .bd-route { grid-area: route; grid-row: 2 / -1; align-self: start; margin-top: 56px; justify-content: flex-start; gap: 22px; }
+    .bd-screen > .bd-map { grid-area: map; align-self: start; }
+    .bd-top h1 { font-size: 28px; }
+
+    /* Configurações e Perfil */
+    .cf-hd { height: 96px; }
+    .cf-hd h2 { font-size: 1.3rem; }
+    .cf-sheet { padding: 32px 36px 48px; }
+    .cf-s { font-size: 1.05rem; }
+    .cf-row { padding: 12px 14px; }
+    .cf-tx b { font-size: .95rem; }
+    .cf-tx small { font-size: .8rem; }
+    .cf-wide { font-size: .9rem; }
+
+    /* Mapa: busca e painel viram cartões flutuantes à esquerda (estilo app de mapas) */
+    .floating-search-bar { left: 16px; top: 24px; width: 380px; max-width: none; transform: none; }
+    .floating-controls { top: 24px; }
+    .bottom-sheet { left: 16px; right: auto; bottom: 16px; width: 380px; max-width: none; transform: none; border-radius: 24px; padding: 12px 20px 20px; }
+    /* !important: a lista (.sheet-list) recebe max-height:40vh inline pelo mapa.js */
+    .bottom-sheet .sheet-list { max-height: calc(100dvh - 260px) !important; }
+}
+
+/* telas grandes */
+@media (min-width: 1200px) {
+    :root { --w: 1160px; }
+}
+
+/* Foco do teclado em superfícies claras (item 5.1 do error.md).
+   O contorno padrão é branco (ótimo sobre o roxo), mas some sobre o cartão branco do login e
+   sobre o mapa claro. Nessas áreas a cor vira roxo bem escuro (--focus, lida em :focus-visible).
+   No modo escuro valem as regras [data-tema="escuro"] mais abaixo. */
+.auth-card, .leaflet-container, .floating-controls { --focus: #1b0b33; }
+/* a busca do mapa tinha outline:none e nenhum outro indicador; o contorno vai na barra toda */
+.floating-search-bar:focus-within { outline: 3px solid #1b0b33; outline-offset: 2px; }
+
+/* Atribuição do mapa acima do painel inferior (valor de --sheet-h vem do mapa.js).
+   Só abaixo de 900px: acima disso o painel é um cartão à esquerda e não cobre o canto direito. */
+@media (max-width: 899px) {
+    .map-screen .leaflet-bottom { bottom: calc(var(--sheet-h, 0px) + 6px); }
+    /* Em telas baixas o painel aberto empurraria a atribuição para cima dos botões flutuantes
+       (que terminam em ~201px). A lista nunca passa de 40vh e deixa essa faixa livre.
+       !important: o mapa.js define max-height:40vh inline na lista. */
+    .bottom-sheet .sheet-list { max-height: min(40vh, max(72px, calc(100dvh - 359px))) !important; }
+}
+/* Celular deitado: sem altura para empilhar tudo; os botões flutuantes ficam ao lado da busca */
+@media (max-width: 899px) and (max-height: 500px) {
+    .floating-search-bar { left: 16px; right: 124px; width: auto; max-width: none; transform: none; }
+    .floating-controls { top: 33px; flex-direction: row; }
+}
+
+/* ==========================================================================
+   MODO ESCURO (todas as telas)
+   Ativado por <html data-tema="escuro"> (config.js grava em painel:tema).
+   Config e Perfil já tinham tema próprio (variáveis em .cf); aqui entram
+   login, início, linhas, linha e mapa. Paleta alinhada à de .cf:
+   fundo #1c1626 · cartões #2a2236 · campos #3a2a52 · texto #f3ecff ·
+   texto suave #b9aed0 · destaque #c58bff · roxo escuro #5b0f99
+   ========================================================================== */
+[data-tema="escuro"] { color-scheme: dark; }
+[data-tema="escuro"] body { background-color: #120c1c; }
+[data-tema="escuro"] :focus-visible { outline-color: #c58bff; }
+[data-tema="escuro"] .light :focus-visible { outline-color: #c58bff; }
+[data-tema="escuro"] .floating-search-bar:focus-within { outline-color: #c58bff; }
+
+/* início e linhas */
+[data-tema="escuro"] .main-screen { background-color: #1c1626; color: #f3ecff; }
+[data-tema="escuro"] .user-avatar { background: #3a2a52; color: #f3ecff; }
+[data-tema="escuro"] .search-box { background: #2a2236; color: #b9aed0; }
+[data-tema="escuro"] .search-box input { color: #f3ecff; }
+[data-tema="escuro"] .search-box input::placeholder { color: #b9aed0; }
+[data-tema="escuro"] .search-box:focus-within { outline-color: #c58bff; }
+[data-tema="escuro"] .action-card,
+[data-tema="escuro"] .footer-banner { background: #2a2236; color: #f3ecff; }
+[data-tema="escuro"] .action-card p,
+[data-tema="escuro"] .footer-banner small { color: #b9aed0; }
+[data-tema="escuro"] .action-card > i,
+[data-tema="escuro"] .footer-banner > i { color: #7aa7ff; }
+[data-tema="escuro"] .chip { background: #2a2236; color: #f3ecff; }
+[data-tema="escuro"] .chip[aria-pressed="true"] { background: #1f4fe0; color: #fff; }
+[data-tema="escuro"] .bus-item.dark { background: rgba(255, 255, 255, .08); }
+[data-tema="escuro"] .bus-item.light { background: #2a2236; color: #f3ecff; }
+[data-tema="escuro"] .fav { color: #f1c40f; }
+
+/* login e cadastro */
+[data-tema="escuro"] .auth-screen { background-color: #1c1626; }
+[data-tema="escuro"] .auth-logo { background: #2a2236; color: #c58bff; }
+[data-tema="escuro"] .auth-card { background: #2a2236; box-shadow: 0 4px 14px rgba(0, 0, 0, .45); }
+[data-tema="escuro"] .tabs { background: #1c1626; }
+[data-tema="escuro"] .tab { color: #e2d1f9; }
+[data-tema="escuro"] .tab.active { background: #9900FF; color: #fff; }
+[data-tema="escuro"] .auth-message { background: #17352a; color: #8be0a8; }
+[data-tema="escuro"] .field label { color: #f3ecff; }
+[data-tema="escuro"] .field input[type="text"],
+[data-tema="escuro"] .field input[type="email"],
+[data-tema="escuro"] .field input[type="password"] { background: #3a2a52; color: #f3ecff; }
+[data-tema="escuro"] .field input::placeholder { color: #b9aed0; }
+[data-tema="escuro"] .field input:focus { border-color: #c58bff; }
+[data-tema="escuro"] .field.invalid input { border-color: #ff8a80; }
+[data-tema="escuro"] .toggle-pass { color: #c58bff; }
+[data-tema="escuro"] .remember { color: #b9aed0; }
+[data-tema="escuro"] .error { color: #ff8a80; }
+
+/* detalhe da linha */
+[data-tema="escuro"] .bd-screen { background: #1c1626; color: #f3ecff; }
+[data-tema="escuro"] .bd-fav { background: #3a2a52; color: #f3ecff; }
+[data-tema="escuro"] .bd-fav[aria-pressed="true"] { color: #f1c40f; }
+[data-tema="escuro"] .bd-card { background: #2a2236; color: #f3ecff; }
+[data-tema="escuro"] .bd-dir { color: #b9aed0; }
+[data-tema="escuro"] .bd-report { background: rgba(255, 255, 255, .08); }
+[data-tema="escuro"] .bd-pin::after { border-color: #7aa7ff; }
+
+/* mapa */
+[data-tema="escuro"] .map-placeholder { background-color: #1c1c20; background-image: radial-gradient(#2c2c33 2px, transparent 2px); }
+[data-tema="escuro"] .leaflet-container { background: #1c1c20; }
+/* só os tiles de ruas são invertidos; o satélite continua como está */
+[data-tema="escuro"] .tiles-ruas { filter: invert(1) hue-rotate(180deg) brightness(.95) contrast(.9); }
+[data-tema="escuro"] .leaflet-control-attribution { background: rgba(28, 22, 38, .8); color: #b9aed0; }
+[data-tema="escuro"] .leaflet-control-attribution a { color: #c58bff; }
+[data-tema="escuro"] .leaflet-popup-content-wrapper,
+[data-tema="escuro"] .leaflet-popup-tip { background: #2a2236; color: #f3ecff; }
+[data-tema="escuro"] .floating-search-bar { background-color: #5b0f99; }
+[data-tema="escuro"] .control-btn { background-color: #2a2236; color: #f3ecff; }
+[data-tema="escuro"] .bottom-sheet { background-color: #5b0f99; box-shadow: 0 -6px 20px rgba(0, 0, 0, .5); }
+[data-tema="escuro"] .sheet-button { background-color: #3a2a52; color: #e2d1f9; }
+[data-tema="escuro"] .sheet-button.active { background-color: #e2d1f9; color: #3b0a78; }
     
