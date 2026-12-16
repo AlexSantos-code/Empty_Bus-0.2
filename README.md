@@ -4,7 +4,7 @@ Protótipo web/mobile (largura máxima de 430 px) para acompanhar linhas de ôni
 
 > Status: protótipo/demonstração. Todo o dado é mock e fica no navegador (`localStorage`). Veja [`error.md`](error.md) para os problemas identificados e o andamento das correções.
 >
-> **Versão atual: v0.2.2** · veja o [histórico de versões](#histórico-de-versões).
+> **Versão atual: v0.2.3** · veja o [histórico de versões](#histórico-de-versões).
 
 ## Funcionalidades
 
@@ -15,6 +15,7 @@ Protótipo web/mobile (largura máxima de 430 px) para acompanhar linhas de ôni
 - **Mapa** (Leaflet + OpenStreetMap): paradas, popup, favoritos, geolocalização, camada ruas/satélite e busca.
 - **Configurações e Perfil:** modo escuro, localização, nome, telefone, endereço padrão e foto.
 - **Modo escuro** em todas as telas (login, início, linhas, linha, mapa, configurações e perfil), lembrado entre visitas e aplicado antes da primeira pintura, sem piscar.
+- **Reportar problema** (Configurações > Suporte): formulário que abre o aplicativo de e-mail com a mensagem pronta (veja [Reportar problema](#reportar-problema)).
 - **Layout responsivo:** celular, tablet e desktop (veja [Layout responsivo](#layout-responsivo)).
 - **Acessibilidade:** contorno de foco do teclado visível em fundos claros e escuros; atribuição do OpenStreetMap sempre visível no mapa.
 
@@ -26,17 +27,19 @@ empty-bus/
 ├── css/
 │   └── style.css     # estilos
 ├── js/
+│   ├── versao.js     # versão do app (APP_VERSION): único lugar a alterar a cada versão
 │   ├── auth.js       # cadastro, login e sessão (objeto global Auth)
 │   ├── login.js      # tela #login
 │   ├── linhas.js     # telas #inicio, #linhas e #linha
 │   ├── mapa.js       # tela #mapa (Leaflet)
 │   ├── config.js     # telas #config e #perfil
+│   ├── reportar.js   # tela #reportar (relato por e-mail)
 │   └── rotas.js      # roteador por hash entre as telas
 ├── error.md          # erros e problemas encontrados na revisão
 └── README.md
 ```
 
-A **ordem dos scripts** em `index.html` importa e foi mantida: `auth.js` → Leaflet (CDN) → `login.js` → `linhas.js` → `mapa.js` → `config.js` → `rotas.js`.
+A **ordem dos scripts** em `index.html` importa e foi mantida: `versao.js` → `auth.js` → Leaflet (CDN) → `login.js` → `linhas.js` → `mapa.js` → `config.js` → `reportar.js` → `rotas.js`.
 
 ## Rotas (hash)
 
@@ -49,6 +52,21 @@ A **ordem dos scripts** em `index.html` importa e foi mantida: `auth.js` → Lea
 | `#mapa` (`?q=`, `?linha=`, `?parada=`) | Mapa |
 | `#config` | Configurações |
 | `#perfil` | Perfil |
+| `#reportar` | Reportar problema (abre um e-mail pronto) |
+
+## Reportar problema
+
+Em **Configurações > Suporte > Reportar um problema** o usuário escolhe o tipo (erro, dado incorreto, sugestão ou outro), escreve a mensagem (de 10 a 1000 caracteres) e envia. Como o app não tem backend, o envio monta um link `mailto:` e abre o aplicativo de e-mail do usuário já endereçado a **etealexsantos@outook.com**, com assunto `[Empty-Bus v<versão>] <tipo>`.
+
+- Por padrão a mensagem inclui informações técnicas (versão do app, tela anterior, tamanho da tela, tema, navegador, data e nome/e-mail da conta). O usuário pode desmarcar essa opção e vê tudo no próprio e-mail antes de enviar. Senhas nunca entram no relato.
+- Se o aplicativo de e-mail não abrir, ou a mensagem for grande demais para caber num link, **Copiar mensagem** copia o texto pronto para colar num e-mail.
+- O endereço de destino fica em `js/reportar.js` (`REPORT_EMAIL`) e, por estar no código do site, é público. Quando houver backend, troque o envio por uma chamada `fetch()` à API (por exemplo, uma função serverless que envie o e-mail).
+
+## Como publicar uma versão nova
+
+1. Altere `APP_VERSION` em `js/versao.js`. Ela aparece em Configurações > Sobre o app e no assunto dos relatos.
+2. Acrescente a linha da versão no **Histórico de versões** abaixo, atualize o número em "Versão atual" no topo e marque o que foi corrigido no `error.md`.
+3. Faça o commit e o push. Se o repositório está ligado ao Vercel, o deploy sai sozinho; confirme que ficou em "Ready" antes de testar.
 
 ## Layout responsivo
 
@@ -79,6 +97,8 @@ python -m http.server 8000
 
 Requer internet para carregar Leaflet, Font Awesome, Google Fonts e os tiles do mapa (CDNs).
 
+O projeto é um site estático (sem etapa de build), então também funciona publicado como está, por exemplo no Vercel, que serve tudo por HTTPS. Os dados do `localStorage` são separados por endereço: cada URL (produção e cada preview) tem os próprios usuários, favoritos e tema.
+
 ## Dados salvos no navegador
 
 | Chave | Conteúdo |
@@ -101,7 +121,8 @@ Requer internet para carregar Leaflet, Font Awesome, Google Fonts e os tiles do 
 
 | Versão | O que mudou |
 |--------|-------------|
-| **v0.2.2** | Favoritos de linhas, relatos de lotação e paradas favoritas passam a ser de cada conta (`error.md` 1.3); dados de antes da atualização migram para o primeiro usuário que entrar. |
+| **v0.2.3** | Nova tela **Reportar problema** (Configurações > Suporte), que abre um e-mail pronto para o desenvolvedor; versão do app em um único lugar (`js/versao.js`), usada em "Sobre o app" e nos relatos (antes estava fixa em 1.0.0). |
+| v0.2.2 | Favoritos de linhas, relatos de lotação e paradas favoritas passam a ser de cada conta (`error.md` 1.3); dados de antes da atualização migram para o primeiro usuário que entrar. |
 | v0.2.1 | Layout responsivo/desktop com `@media`; modo escuro em todas as telas (`error.md` 1.1); atribuição do OpenStreetMap sempre visível acima do painel do mapa (1.2); foco do teclado visível em superfícies claras e na busca do mapa (5.1). |
 | v0.2 | Arquivos separados em `index.html`, `css/` e `js/`, com revisão registrada em `error.md` (sem alterações de código). |
 

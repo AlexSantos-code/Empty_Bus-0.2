@@ -479,6 +479,17 @@ body { background-color: #6f10ad; min-height: 100dvh; }
 [data-tema="escuro"] .cf :focus-visible { outline-color: #fff; }
 .cf-hd :focus-visible { outline-color: #fff; }
 
+/* Reportar problema (#reportar): campos extras do formulário */
+.cf-field select, .cf-field textarea { width: 100%; padding: 12px 14px; border-radius: 12px; border: 2px solid transparent; background: var(--row); color: var(--ink); font: inherit; font-size: .9rem; outline: none; }
+.cf-field textarea { resize: vertical; min-height: 120px; line-height: 1.4; }
+.cf-field select:focus, .cf-field textarea:focus { border-color: #9900FF; }
+[data-tema="escuro"] .cf-field select:focus, [data-tema="escuro"] .cf-field textarea:focus { border-color: #c58bff; }
+.cf-count { display: block; margin-top: 4px; text-align: right; font-size: .7rem; color: var(--muted); }
+.cf-help { font-size: .78rem; line-height: 1.4; color: var(--muted); }
+.cf-help strong { color: var(--ink); overflow-wrap: anywhere; }
+.cf-check { display: flex; align-items: flex-start; gap: 10px; font-size: .78rem; line-height: 1.4; color: var(--ink); cursor: pointer; }
+.cf-check input { flex: none; width: 18px; height: 18px; margin-top: 1px; accent-color: #9900FF; }
+
 /* ==========================================================================
    RESPONSIVO (tablet e desktop)
    Seção acrescentada ao final: o layout mobile acima continua sendo a base e

@@ -12,6 +12,7 @@ Gravidade: 🔴 alta · 🟠 média · 🟡 baixa
 |--------|------------------|
 | v0.2.1 | ✅ 1.1 modo escuro em todas as telas · ✅ 1.2 atribuição do mapa visível · ✅ 5.1 foco do teclado visível |
 | v0.2.2 | ✅ 1.3 favoritos, relatos e paradas favoritas separados por usuário |
+| v0.2.3 | novo: tela Reportar problema (e-mail) e versão do app em um único lugar (`js/versao.js`); nenhum item do `error.md` corrigido nesta versão |
 
 Pendentes de gravidade 🔴: **3.1** (autenticação só no navegador; só se resolve de verdade com um backend). Próximos pela ordem: os 🟠 restantes (a partir do 1.4).
 
@@ -100,7 +101,7 @@ Observação: o próprio código avisa que é protótipo 100% client-side. Os po
 
 ## 6. Funcionalidades incompletas (placeholders)
 
-- Configurações: **Privacidade**, **Notificações**, **Ajuda**, **Fale conosco** só mostram toast "em breve"; **Idioma** só informa que existe PT-BR.
+- Configurações: **Privacidade**, **Notificações**, **Ajuda**, **Fale conosco** só mostram toast "em breve" (para contato já existe **Reportar um problema**, que abre um e-mail, desde a v0.2.3); **Idioma** só informa que existe PT-BR.
 - Perfil: botão de notificações mostra sempre "Você não tem novas notificações"; e-mail não pode ser alterado; não há troca de senha nem exclusão de conta.
 - Botões flutuantes e de paradas/favoritos do mapa existem, mas não há rota/itinerário traçado, nem posição dos ônibus no mapa.
 - Dados de ônibus, lotação e tempos são **mock**; contagem regressiva simulada (`tick`) e relatos de lotação ficam só no navegador, sem sincronização entre usuários.

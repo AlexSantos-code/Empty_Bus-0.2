@@ -182,6 +182,7 @@
   <symbol id="mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></symbol>
   <symbol id="phone" viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z"/></symbol>
   <symbol id="edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></symbol>
+  <symbol id="flag" viewBox="0 0 24 24"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></symbol>
 </svg>
 
     <!-- Tela: Configurações (#config) -->
@@ -208,8 +209,9 @@
             <h3 class="cf-s">Suporte</h3>
             <div class="cf-grp">
                 <button class="cf-row" type="button" data-toast="Ajuda: em breve"><span class="cf-ic"><svg aria-hidden="true"><use href="#help"/></svg></span><span class="cf-tx"><b>Ajuda</b><small>Tire suas dúvidas</small></span><svg aria-hidden="true"><use href="#chev"/></svg></button>
+                <a class="cf-row" href="#reportar"><span class="cf-ic"><svg aria-hidden="true"><use href="#flag"/></svg></span><span class="cf-tx"><b>Reportar um problema</b><small>Envie um erro ou sugestão por e-mail</small></span><svg aria-hidden="true"><use href="#chev"/></svg></a>
                 <button class="cf-row" type="button" data-toast="Fale conosco: em breve"><span class="cf-ic"><svg aria-hidden="true"><use href="#chat"/></svg></span><span class="cf-tx"><b>Fale conosco</b><small>Envie sua mensagem</small></span><svg aria-hidden="true"><use href="#chev"/></svg></button>
-                <button class="cf-row" type="button" data-toast="Empty-Bus - versão 1.0.0"><span class="cf-ic"><svg aria-hidden="true"><use href="#info"/></svg></span><span class="cf-tx"><b>Sobre o app</b><small>Versão 1.0.0</small></span><svg aria-hidden="true"><use href="#chev"/></svg></button>
+                <button class="cf-row" type="button" data-toast="Empty-Bus - versão {v}"><span class="cf-ic"><svg aria-hidden="true"><use href="#info"/></svg></span><span class="cf-tx"><b>Sobre o app</b><small data-app-version="Versão {v}"></small></span><svg aria-hidden="true"><use href="#chev"/></svg></button>
             </div>
 
             <button type="button" class="cf-wide" id="logout-btn"><svg aria-hidden="true"><use href="#out"/></svg> Sair da conta</button>
@@ -269,6 +271,40 @@
         </section>
     </main>
 
+    <!-- Tela: Reportar problema (#reportar) - o relato abre um e-mail pronto (js/reportar.js) -->
+    <main id="screen-reportar" class="app-container cf" hidden>
+        <header class="cf-hd">
+            <a class="cf-hb l" href="#config" aria-label="Voltar"><svg aria-hidden="true"><use href="#back"/></svg></a>
+            <h2>Reportar problema</h2>
+        </header>
+        <section class="cf-sheet">
+            <form id="reportar-form" class="cf-form" novalidate>
+                <p class="cf-help">Descreva o que aconteceu. Ao enviar, abrimos seu aplicativo de e-mail com a mensagem pronta para <strong data-report-email></strong>.</p>
+                <div class="cf-field">
+                    <label for="rp-tipo">Tipo</label>
+                    <select id="rp-tipo">
+                        <option value="bug">Erro no aplicativo</option>
+                        <option value="dados">Lotação, horário ou linha incorretos</option>
+                        <option value="sugestao">Sugestão</option>
+                        <option value="outro">Outro assunto</option>
+                    </select>
+                </div>
+                <div class="cf-field">
+                    <label for="rp-msg">Mensagem</label>
+                    <textarea id="rp-msg" rows="6" maxlength="1000" placeholder="O que aconteceu? Em qual tela? O que você esperava ver?"></textarea>
+                    <small class="cf-count" id="rp-count" aria-hidden="true">0/1000</small>
+                </div>
+                <label class="cf-check"><input type="checkbox" id="rp-tech" checked> Incluir informações técnicas (versão do app, tela anterior, navegador, nome e e-mail da conta)</label>
+                <small class="cf-err" id="rp-err" role="alert"></small>
+                <p class="cf-help" id="rp-hint" role="status" hidden></p>
+                <div class="cf-actions">
+                    <button type="button" class="cf-wide ghost" id="rp-copy">Copiar mensagem</button>
+                    <button type="submit" class="cf-wide solid">Enviar por e-mail</button>
+                </div>
+            </form>
+        </section>
+    </main>
+
     <!-- Tela: detalhe da linha / reportar lotação (#linha?linha=201) - montada por JS -->
     <main id="screen-bus" class="app-container bd-screen" hidden></main>
 
@@ -301,12 +337,14 @@
         </div>
     </div>
 
+    <script src="js/versao.js"></script>
     <script src="js/auth.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
     <script src="js/login.js"></script>
     <script src="js/linhas.js"></script>
     <script src="js/mapa.js"></script>
     <script src="js/config.js"></script>
+    <script src="js/reportar.js"></script>
     <script src="js/rotas.js"></script>
 </body>
 </html>
