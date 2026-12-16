@@ -8,7 +8,8 @@
  *  - Favoritos persistidos em localStorage
  *  - Geolocalização do usuário
  *  - Alternância de camada (ruas / satélite)
- *  - Busca por parada ou linha (também via ?q= e ?linha=)
+ *  - Busca por parada, linha ou endereço (também via ?q= e ?linha=). Endereços usam o Nominatim
+ *    (busca do OpenStreetMap), só depois de não achar parada/linha e só quando o usuário aperta Enter
  *  - Bottom sheet com listas
  *
  * As coordenadas são aproximadas e servem de exemplo: troque STOPS por dados da sua API.
@@ -25,6 +26,24 @@
   ];
   const RECIFE = [-8.0476, -34.877];
   const FAV_KEY = 'painel:favoritos';
+
+  // Busca de endereços: Nominatim (OpenStreetMap), chamado direto do navegador, sem chave.
+  // Política de uso do serviço público: no máximo 1 requisição por segundo, sem autocompletar e sem
+  // repetir buscas iguais. Por isso: só no Enter, intervalo mínimo entre pedidos e cache em memória.
+  const GEOCODER = 'https://nominatim.openstreetmap.org/search';
+  const GEO_VIEWBOX = '-35.15,-7.90,-34.80,-8.30'; // esquerda,topo,direita,base: Grande Recife
+  const GEO_LIMIT = 5;
+  const GEO_MIN_INTERVAL = 1100; // ms entre pedidos
+  const GEO_TIMEOUT = 8000; // ms
+  const GEO_MESSAGES = {
+    network: 'Sem conexão para buscar o endereço. Tente novamente.',
+    timeout: 'A busca de endereço demorou demais. Tente novamente.',
+    rate: 'Muitas buscas seguidas. Aguarde alguns segundos e tente de novo.',
+    http: 'O serviço de busca de endereços está indisponível no momento.',
+  };
+  const ROW_STYLE =
+    'display:flex;justify-content:space-between;align-items:center;width:100%;padding:12px;' +
+    'background:none;border:0;border-bottom:1px solid rgba(255,255,255,.25);text-align:left;cursor:pointer;font:inherit;color:#fff;';
 
   // ---------- Utilitários ----------
   const $ = (sel, root = document) => root.querySelector(sel);
@@ -68,6 +87,11 @@
     t.style.display = 'block';
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => (t.style.display = 'none'), 3000);
+  }
+  function hideToast() {
+    clearTimeout(toastTimer);
+    const t = $('#toast');
+    if (t) t.style.display = 'none';
   }
 
   // ---------- Elementos ----------
@@ -163,14 +187,45 @@
   panel.hidden = true;
   panel.style.cssText = 'max-height:40vh;overflow-y:auto;margin-top:12px;';
   sheet.appendChild(panel);
-  let panelMode = null; // 'favoritos' | 'paradas' | null
+  let panelMode = null; // 'favoritos' | 'paradas' | 'enderecos' | null
+  let addressResults = []; // resultados da última busca de endereço com mais de um resultado
+
+  function closePanel() {
+    panelMode = null;
+    panel.hidden = true;
+    favBtn.classList.remove('active');
+    stopsBtn.classList.remove('active');
+  }
 
   function focusStop(stop) {
     map.flyTo([stop.lat, stop.lng], 16, { duration: 0.8 });
     markers.get(stop.id)?.openPopup();
   }
 
+  function renderAddressList() {
+    panel.replaceChildren();
+    const title = el('p', '', 'Encontramos mais de um endereço. Escolha um:');
+    title.style.cssText = 'color:#fff;opacity:.85;padding:4px 12px 8px;font-size:.85rem;';
+    panel.appendChild(title);
+    addressResults.forEach((r) => {
+      const row = el('button', 'sheet-row');
+      row.type = 'button';
+      row.style.cssText = ROW_STYLE;
+      const info = el('span');
+      info.append(el('strong', '', r.label));
+      if (r.detail) info.append(el('br'), el('small', '', r.detail));
+      row.append(info);
+      row.addEventListener('click', () => {
+        closePanel();
+        focusAddress(r);
+      });
+      panel.appendChild(row);
+    });
+  }
+
   function renderPanel() {
+    if (panelMode === 'enderecos') return renderAddressList();
+
     const items =
       panelMode === 'favoritos' ? STOPS.filter((s) => favorites.has(s.id)) : STOPS;
 
@@ -186,9 +241,7 @@
     items.forEach((stop) => {
       const row = el('button', 'sheet-row');
       row.type = 'button';
-      row.style.cssText =
-        'display:flex;justify-content:space-between;align-items:center;width:100%;padding:12px;' +
-        'background:none;border:0;border-bottom:1px solid rgba(255,255,255,.25);text-align:left;cursor:pointer;font:inherit;color:#fff;';
+      row.style.cssText = ROW_STYLE;
       const info = el('span');
       info.append(el('strong', '', stop.name), el('br'), el('small', '', `Linhas: ${stop.lines.join(', ')}`));
       row.append(info, el('span', '', favorites.has(stop.id) ? '★' : ''));
@@ -208,12 +261,7 @@
   favBtn.addEventListener('click', () => setPanel('favoritos'));
   stopsBtn.addEventListener('click', () => setPanel('paradas'));
   handle.style.cursor = 'pointer';
-  handle.addEventListener('click', () => {
-    panelMode = null;
-    panel.hidden = true;
-    favBtn.classList.remove('active');
-    stopsBtn.classList.remove('active');
-  });
+  handle.addEventListener('click', closePanel);
 
   // A atribuição do OpenStreetMap/Leaflet precisa ficar sempre visível (exigência da licença).
   // O painel inferior cobre o canto de baixo do mapa, então a altura dele vai para --sheet-h
@@ -257,7 +305,172 @@
   });
 
   // ---------- Busca ----------
+  const geoCache = new Map(); // consulta normalizada -> resultados
+  let geoToken = 0; // identifica a busca mais recente: respostas antigas são ignoradas
+  let geoAbort = null;
+  let geoLastCall = 0;
+  let addressMarker = null;
+
+  const toRad = (d) => (d * Math.PI) / 180;
+  function distanceM(a, b) {
+    const dLat = toRad(b[0] - a[0]);
+    const dLng = toRad(b[1] - a[1]);
+    const h = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(a[0])) * Math.cos(toRad(b[0])) * Math.sin(dLng / 2) ** 2;
+    return 2 * 6371000 * Math.asin(Math.sqrt(h));
+  }
+  const formatDistance = (m) => (m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toFixed(1).replace('.', ',')} km`);
+
+  function nearestStop(lat, lng) {
+    let best = null;
+    STOPS.forEach((s) => {
+      const d = distanceM([lat, lng], [s.lat, s.lng]);
+      if (!best || d < best.dist) best = { stop: s, dist: d };
+    });
+    return best;
+  }
+
+  function clearAddressMarker() {
+    if (addressMarker) {
+      map.removeLayer(addressMarker);
+      addressMarker = null;
+    }
+  }
+
+  const addressIcon = () =>
+    L.divIcon({
+      className: 'stop-marker address-marker',
+      html: '<div class="address-pin"><i class="fa-solid fa-location-dot"></i></div>',
+      iconSize: [34, 34],
+      iconAnchor: [17, 17],
+      popupAnchor: [0, -16],
+    });
+
+  function buildAddressPopup(r) {
+    const box = el('div');
+    box.append(el('strong', '', r.label));
+    if (r.detail) box.append(el('br'), el('span', '', r.detail));
+    const near = nearestStop(r.lat, r.lng);
+    if (near) {
+      box.append(el('br'), el('span', '', `Parada mais próxima: ${near.stop.name} (${formatDistance(near.dist)})`));
+      const btn = el('button', '', 'Ir para a parada');
+      btn.style.cssText = 'display:block;margin-top:8px;padding:6px 10px;border:0;border-radius:8px;background:#1e6fff;color:#fff;cursor:pointer;';
+      btn.addEventListener('click', () => {
+        map.closePopup();
+        focusStop(near.stop);
+      });
+      box.appendChild(btn);
+    }
+    return box;
+  }
+
+  function focusAddress(r) {
+    clearAddressMarker();
+    addressMarker = L.marker([r.lat, r.lng], { icon: addressIcon(), title: r.label, keyboard: true })
+      .bindPopup(() => buildAddressPopup(r))
+      .addTo(map);
+    map.flyTo([r.lat, r.lng], 17, { duration: 0.8 });
+    addressMarker.openPopup();
+  }
+
+  // Converte a resposta do Nominatim em itens seguros: valida coordenadas e mantém só texto (nunca HTML).
+  function parseGeoResults(data) {
+    if (!Array.isArray(data)) return [];
+    const out = [];
+    data.forEach((item) => {
+      const lat = parseFloat(item?.lat);
+      const lng = parseFloat(item?.lon);
+      if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
+      if (lat < -90 || lat > 90 || lng < -180 || lng > 180) return;
+      const full = String(item.display_name || '').trim();
+      if (!full) return;
+      const parts = full.split(',').map((p) => p.trim()).filter(Boolean);
+      out.push({
+        lat,
+        lng,
+        label: parts.slice(0, 2).join(', ').slice(0, 120),
+        detail: parts.slice(2, 5).join(', ').slice(0, 140),
+      });
+    });
+    return out;
+  }
+
+  async function geocode(query, token) {
+    const key = normalize(query);
+    if (geoCache.has(key)) return geoCache.get(key);
+
+    const wait = geoLastCall + GEO_MIN_INTERVAL - Date.now();
+    if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+    if (token !== geoToken) return null; // outra busca começou enquanto esperava
+
+    if (geoAbort) geoAbort.abort();
+    const ctrl = new AbortController();
+    geoAbort = ctrl;
+    let timedOut = false;
+    const timer = setTimeout(() => { timedOut = true; ctrl.abort(); }, GEO_TIMEOUT);
+    geoLastCall = Date.now();
+
+    const params = new URLSearchParams({
+      format: 'jsonv2',
+      q: query,
+      limit: String(GEO_LIMIT),
+      countrycodes: 'br',
+      'accept-language': 'pt-BR',
+      viewbox: GEO_VIEWBOX,
+      bounded: '1',
+    });
+    try {
+      const res = await fetch(`${GEOCODER}?${params}`, { signal: ctrl.signal, headers: { Accept: 'application/json' } });
+      if (res.status === 429) throw Object.assign(new Error('rate'), { kind: 'rate' });
+      if (!res.ok) throw Object.assign(new Error('http'), { kind: 'http' });
+      const results = parseGeoResults(await res.json());
+      geoCache.set(key, results);
+      return results;
+    } catch (err) {
+      if (err.kind) throw err;
+      if (err.name === 'AbortError') {
+        if (timedOut) throw Object.assign(err, { kind: 'timeout' });
+        return null; // cancelada por uma busca mais nova
+      }
+      throw Object.assign(err, { kind: 'network' });
+    } finally {
+      clearTimeout(timer);
+      if (geoAbort === ctrl) geoAbort = null;
+    }
+  }
+
+  async function searchAddress(query) {
+    const token = ++geoToken;
+    toast('Buscando endereço…');
+    let results;
+    try {
+      results = await geocode(query, token);
+    } catch (err) {
+      if (token === geoToken) toast(GEO_MESSAGES[err.kind] || GEO_MESSAGES.network);
+      return;
+    }
+    if (token !== geoToken || results === null) return; // resposta antiga: ignora
+    hideToast();
+    if (!results.length) return toast('Nenhuma parada, linha ou endereço encontrado na região do Recife.');
+
+    if (results.length === 1) {
+      closePanel();
+      return focusAddress(results[0]);
+    }
+    addressResults = results;
+    panelMode = 'enderecos';
+    panel.hidden = false;
+    favBtn.classList.remove('active');
+    stopsBtn.classList.remove('active');
+    renderPanel();
+    map.flyToBounds(L.latLngBounds(results.map((r) => [r.lat, r.lng])), { padding: [60, 60], maxZoom: 16 });
+  }
+
   function search(query) {
+    geoToken++; // qualquer busca nova invalida uma busca de endereço em andamento
+    if (geoAbort) geoAbort.abort();
+    clearAddressMarker();
+    if (panelMode === 'enderecos') closePanel();
+
     const q = normalize(query);
     if (!q) return resetView();
 
@@ -265,7 +478,12 @@
       (s) => normalize(s.name).includes(q) || s.lines.some((l) => normalize(l).includes(q))
     );
 
-    if (!found.length) return toast('Nenhuma parada ou linha encontrada.');
+    if (!found.length) {
+      // Só números curtos são número de linha: não vale geocodificar
+      if (/^\d{1,4}$/.test(q)) return toast('Nenhuma parada ou linha encontrada.');
+      if (q.length < 3) return toast('Digite pelo menos 3 letras para buscar.');
+      return searchAddress(query.trim());
+    }
 
     stopsLayer.clearLayers();
     found.forEach((s) => markers.get(s.id).addTo(stopsLayer));
@@ -285,7 +503,7 @@
 
   clearBtn.addEventListener('click', () => {
     searchInput.value = '';
-    resetView();
+    search('');
     searchInput.focus();
   });
 

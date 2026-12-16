@@ -4,7 +4,7 @@ Protótipo web/mobile (largura máxima de 430 px) para acompanhar linhas de ôni
 
 > Status: protótipo/demonstração. Todo o dado é mock e fica no navegador (`localStorage`). Veja [`error.md`](error.md) para os problemas identificados e o andamento das correções.
 >
-> **Versão atual: v0.2.3** · veja o [histórico de versões](#histórico-de-versões).
+> **Versão atual: v0.2.4** · veja o [histórico de versões](#histórico-de-versões).
 
 ## Funcionalidades
 
@@ -12,7 +12,7 @@ Protótipo web/mobile (largura máxima de 430 px) para acompanhar linhas de ôni
 - **Início:** saudação por horário, busca e os próximos ônibus com tempo de chegada e lotação (Vazio / Moderado / Cheio).
 - **Linhas de ônibus:** busca, filtros (Todas / Mais próximos / Favoritos) e favoritar linhas.
 - **Detalhe da linha:** ocupação, **reportar lotação**, itinerário e atalho para o mapa.
-- **Mapa** (Leaflet + OpenStreetMap): paradas, popup, favoritos, geolocalização, camada ruas/satélite e busca.
+- **Mapa** (Leaflet + OpenStreetMap): paradas, popup, favoritos, geolocalização, camada ruas/satélite e busca por parada, linha **ou endereço** (endereços via Nominatim/OpenStreetMap, só na região do Grande Recife; o texto digitado é enviado a esse serviço de terceiros apenas ao apertar Enter, sem achar parada/linha antes).
 - **Configurações e Perfil:** modo escuro, localização, nome, telefone, endereço padrão e foto.
 - **Modo escuro** em todas as telas (login, início, linhas, linha, mapa, configurações e perfil), lembrado entre visitas e aplicado antes da primeira pintura, sem piscar.
 - **Reportar problema** (Configurações > Suporte): formulário que abre o aplicativo de e-mail com a mensagem pronta (veja [Reportar problema](#reportar-problema)).
@@ -122,6 +122,7 @@ O projeto é um site estático (sem etapa de build), então também funciona pub
 | Versão | O que mudou |
 |--------|-------------|
 | **v0.2.3** | Nova tela **Reportar problema** (Configurações > Suporte), que abre um e-mail pronto para o desenvolvedor; versão do app em um único lugar (`js/versao.js`), usada em "Sobre o app" e nos relatos (antes estava fixa em 1.0.0). |
+| **v0.2.4** | Busca por **endereço** no mapa e na Home (`error.md` 1.4): se não houver parada/linha com o texto, o endereço é procurado no Nominatim (OpenStreetMap) na região do Recife; 1 resultado vai direto ao pino, vários viram uma lista para escolher; o popup mostra a parada mais próxima. Uso leve do serviço público: só no Enter, mínimo de 1,1 s entre pedidos, cache e tempo limite de 8 s. |
 | v0.2.2 | Favoritos de linhas, relatos de lotação e paradas favoritas passam a ser de cada conta (`error.md` 1.3); dados de antes da atualização migram para o primeiro usuário que entrar. |
 | v0.2.1 | Layout responsivo/desktop com `@media`; modo escuro em todas as telas (`error.md` 1.1); atribuição do OpenStreetMap sempre visível acima do painel do mapa (1.2); foco do teclado visível em superfícies claras e na busca do mapa (5.1). |
 | v0.2 | Arquivos separados em `index.html`, `css/` e `js/`, com revisão registrada em `error.md` (sem alterações de código). |
