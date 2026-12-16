@@ -11,8 +11,9 @@ Gravidade: 🔴 alta · 🟠 média · 🟡 baixa
 | Versão | Itens corrigidos |
 |--------|------------------|
 | v0.2.1 | ✅ 1.1 modo escuro em todas as telas · ✅ 1.2 atribuição do mapa visível · ✅ 5.1 foco do teclado visível |
+| v0.2.2 | ✅ 1.3 favoritos, relatos e paradas favoritas separados por usuário |
 
-Pendentes de gravidade 🔴: **3.1** (autenticação só no navegador; só se resolve de verdade com um backend). Próximos pela ordem: os 🟠.
+Pendentes de gravidade 🔴: **3.1** (autenticação só no navegador; só se resolve de verdade com um backend). Próximos pela ordem: os 🟠 restantes (a partir do 1.4).
 
 Achados novos durante os testes da v0.2.1, ainda não corrigidos: **1.16**, **1.17** e **5.9**.
 
@@ -24,7 +25,7 @@ Achados novos durante os testes da v0.2.1, ainda não corrigidos: **1.16**, **1.
 |---|-----------|---------|----------|
 | 1.1 | ✅ 🔴 | `js/config.js` + `css/style.css` | **Modo escuro só afeta Configurações e Perfil.** O tema é aplicado em `<html data-tema>`, mas o CSS só reage em `.cf` e `.cf-err`. Login, Início, Linhas, Linha e Mapa continuam claros. **✅ Corrigido na v0.2.1:** o tema vale em todas as telas (bloco "MODO ESCURO" no fim de `style.css`), só os tiles de ruas do mapa são escurecidos (classe `tiles-ruas`) e o tema salvo é aplicado no `<head>` para não piscar. |
 | 1.2 | ✅ 🔴 | `js/mapa.js` / `css/style.css` | **O bottom sheet cobre a atribuição do Leaflet/OSM** (canto inferior), que fica atrás do painel com `z-index: 1000`. A licença do OpenStreetMap exige atribuição visível. **✅ Corrigido na v0.2.1:** o `mapa.js` mede a altura do painel (variável `--sheet-h`) e a atribuição sobe acima dele (abaixo de 900 px); em telas baixas a lista do painel é limitada e, com o celular deitado, os botões flutuantes ficam ao lado da busca. Testado em 36 combinações de tamanho, painel e tema. |
-| 1.3 | 🟠 | `js/linhas.js`, `js/mapa.js`, `js/config.js` | **Dados não são separados por usuário.** O perfil usa `painel:perfil:<id>`, mas favoritos de linhas (`painel:linhas-favoritas`), relatos de lotação (`painel:relatos`) e favoritos de paradas (`painel:favoritos`) são globais. Dois usuários no mesmo navegador compartilham tudo isso. |
+| 1.3 | ✅ 🟠 | `js/linhas.js`, `js/mapa.js`, `js/config.js` | **Dados não são separados por usuário.** O perfil usa `painel:perfil:<id>`, mas favoritos de linhas (`painel:linhas-favoritas`), relatos de lotação (`painel:relatos`) e favoritos de paradas (`painel:favoritos`) são globais. Dois usuários no mesmo navegador compartilham tudo isso. **✅ Corrigido na v0.2.2:** as três chaves passam a ser `<chave>:<id do usuário>` (`Auth.readUserData/writeUserData` em `auth.js`). Além das chaves globais, havia um segundo problema: favoritos e votos eram lidos só quando a página carregava, e logout/login não recarregam a página, então a conta seguinte herdava os dados da anterior *na memória* e os regravava no armazenamento dela. Agora `linhas.js` e `mapa.js` recarregam os dados quando o usuário muda (e a busca e o filtro do usuário anterior são limpos). Os dados antigos (chaves globais) migram para o primeiro usuário que entrar depois da atualização e a chave antiga é removida. Testado com duas contas na mesma aba, com recarga da página e com a migração (19 verificações). |
 | 1.4 | 🟠 | `js/mapa.js` | **Busca por endereço não funciona**, embora o campo diga "Buscar endereço, linha de ônibus...". Só procura nome de parada ou número de linha. Na Home, Enter com um endereço leva ao mapa e resulta em "Nenhuma parada ou linha encontrada". |
 | 1.5 | 🟠 | `js/linhas.js` | **A busca não considera "destinos ou região"** (placeholder da tela Linhas). `matches()` só compara `line`, `name` e `direction`; as paradas em `via` não entram, e todas as linhas têm direção "Centro". |
 | 1.6 | 🟠 | `js/config.js` | **Salvar perfil não é atômico.** `Auth.updateName()` grava o nome antes de `writeProfile()`. Se a segunda gravação falhar, o nome muda mas telefone e endereço não, e o usuário vê erro. |

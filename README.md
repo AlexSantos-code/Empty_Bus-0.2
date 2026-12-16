@@ -4,7 +4,7 @@ Protótipo web/mobile (largura máxima de 430 px) para acompanhar linhas de ôni
 
 > Status: protótipo/demonstração. Todo o dado é mock e fica no navegador (`localStorage`). Veja [`error.md`](error.md) para os problemas identificados e o andamento das correções.
 >
-> **Versão atual: v0.2.1** · veja o [histórico de versões](#histórico-de-versões).
+> **Versão atual: v0.2.2** · veja o [histórico de versões](#histórico-de-versões).
 
 ## Funcionalidades
 
@@ -86,10 +86,10 @@ Requer internet para carregar Leaflet, Font Awesome, Google Fonts e os tiles do 
 | `painel:usuarios` | usuários cadastrados (com hash da senha) |
 | `painel:sessao` | sessão atual (`sessionStorage` ou `localStorage`) |
 | `painel:perfil:<id>` | telefone, endereço e foto do usuário |
-| `painel:linhas-favoritas` | linhas favoritas |
-| `painel:favoritos` | paradas favoritas |
-| `painel:relatos` | voto de lotação do usuário por linha |
-| `painel:tema` / `painel:localizacao` | preferências de tema e localização |
+| `painel:linhas-favoritas:<id>` | linhas favoritas do usuário |
+| `painel:favoritos:<id>` | paradas favoritas do usuário |
+| `painel:relatos:<id>` | voto de lotação do usuário por linha |
+| `painel:tema` / `painel:localizacao` | preferências de tema e localização (são do aparelho: valem para todas as contas deste navegador) |
 
 ## Observações
 
@@ -101,7 +101,8 @@ Requer internet para carregar Leaflet, Font Awesome, Google Fonts e os tiles do 
 
 | Versão | O que mudou |
 |--------|-------------|
-| **v0.2.1** | Layout responsivo/desktop com `@media`; modo escuro em todas as telas (`error.md` 1.1); atribuição do OpenStreetMap sempre visível acima do painel do mapa (1.2); foco do teclado visível em superfícies claras e na busca do mapa (5.1). |
+| **v0.2.2** | Favoritos de linhas, relatos de lotação e paradas favoritas passam a ser de cada conta (`error.md` 1.3); dados de antes da atualização migram para o primeiro usuário que entrar. |
+| v0.2.1 | Layout responsivo/desktop com `@media`; modo escuro em todas as telas (`error.md` 1.1); atribuição do OpenStreetMap sempre visível acima do painel do mapa (1.2); foco do teclado visível em superfícies claras e na busca do mapa (5.1). |
 | v0.2 | Arquivos separados em `index.html`, `css/` e `js/`, com revisão registrada em `error.md` (sem alterações de código). |
 
 ## Dependências externas (CDN)
