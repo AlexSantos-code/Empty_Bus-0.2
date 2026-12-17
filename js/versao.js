@@ -7,7 +7,7 @@
  * Ao publicar uma versão nova: altere APP_VERSION aqui e acrescente a linha no histórico do README.md.
  * Deve ser o primeiro script carregado em index.html.
  */
-const APP_VERSION = '0.2.4';
+const APP_VERSION = '0.2.5';
 
 (() => {
   // Textos com {v} no HTML são preenchidos com a versão: data-app-version="Versão {v}" (conteúdo)

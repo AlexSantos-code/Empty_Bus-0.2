@@ -4,7 +4,7 @@ Protótipo web/mobile (largura máxima de 430 px) para acompanhar linhas de ôni
 
 > Status: protótipo/demonstração. Todo o dado é mock e fica no navegador (`localStorage`). Veja [`error.md`](error.md) para os problemas identificados e o andamento das correções.
 >
-> **Versão atual: v0.2.4** · veja o [histórico de versões](#histórico-de-versões).
+> **Versão atual: v0.2.5** · veja o [histórico de versões](#histórico-de-versões).
 
 ## Funcionalidades
 
@@ -123,6 +123,7 @@ O projeto é um site estático (sem etapa de build), então também funciona pub
 |--------|-------------|
 | **v0.2.3** | Nova tela **Reportar problema** (Configurações > Suporte), que abre um e-mail pronto para o desenvolvedor; versão do app em um único lugar (`js/versao.js`), usada em "Sobre o app" e nos relatos (antes estava fixa em 1.0.0). |
 | **v0.2.4** | Busca por **endereço** no mapa e na Home (`error.md` 1.4): se não houver parada/linha com o texto, o endereço é procurado no Nominatim (OpenStreetMap) na região do Recife; 1 resultado vai direto ao pino, vários viram uma lista para escolher; o popup mostra a parada mais próxima. Uso leve do serviço público: só no Enter, mínimo de 1,1 s entre pedidos, cache e tempo limite de 8 s. |
+| **v0.2.5** | A busca de linhas (Início e Linhas) agora também encontra por **destino ou região**: ruas, bairros e pontos do itinerário de cada linha, sem diferenciar maiúsculas/acentos (`error.md` 1.5). |
 | v0.2.2 | Favoritos de linhas, relatos de lotação e paradas favoritas passam a ser de cada conta (`error.md` 1.3); dados de antes da atualização migram para o primeiro usuário que entrar. |
 | v0.2.1 | Layout responsivo/desktop com `@media`; modo escuro em todas as telas (`error.md` 1.1); atribuição do OpenStreetMap sempre visível acima do painel do mapa (1.2); foco do teclado visível em superfícies claras e na busca do mapa (5.1). |
 | v0.2 | Arquivos separados em `index.html`, `css/` e `js/`, com revisão registrada em `error.md` (sem alterações de código). |

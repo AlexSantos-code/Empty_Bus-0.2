@@ -86,7 +86,8 @@
   const listLines = $('#list-lines');
   const matches = (b, q) => {
     const n = normalize(q);
-    return !n || [b.line, b.name, b.direction].some((v) => normalize(v).includes(n));
+    // Número, nome, direção e também as ruas/bairros do itinerário (via), para achar por destino ou região
+    return !n || [b.line, b.name, b.direction, ...(Array.isArray(b.via) ? b.via : [])].some((v) => normalize(v).includes(n));
   };
   const formatTime = (min) => (min <= 0 ? 'Chegando ›' : `${min} min ›`);
 
