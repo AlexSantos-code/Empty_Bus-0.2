@@ -1,9 +1,9 @@
 import { useEffect } from 'react';
 import { countsFor, STATUS_CLASS, useData } from '../lib/DataContext.jsx';
+import { METER_LEVEL, METER_SEGMENTS } from '../lib/occupancy.js';
 import { getCameFromList, redirect, useRoute } from '../lib/router.js';
 
 const NOTES = { full: 'Ainda há espaço para ficar em pé', mid: 'Há assentos e espaço em pé', empty: 'Há muitos assentos disponíveis' };
-const LEVEL = { full: 4, mid: 3, empty: 1 };
 const REPORT_OPTIONS = [['empty', 'Vazio'], ['mid', 'Moderado'], ['full', 'Cheio']];
 const formatEta = (min) => (min <= 0 ? 'Chegando' : `${min} min`);
 const people = (n) => `${n} ${n === 1 ? 'pessoa' : 'pessoas'}`;
@@ -47,8 +47,8 @@ export default function Bus() {
       </section>
 
       <h2 className="bd-title">Ocupação de ônibus</h2>
-      <div className={`bd-meter ${cls}`} role="img" aria-label={`Ocupação: ${LEVEL[cls]} de 5 níveis`}>
-        {[0, 1, 2, 3, 4].map((i) => <span key={i} className={i < LEVEL[cls] ? '' : 'off'}></span>)}
+      <div className={`bd-meter ${cls}`} role="img" aria-label={`Ocupação: ${METER_LEVEL[cls]} de ${METER_SEGMENTS} níveis`}>
+        {Array.from({ length: METER_SEGMENTS }, (_, i) => <span key={i} className={i < METER_LEVEL[cls] ? '' : 'off'}></span>)}
       </div>
       <p className="bd-note"><i className="fa-solid fa-user"></i> {NOTES[cls]}</p>
 
