@@ -2,14 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import Icon from '../components/Icon.jsx';
 import { useAuth } from '../lib/AuthContext.jsx';
 import { getPreviousName } from '../lib/router.js';
-import { store } from '../lib/store.js';
+import { readProfile, saveProfile, writeProfile } from '../lib/profile.js';
 import { useToast } from '../lib/ToastContext.jsx';
-
-const profileKey = (u) => `painel:perfil:${u.id}`;
-const readProfile = (u) => {
-  try { return JSON.parse(localStorage.getItem(profileKey(u))) || {}; } catch { return {}; }
-};
-const writeProfile = (u, p) => store.set(profileKey(u), JSON.stringify(p));
 
 function InfoRow({ icon, title, value, onClick, id }) {
   return (
@@ -61,11 +55,9 @@ export default function Profile() {
     if (name.length < 2) return fail('Informe seu nome (mínimo 2 letras).', 'pf-name');
     if (phone && (digits.length < 10 || digits.length > 11)) return fail('Telefone inválido. Use DDD + número.', 'pf-phone');
 
-    // (mesma ordem da v0.2: o item 1.6 do error.md, "salvar não é atômico", continua pendente)
-    const result = updateName(name);
-    if (!result.ok) return fail(result.error, 'pf-name');
-    const next = { ...readProfile(user), phone, address };
-    if (!writeProfile(user, next)) return fail('Não foi possível salvar neste navegador.');
+    const saved = saveProfile(user, { name, phone, address }, updateName);
+    if (!saved.ok) return fail(saved.error, saved.field);
+    const next = saved.profile;
 
     setProfile(next);
     setEditing(false);
