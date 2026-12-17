@@ -15,11 +15,11 @@ Gravidade: 🔴 alta · 🟠 média · 🟡 baixa
 | v0.2.3 | novo: tela Reportar problema (e-mail) e versão do app em um único lugar (`js/versao.js`); nenhum item do `error.md` corrigido nesta versão |
 | v0.2.4 | ✅ 1.4 busca por endereço no mapa e na Home |
 | v0.2.5 | ✅ 1.5 busca de linhas por destino/região |
-| v0.3.0 | migração para Vite + React (mesma aparência e comportamento da v0.2.5); nenhum item do `error.md` corrigido nesta versão |
+| v0.2.6 | migração para Vite + React (mesma aparência e comportamento da v0.2.5); nenhum item do `error.md` corrigido nesta versão |
 
-**Onde ficou cada arquivo desde a v0.3.0** (as colunas "Arquivo" abaixo guardam os nomes da v0.2.x):
+**Onde ficou cada arquivo desde a v0.2.6** (as colunas "Arquivo" abaixo guardam os nomes da v0.2.x):
 
-| v0.2.x | v0.3.0 |
+| v0.2.x | v0.2.6 |
 |--------|--------|
 | `js/auth.js` | `src/lib/auth.js` (+ `AuthContext.jsx`) |
 | `js/login.js` | `src/screens/Login.jsx` |
