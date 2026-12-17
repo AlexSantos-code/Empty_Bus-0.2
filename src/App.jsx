@@ -1,0 +1,62 @@
+import { useEffect } from 'react';
+import { AuthProvider, useAuth } from './lib/AuthContext.jsx';
+import { DataProvider } from './lib/DataContext.jsx';
+import { redirect, useRoute } from './lib/router.js';
+import { applyTheme, store, THEME_KEY } from './lib/store.js';
+import { ToastProvider } from './lib/ToastContext.jsx';
+import Bus from './screens/Bus.jsx';
+import Config from './screens/Config.jsx';
+import Login from './screens/Login.jsx';
+import Main from './screens/Main.jsx';
+import MapScreen from './screens/MapScreen.jsx';
+import Profile from './screens/Profile.jsx';
+import Report from './screens/Report.jsx';
+
+const PRIVATE = ['inicio', 'linhas', 'linha', 'mapa', 'config', 'perfil', 'reportar'];
+const TITLES = {
+  login: 'Entrar - Empty-Bus',
+  mapa: 'Mapa de Linhas',
+  linha: 'Linha - Empty-Bus',
+  config: 'Configurações - Empty-Bus',
+  perfil: 'Perfil - Empty-Bus',
+  reportar: 'Reportar problema - Empty-Bus',
+};
+
+function Screens() {
+  const { user } = useAuth();
+  const { name } = useRoute();
+
+  // Sem sessão só existe o login; com sessão, rota desconhecida (inclusive #login) vai para o início.
+  const target = !user ? (name !== 'login' ? '#login' : null) : !PRIVATE.includes(name) ? '#inicio' : null;
+  useEffect(() => { if (target) redirect(target); }, [target]);
+
+  useEffect(() => { document.title = TITLES[name] || 'Empty-Bus'; }, [name]);
+  useEffect(() => { window.scrollTo(0, 0); }, [name]);
+
+  if (target) return null;
+  if (!user) return <Login />;
+
+  // key = id da conta: ao trocar de usuário tudo (dados, buscas, rascunhos) recomeça do zero
+  return (
+    <DataProvider key={user.id}>
+      {name === 'mapa' ? <MapScreen key={user.id} />
+        : name === 'linha' ? <Bus />
+        : name === 'config' ? <Config />
+        : name === 'perfil' ? <Profile key={user.id} />
+        : name === 'reportar' ? <Report key={user.id} />
+        : <Main name={name} />}
+    </DataProvider>
+  );
+}
+
+export default function App() {
+  // aplica o tema salvo em todas as telas (o <head> já o aplicou antes da primeira pintura)
+  useEffect(() => { applyTheme(store.get(THEME_KEY) === 'escuro'); }, []);
+  return (
+    <ToastProvider>
+      <AuthProvider>
+        <Screens />
+      </AuthProvider>
+    </ToastProvider>
+  );
+}

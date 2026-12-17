@@ -4,7 +4,9 @@ Protótipo web/mobile (largura máxima de 430 px) para acompanhar linhas de ôni
 
 > Status: protótipo/demonstração. Todo o dado é mock e fica no navegador (`localStorage`). Veja [`error.md`](error.md) para os problemas identificados e o andamento das correções.
 >
-> **Versão atual: v0.2.5** · veja o [histórico de versões](#histórico-de-versões).
+> **Versão atual: v0.3.0** · veja o [histórico de versões](#histórico-de-versões).
+>
+> Desde a v0.3.0 o projeto usa **Vite + React (JavaScript)**. A aparência e o comportamento são os mesmos da v0.2.5.
 
 ## Funcionalidades
 
@@ -23,25 +25,33 @@ Protótipo web/mobile (largura máxima de 430 px) para acompanhar linhas de ôni
 
 ```
 empty-bus/
-├── index.html        # marcação de todas as telas
-├── css/
-│   └── style.css     # estilos
-├── js/
-│   ├── versao.js     # versão do app (APP_VERSION): único lugar a alterar a cada versão
-│   ├── auth.js       # cadastro, login e sessão (objeto global Auth)
-│   ├── login.js      # tela #login
-│   ├── linhas.js     # telas #inicio, #linhas e #linha
-│   ├── mapa.js       # tela #mapa (Leaflet)
-│   ├── config.js     # telas #config e #perfil
-│   ├── reportar.js   # tela #reportar (relato por e-mail)
-│   └── rotas.js      # roteador por hash entre as telas
-├── error.md          # erros e problemas encontrados na revisão
+├── index.html            # página única do Vite (div#root + sprite de ícones)
+├── package.json          # dependências, scripts e a VERSÃO do app ("version")
+├── vite.config.js        # Vite + React; injeta a versão do package.json
+├── vercel.json           # diz ao Vercel: framework Vite, build `npm run build`, saída `dist`
+├── src/
+│   ├── main.jsx          # ponto de entrada (CSS, Font Awesome, Leaflet)
+│   ├── App.jsx           # rotas, proteção de telas privadas, tema e título da página
+│   ├── styles/style.css  # estilos (o mesmo CSS da v0.2.5)
+│   ├── data/             # dados de exemplo: buses.js (linhas) e stops.js (paradas)
+│   ├── lib/
+│   │   ├── auth.js           # cadastro, login, sessão e dados por usuário (localStorage)
+│   │   ├── AuthContext.jsx   # usuário logado para a interface (login/logout/atualizar nome)
+│   │   ├── DataContext.jsx   # linhas: favoritos, relatos, tempo de espera, buscas e filtro
+│   │   ├── ToastContext.jsx  # avisos curtos
+│   │   ├── router.js         # roteador por hash (useRoute)
+│   │   ├── store.js          # localStorage seguro e tema
+│   │   ├── text.js           # normalize (busca sem acento/maiúscula)
+│   │   └── version.js        # APP_VERSION (vem do package.json)
+│   ├── components/       # BusItem, Icon
+│   └── screens/          # Login, Main (início e linhas), Bus, MapScreen, Config, Profile, Report
+├── error.md              # erros e problemas encontrados na revisão
 └── README.md
 ```
 
-A **ordem dos scripts** em `index.html` importa e foi mantida: `versao.js` → `auth.js` → Leaflet (CDN) → `login.js` → `linhas.js` → `mapa.js` → `config.js` → `reportar.js` → `rotas.js`.
-
 ## Rotas (hash)
+
+As URLs são as mesmas da v0.2 (o roteador por hash está em `src/lib/router.js`).
 
 | Rota | Tela |
 |------|------|
@@ -54,23 +64,25 @@ A **ordem dos scripts** em `index.html` importa e foi mantida: `versao.js` → `
 | `#perfil` | Perfil |
 | `#reportar` | Reportar problema (abre um e-mail pronto) |
 
+Sem sessão só existe `#login`; com sessão, qualquer rota desconhecida vai para `#inicio`. Só a tela aberta fica montada (o mapa é criado ao entrar e destruído ao sair); as buscas e o filtro de linhas ficam guardados enquanto a conta está logada.
+
 ## Reportar problema
 
 Em **Configurações > Suporte > Reportar um problema** o usuário escolhe o tipo (erro, dado incorreto, sugestão ou outro), escreve a mensagem (de 10 a 1000 caracteres) e envia. Como o app não tem backend, o envio monta um link `mailto:` e abre o aplicativo de e-mail do usuário já endereçado a **etealexsantos@outook.com**, com assunto `[Empty-Bus v<versão>] <tipo>`.
 
 - Por padrão a mensagem inclui informações técnicas (versão do app, tela anterior, tamanho da tela, tema, navegador, data e nome/e-mail da conta). O usuário pode desmarcar essa opção e vê tudo no próprio e-mail antes de enviar. Senhas nunca entram no relato.
 - Se o aplicativo de e-mail não abrir, ou a mensagem for grande demais para caber num link, **Copiar mensagem** copia o texto pronto para colar num e-mail.
-- O endereço de destino fica em `js/reportar.js` (`REPORT_EMAIL`) e, por estar no código do site, é público. Quando houver backend, troque o envio por uma chamada `fetch()` à API (por exemplo, uma função serverless que envie o e-mail).
+- O endereço de destino fica em `src/screens/Report.jsx` (`REPORT_EMAIL`) e, por estar no código do site, é público. Quando houver backend, troque o envio por uma chamada `fetch()` à API (por exemplo, uma função serverless que envie o e-mail).
 
 ## Como publicar uma versão nova
 
-1. Altere `APP_VERSION` em `js/versao.js`. Ela aparece em Configurações > Sobre o app e no assunto dos relatos.
+1. Altere `"version"` em `package.json` (e, para manter o `package-lock.json` igual, rode `npm install --package-lock-only`). Ela aparece em Configurações > Sobre o app e no assunto dos relatos.
 2. Acrescente a linha da versão no **Histórico de versões** abaixo, atualize o número em "Versão atual" no topo e marque o que foi corrigido no `error.md`.
-3. Faça o commit e o push. Se o repositório está ligado ao Vercel, o deploy sai sozinho; confirme que ficou em "Ready" antes de testar.
+3. Faça o commit e o push. O Vercel roda `npm run build` e publica a pasta `dist`; confirme que ficou em "Ready" antes de testar.
 
 ## Layout responsivo
 
-O CSS é *mobile first*: o layout de celular (coluna de até 430 px) é a base e as regras `@media` ficam no final de `css/style.css`.
+O CSS é *mobile first*: o layout de celular (coluna de até 430 px) é a base e as regras `@media` ficam no final de `src/styles/style.css`.
 
 | Largura | O que muda |
 |---------|-----------|
@@ -83,21 +95,24 @@ Também há regras para celular deitado (altura até 500 px) no mapa.
 
 ## Modo escuro
 
-O tema é guardado em `painel:tema` e aplicado em `<html data-tema="escuro">`. Um script curto no `<head>` do `index.html` aplica o tema salvo antes da primeira pintura; `js/config.js` cuida do interruptor. As cores do tema escuro ficam no bloco "MODO ESCURO" no final de `css/style.css`. No mapa, só a camada de ruas é escurecida (classe `tiles-ruas`); o satélite não muda.
+O tema é guardado em `painel:tema` e aplicado em `<html data-tema="escuro">`. Um script curto no `<head>` do `index.html` aplica o tema salvo antes da primeira pintura; `src/screens/Config.jsx` cuida do interruptor. As cores do tema escuro ficam no bloco "MODO ESCURO" no final de `src/styles/style.css`. No mapa, só a camada de ruas é escurecida (classe `tiles-ruas`); o satélite não muda.
 
 ## Como executar
 
-Não precisa instalar nada, mas **use um servidor local** em vez de abrir o arquivo direto (`file:///`): o mapa, a geolocalização e a Web Crypto funcionam melhor em `localhost`/HTTPS.
+Precisa do [Node.js](https://nodejs.org/) 20.19 ou mais novo (ou 22.12+).
 
 ```bash
-cd empty-bus
-python -m http.server 8000
-# abra http://localhost:8000
+npm install        # uma vez
+npm run dev        # servidor de desenvolvimento em http://localhost:5173
+npm run build      # gera a pasta dist/ (é o que o Vercel publica)
+npm run preview    # abre o resultado do build para conferir
 ```
 
-Requer internet para carregar Leaflet, Font Awesome, Google Fonts e os tiles do mapa (CDNs).
+Requer internet para o Google Fonts e os tiles do mapa (OpenStreetMap/Esri). Leaflet e Font Awesome agora vêm junto do build (npm), sem CDN.
 
-O projeto é um site estático (sem etapa de build), então também funciona publicado como está, por exemplo no Vercel, que serve tudo por HTTPS. Os dados do `localStorage` são separados por endereço: cada URL (produção e cada preview) tem os próprios usuários, favoritos e tema.
+### Publicando no Vercel
+
+O arquivo `vercel.json` já indica o framework (Vite), o comando de build e a pasta de saída. Se o projeto no Vercel foi criado antes (como site estático), confira em **Settings > Build & Development Settings** que o *Framework Preset* é **Vite** (ou deixe os campos em "Override" vazios para valer o `vercel.json`). Os dados do `localStorage` são separados por endereço: cada URL (produção e cada preview) tem os próprios usuários, favoritos e tema.
 
 ## Dados salvos no navegador
 
@@ -113,23 +128,25 @@ O projeto é um site estático (sem etapa de build), então também funciona pub
 
 ## Observações
 
-- A autenticação é apenas client-side e **não oferece segurança real**; para produção é necessário um backend (trocar `Auth.register()/login()` por chamadas à API).
-- Para usar dados reais, substitua `BUSES` (`js/linhas.js`) e `STOPS` (`js/mapa.js`) por chamadas `fetch()`.
+- A autenticação é apenas client-side e **não oferece segurança real**; para produção é necessário um backend (trocar `register()/login()` em `src/lib/auth.js` por chamadas à API).
+- Para usar dados reais, substitua `BUSES` (`src/data/buses.js`) e `STOPS` (`src/data/stops.js`) por chamadas `fetch()`.
 - As correções estão sendo feitas **uma de cada vez**, na ordem de gravidade do `error.md`, e cada uma só avança depois de testada. O que já foi corrigido está marcado com ✅ no `error.md`.
 
 ## Histórico de versões
 
 | Versão | O que mudou |
 |--------|-------------|
-| **v0.2.3** | Nova tela **Reportar problema** (Configurações > Suporte), que abre um e-mail pronto para o desenvolvedor; versão do app em um único lugar (`js/versao.js`), usada em "Sobre o app" e nos relatos (antes estava fixa em 1.0.0). |
-| **v0.2.4** | Busca por **endereço** no mapa e na Home (`error.md` 1.4): se não houver parada/linha com o texto, o endereço é procurado no Nominatim (OpenStreetMap) na região do Recife; 1 resultado vai direto ao pino, vários viram uma lista para escolher; o popup mostra a parada mais próxima. Uso leve do serviço público: só no Enter, mínimo de 1,1 s entre pedidos, cache e tempo limite de 8 s. |
+| **v0.3.0** | **Migração para Vite + React (JavaScript).** Cada tela virou um componente; o roteador por hash, as URLs, o CSS, as chaves do `localStorage` e o comportamento são os mesmos da v0.2.5 (comparado por screenshots em 390 e 1440 px, claro e escuro, e por mais de 100 verificações automáticas). Leaflet e Font Awesome passam a vir do npm; a versão do app vem do `package.json`. Nenhum item do `error.md` foi corrigido ou alterado nesta versão. |
 | **v0.2.5** | A busca de linhas (Início e Linhas) agora também encontra por **destino ou região**: ruas, bairros e pontos do itinerário de cada linha, sem diferenciar maiúsculas/acentos (`error.md` 1.5). |
+| **v0.2.4** | Busca por **endereço** no mapa e na Home (`error.md` 1.4): se não houver parada/linha com o texto, o endereço é procurado no Nominatim (OpenStreetMap) na região do Recife; 1 resultado vai direto ao pino, vários viram uma lista para escolher; o popup mostra a parada mais próxima. Uso leve do serviço público: só no Enter, mínimo de 1,1 s entre pedidos, cache e tempo limite de 8 s. |
+| **v0.2.3** | Nova tela **Reportar problema** (Configurações > Suporte), que abre um e-mail pronto para o desenvolvedor; versão do app em um único lugar (`js/versao.js`), usada em "Sobre o app" e nos relatos (antes estava fixa em 1.0.0). |
 | v0.2.2 | Favoritos de linhas, relatos de lotação e paradas favoritas passam a ser de cada conta (`error.md` 1.3); dados de antes da atualização migram para o primeiro usuário que entrar. |
 | v0.2.1 | Layout responsivo/desktop com `@media`; modo escuro em todas as telas (`error.md` 1.1); atribuição do OpenStreetMap sempre visível acima do painel do mapa (1.2); foco do teclado visível em superfícies claras e na busca do mapa (5.1). |
 | v0.2 | Arquivos separados em `index.html`, `css/` e `js/`, com revisão registrada em `error.md` (sem alterações de código). |
 
-## Dependências externas (CDN)
+## Dependências externas
 
-- [Leaflet 1.9.4](https://leafletjs.com/) e tiles do OpenStreetMap / Esri
-- [Font Awesome 6.4.0](https://fontawesome.com/)
-- [Google Fonts — Inter](https://fonts.google.com/specimen/Inter)
+- [React 18](https://react.dev/), [Vite](https://vite.dev/) e [Leaflet 1.9.4](https://leafletjs.com/) (npm); tiles do OpenStreetMap / Esri
+- [Font Awesome 6.4.0](https://fontawesome.com/) (npm)
+- [Google Fonts — Inter](https://fonts.google.com/specimen/Inter) (link no `index.html`)
+- Busca de endereços: [Nominatim](https://nominatim.org/) (OpenStreetMap)

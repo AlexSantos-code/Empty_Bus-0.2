@@ -1,0 +1,82 @@
+import { useState } from 'react';
+import Icon from '../components/Icon.jsx';
+import { useAuth } from '../lib/AuthContext.jsx';
+import { applyTheme, LOC_KEY, store, THEME_KEY } from '../lib/store.js';
+import { useToast } from '../lib/ToastContext.jsx';
+import { APP_VERSION } from '../lib/version.js';
+
+function Row({ icon, title, sub, toast, href }) {
+  const { showToast } = useToast();
+  const inner = (
+    <>
+      <span className="cf-ic"><Icon id={icon} /></span>
+      <span className="cf-tx"><b>{title}</b><small>{sub}</small></span>
+      <Icon id="chev" />
+    </>
+  );
+  if (href) return <a className="cf-row" href={href}>{inner}</a>;
+  return <button className="cf-row" type="button" onClick={() => showToast(toast)}>{inner}</button>;
+}
+
+function Switch({ icon, title, sub, id, checked, onChange }) {
+  return (
+    <label className="cf-row">
+      <span className="cf-ic"><Icon id={icon} /></span>
+      <span className="cf-tx"><b>{title}</b><small>{sub}</small></span>
+      <input type="checkbox" className="cf-sw" id={id} checked={checked} onChange={(e) => onChange(e.target.checked)} />
+    </label>
+  );
+}
+
+/** Configurações (#config) */
+export default function Config() {
+  const { logout } = useAuth();
+  const { showToast } = useToast();
+  const [dark, setDark] = useState(() => store.get(THEME_KEY) === 'escuro');
+  const [loc, setLoc] = useState(() => store.get(LOC_KEY) !== '0');
+
+  const onDark = (on) => {
+    setDark(on);
+    applyTheme(on);
+    store.set(THEME_KEY, on ? 'escuro' : 'claro');
+  };
+  const onLoc = (on) => {
+    setLoc(on);
+    store.set(LOC_KEY, on ? '1' : '0');
+    showToast(on ? 'Localização ativada' : 'Localização desativada');
+  };
+
+  return (
+    <main id="screen-config" className="app-container cf">
+      <header className="cf-hd">
+        <a className="cf-hb l" href="#inicio" aria-label="Voltar"><Icon id="back" /></a>
+        <h2>Configurações</h2>
+      </header>
+      <section className="cf-sheet">
+        <h3 className="cf-s">Conta</h3>
+        <div className="cf-grp">
+          <Row icon="user" title="Perfil" sub="Veja e edite suas informações" href="#perfil" />
+          <Row icon="lock" title="Privacidade" sub="Gerencie seus dados" toast="Privacidade: em breve" />
+          <Row icon="bell" title="Notificações" sub="Escolha o que receber" toast="Notificações: em breve" />
+        </div>
+
+        <h3 className="cf-s">Aplicativo</h3>
+        <div className="cf-grp">
+          <Switch icon="pal" title="Modo escuro" sub="Altere o tema do app" id="cf-dark" checked={dark} onChange={onDark} />
+          <Row icon="globe" title="Idioma" sub="Português (BR)" toast="Por enquanto o app está disponível apenas em Português (BR)" />
+          <Switch icon="pin" title="Localização" sub="Permita o acesso ao seu local" id="cf-loc" checked={loc} onChange={onLoc} />
+        </div>
+
+        <h3 className="cf-s">Suporte</h3>
+        <div className="cf-grp">
+          <Row icon="help" title="Ajuda" sub="Tire suas dúvidas" toast="Ajuda: em breve" />
+          <Row icon="flag" title="Reportar um problema" sub="Envie um erro ou sugestão por e-mail" href="#reportar" />
+          <Row icon="chat" title="Fale conosco" sub="Envie sua mensagem" toast="Fale conosco: em breve" />
+          <Row icon="info" title="Sobre o app" sub={`Versão ${APP_VERSION}`} toast={`Empty-Bus - versão ${APP_VERSION}`} />
+        </div>
+
+        <button type="button" className="cf-wide" id="logout-btn" onClick={logout}><Icon id="out" /> Sair da conta</button>
+      </section>
+    </main>
+  );
+}
