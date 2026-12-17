@@ -4,7 +4,7 @@ Protótipo web/mobile (largura máxima de 430 px) para acompanhar linhas de ôni
 
 > Status: protótipo/demonstração. Todo o dado é mock e fica no navegador (`localStorage`). Veja [`error.md`](error.md) para os problemas identificados e o andamento das correções.
 >
-> **Versão atual: v0.2.7** · veja o [histórico de versões](#histórico-de-versões).
+> **Versão atual: v0.2.8** · veja o [histórico de versões](#histórico-de-versões).
 >
 > Desde a v0.2.6 o projeto usa **Vite + React (JavaScript)**. A aparência e o comportamento são os mesmos da v0.2.5.
 
@@ -136,7 +136,8 @@ O arquivo `vercel.json` já indica o framework (Vite), o comando de build e a pa
 
 | Versão | O que mudou |
 |--------|-------------|
-| **v0.2.7** | Salvar o perfil passou a ser **tudo ou nada** (`error.md` 1.6): se a gravação do telefone/endereço falhar, o nome volta ao valor anterior e o usuário é avisado de que nada foi alterado. |
+| **v0.2.8** | Empate na lotação não favorece mais "Cheio": com relatos empatados (ou nenhum relato) a linha aparece como "Moderado" (`error.md` 1.9). Os itens 1.7 e 1.8 já estavam resolvidos pela migração para React e foram conferidos por teste. |
+| v0.2.7 | Salvar o perfil passou a ser **tudo ou nada** (`error.md` 1.6): se a gravação do telefone/endereço falhar, o nome volta ao valor anterior e o usuário é avisado de que nada foi alterado. |
 | v0.2.6 | **Migração para Vite + React (JavaScript).** Cada tela virou um componente; o roteador por hash, as URLs, o CSS, as chaves do `localStorage` e o comportamento são os mesmos da v0.2.5 (comparado por screenshots em 390 e 1440 px, claro e escuro, e por mais de 100 verificações automáticas). Leaflet e Font Awesome passam a vir do npm; a versão do app vem do `package.json`. Nenhum item do `error.md` foi corrigido ou alterado nesta versão. |
 | **v0.2.5** | A busca de linhas (Início e Linhas) agora também encontra por **destino ou região**: ruas, bairros e pontos do itinerário de cada linha, sem diferenciar maiúsculas/acentos (`error.md` 1.5). |
 | **v0.2.4** | Busca por **endereço** no mapa e na Home (`error.md` 1.4): se não houver parada/linha com o texto, o endereço é procurado no Nominatim (OpenStreetMap) na região do Recife; 1 resultado vai direto ao pino, vários viram uma lista para escolher; o popup mostra a parada mais próxima. Uso leve do serviço público: só no Enter, mínimo de 1,1 s entre pedidos, cache e tempo limite de 8 s. |

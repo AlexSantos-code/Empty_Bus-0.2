@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { BUSES } from '../data/buses.js';
 import * as Auth from './auth.js';
+import { statusFor } from './occupancy.js';
 import { normalize } from './text.js';
 
 /**
@@ -13,8 +14,6 @@ const VOTES_KEY = 'painel:relatos';
 const TICK_MS = 60_000;
 
 export const STATUS_CLASS = { Cheio: 'full', Moderado: 'mid', Vazio: 'empty' };
-
-const statusFor = (c) => (c.full >= c.mid && c.full >= c.empty ? 'Cheio' : c.mid >= c.empty ? 'Moderado' : 'Vazio');
 
 /** Relatos de lotação da linha, incluindo o voto do usuário. */
 export function countsFor(bus, votes) {
