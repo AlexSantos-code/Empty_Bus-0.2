@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { useAuth } from '../lib/AuthContext.jsx';
 
+const NO_CRYPTO_MSG = 'Este navegador/contexto não suporta criptografia. Abra a página via localhost ou HTTPS.';
 const CRYPTO_OK = typeof window !== 'undefined' && !!(window.crypto && crypto.subtle && crypto.randomUUID);
 
 function PasswordField({ id, name, autoComplete, placeholder, label, error, invalid }) {
@@ -33,7 +34,7 @@ function TextField({ id, name, type, autoComplete, placeholder, label, error, in
 export default function Login() {
   const { login, register } = useAuth();
   const [tab, setTab] = useState('login');
-  const [message, setMessage] = useState(CRYPTO_OK ? '' : 'Este navegador/contexto não suporta criptografia. Abra a página via localhost ou HTTPS.');
+  const [message, setMessage] = useState(CRYPTO_OK ? '' : NO_CRYPTO_MSG);
   const [busy, setBusy] = useState(null); // 'login' | 'register' | null
   const [loginErrors, setLoginErrors] = useState({});
   const [regErrors, setRegErrors] = useState({});
@@ -46,7 +47,7 @@ export default function Login() {
     setTab(which);
     setLoginErrors({});
     setRegErrors({});
-    if (which === 'register') setMessage('');
+    if (which === 'register') setMessage(CRYPTO_OK ? '' : NO_CRYPTO_MSG);
   };
 
   const focusFirstInvalid = (form, errors) => {
@@ -68,6 +69,7 @@ export default function Login() {
 
   const onLogin = (e) => {
     e.preventDefault();
+    if (!CRYPTO_OK) return;
     const form = loginForm.current;
     run('login', form, setLoginErrors, async () => {
       const data = new FormData(form);
@@ -88,6 +90,7 @@ export default function Login() {
 
   const onRegister = (e) => {
     e.preventDefault();
+    if (!CRYPTO_OK) return;
     const form = regForm.current;
     run('register', form, setRegErrors, async () => {
       const data = new FormData(form);
@@ -137,7 +140,7 @@ export default function Login() {
             <input type="checkbox" name="remember" /> Manter conectado
           </label>
           <small className="error form-error">{loginErrors.form}</small>
-          <button type="submit" className="submit-btn" disabled={busy === 'login'}>{busy === 'login' ? 'Aguarde...' : 'Entrar'}</button>
+          <button type="submit" className="submit-btn" disabled={!CRYPTO_OK || busy === 'login'}>{busy === 'login' ? 'Aguarde...' : 'Entrar'}</button>
         </form>
 
         {/* CADASTRO */}
@@ -147,7 +150,7 @@ export default function Login() {
           <PasswordField id="reg-password" name="password" autoComplete="new-password" placeholder="Mínimo 8 caracteres, letras e números" label="Senha" error={regErrors.password} invalid={!!regErrors.password} />
           <TextField id="reg-confirm" name="confirm" type="password" autoComplete="new-password" placeholder="Repita a senha" label="Confirmar senha" error={regErrors.confirm} invalid={!!regErrors.confirm} />
           <small className="error form-error">{regErrors.form}</small>
-          <button type="submit" className="submit-btn" disabled={busy === 'register'}>{busy === 'register' ? 'Aguarde...' : 'Criar conta'}</button>
+          <button type="submit" className="submit-btn" disabled={!CRYPTO_OK || busy === 'register'}>{busy === 'register' ? 'Aguarde...' : 'Criar conta'}</button>
         </form>
       </div>
     </main>
