@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import BusItem from '../components/BusItem.jsx';
 import { useAuth } from '../lib/AuthContext.jsx';
 import { matches, useData } from '../lib/DataContext.jsx';
@@ -92,12 +92,14 @@ function Home() {
 const CHIPS = [['all', 'Todas'], ['near', 'Mais próximos'], ['fav', 'Favoritos']];
 
 function Lines() {
-  const { buses, favorites, qLines, setQLines, filter, setFilter } = useData();
+  const { buses, favorites, qLines, setQLines } = useData();
   const { params } = useRoute();
   const wantsFav = params.get('filtro') === 'fav';
 
-  // #linhas?filtro=fav (vindo do Perfil) abre já filtrado
-  useEffect(() => { if (wantsFav) setFilter('fav'); }, [wantsFav, setFilter]);
+  // O filtro é da visita: a cada entrada em #linhas começa em "Todas", ou em "Favoritos" se vier de #linhas?filtro=fav
+  // (assim o filtro de uma visita anterior não volta sozinho).
+  const [filter, setFilter] = useState(wantsFav ? 'fav' : 'all');
+  useEffect(() => { if (wantsFav) setFilter('fav'); }, [wantsFav]);
 
   let items = buses.filter((b) => matches(b, qLines));
   if (filter === 'near') items = items.filter((b) => b.minutes <= NEAR_MINUTES);

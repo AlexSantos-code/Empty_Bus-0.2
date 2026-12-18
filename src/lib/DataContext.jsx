@@ -34,7 +34,6 @@ export function DataProvider({ children }) {
   const [ride, setRide] = useState(() => validRide(Auth.readUserData(RIDE_KEY, null)));
   const [qHome, setQHome] = useState('');
   const [qLines, setQLines] = useState('');
-  const [filter, setFilter] = useState('all');
 
   // Contagem regressiva simulada (a cada minuto)
   useEffect(() => {
@@ -95,8 +94,8 @@ export function DataProvider({ children }) {
   }, []);
 
   const value = useMemo(
-    () => ({ buses, favorites, ride, boardBus, leaveBus, toggleFavorite, qHome, setQHome, qLines, setQLines, filter, setFilter }),
-    [buses, favorites, ride, boardBus, leaveBus, toggleFavorite, qHome, qLines, filter]
+    () => ({ buses, favorites, ride, boardBus, leaveBus, toggleFavorite, qHome, setQHome, qLines, setQLines }),
+    [buses, favorites, ride, boardBus, leaveBus, toggleFavorite, qHome, qLines]
   );
   return <DataContext.Provider value={value}>{children}</DataContext.Provider>;
 }

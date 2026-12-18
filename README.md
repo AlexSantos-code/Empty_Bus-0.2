@@ -4,7 +4,7 @@ Protótipo web/mobile (largura máxima de 430 px) para acompanhar linhas de ôni
 
 > Status: protótipo/demonstração. Todo o dado é mock e fica no navegador (`localStorage`). Veja [`error.md`](error.md) para os problemas identificados e o andamento das correções.
 >
-> **Versão atual: v0.2.11** · veja o [histórico de versões](#histórico-de-versões).
+> **Versão atual: v0.2.12** · veja o [histórico de versões](#histórico-de-versões).
 >
 > Desde a v0.2.6 o projeto usa **Vite + React (JavaScript)**. A aparência e o comportamento são os mesmos da v0.2.5.
 
@@ -146,7 +146,8 @@ O arquivo `vercel.json` já indica o framework (Vite), o comando de build e a pa
 
 | Versão | O que mudou |
 |--------|-------------|
-| **v0.2.11** | **Novo fluxo de Reportar lotação** (`error.md` 1.20): "Entrei no ônibus" > sentado(a) ou em pé > aviso com a lotação atual, tudo na mesma tela. Os botões Vazio/Moderado/Cheio saíram. Corrigido também um redirecionamento errado ao sair da tela da linha (`error.md` 1.21). |
+| **v0.2.12** | O filtro da tela Linhas (Todas / Mais próximos / Favoritos) vale só para a visita: ao voltar em `#linhas` ele recomeça em "Todas", e `#linhas?filtro=fav` abre em "Favoritos" (`error.md` 1.11). |
+| v0.2.11 | **Novo fluxo de Reportar lotação** (`error.md` 1.20): "Entrei no ônibus" > sentado(a) ou em pé > aviso com a lotação atual, tudo na mesma tela. Os botões Vazio/Moderado/Cheio saíram. Corrigido também um redirecionamento errado ao sair da tela da linha (`error.md` 1.21). |
 | v0.2.10 | **Contagem de lotação corrigida** (`error.md` 1.19): a lotação passa a ser o número estimado de pessoas a bordo (0 a 70) e o status vem das faixas Vazio 0 a 15, Moderado 16 a 40, Cheio 41 a 70. Os botões mostram "relatos" (antes "pessoas", o que confundia com a lotação), a tela da linha mostra "Cerca de N pessoas a bordo" e "Seu relato: ...". |
 | v0.2.9 | O medidor de ocupação da tela da linha usa uma escala simétrica de 5 segmentos: Vazio 1/5, Moderado 3/5 e Cheio 5/5 (antes "Cheio" parava em 4/5) (`error.md` 1.10). |
 | v0.2.8 | Empate na lotação não favorece mais "Cheio": com relatos empatados (ou nenhum relato) a linha aparece como "Moderado" (`error.md` 1.9). Os itens 1.7 e 1.8 já estavam resolvidos pela migração para React e foram conferidos por teste. |
