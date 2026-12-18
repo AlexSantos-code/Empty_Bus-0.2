@@ -4,7 +4,7 @@ Protótipo web/mobile (largura máxima de 430 px) para acompanhar linhas de ôni
 
 > Status: protótipo/demonstração. Todo o dado é mock e fica no navegador (`localStorage`). Veja [`error.md`](error.md) para os problemas identificados e o andamento das correções.
 >
-> **Versão atual: v0.2.10** · veja o [histórico de versões](#histórico-de-versões).
+> **Versão atual: v0.2.11** · veja o [histórico de versões](#histórico-de-versões).
 >
 > Desde a v0.2.6 o projeto usa **Vite + React (JavaScript)**. A aparência e o comportamento são os mesmos da v0.2.5.
 
@@ -13,7 +13,7 @@ Protótipo web/mobile (largura máxima de 430 px) para acompanhar linhas de ôni
 - **Login e cadastro** com validação, senha com PBKDF2 + salt e opção "Manter conectado".
 - **Início:** saudação por horário, busca e os próximos ônibus com tempo de chegada e lotação (Vazio / Moderado / Cheio).
 - **Linhas de ônibus:** busca, filtros (Todas / Mais próximos / Favoritos) e favoritar linhas.
-- **Detalhe da linha:** ocupação, **reportar lotação**, itinerário e atalho para o mapa.
+- **Detalhe da linha:** ocupação (pessoas a bordo e faixas Vazio/Moderado/Cheio), **reportar lotação** num fluxo só (veja abaixo), itinerário e atalho para o mapa.
 - **Mapa** (Leaflet + OpenStreetMap): paradas, popup, favoritos, geolocalização, camada ruas/satélite e busca por parada, linha **ou endereço** (endereços via Nominatim/OpenStreetMap, só na região do Grande Recife; o texto digitado é enviado a esse serviço de terceiros apenas ao apertar Enter, sem achar parada/linha antes).
 - **Configurações e Perfil:** modo escuro, localização, nome, telefone, endereço padrão e foto.
 - **Modo escuro** em todas as telas (login, início, linhas, linha, mapa, configurações e perfil), lembrado entre visitas e aplicado antes da primeira pintura, sem piscar.
@@ -37,7 +37,7 @@ empty-bus/
 │   ├── lib/
 │   │   ├── auth.js           # cadastro, login, sessão e dados por usuário (localStorage)
 │   │   ├── AuthContext.jsx   # usuário logado para a interface (login/logout/atualizar nome)
-│   │   ├── DataContext.jsx   # linhas: favoritos, relatos, tempo de espera, buscas e filtro
+│   │   ├── DataContext.jsx   # linhas: favoritos, viagem atual, tempo de espera, buscas e filtro
 │   │   ├── ToastContext.jsx  # avisos curtos
 │   │   ├── router.js         # roteador por hash (useRoute)
 │   │   ├── store.js          # localStorage seguro e tema
@@ -73,6 +73,16 @@ Em **Configurações > Suporte > Reportar um problema** o usuário escolhe o tip
 - Por padrão a mensagem inclui informações técnicas (versão do app, tela anterior, tamanho da tela, tema, navegador, data e nome/e-mail da conta). O usuário pode desmarcar essa opção e vê tudo no próprio e-mail antes de enviar. Senhas nunca entram no relato.
 - Se o aplicativo de e-mail não abrir, ou a mensagem for grande demais para caber num link, **Copiar mensagem** copia o texto pronto para colar num e-mail.
 - O endereço de destino fica em `src/screens/Report.jsx` (`REPORT_EMAIL`) e, por estar no código do site, é público. Quando houver backend, troque o envio por uma chamada `fetch()` à API (por exemplo, uma função serverless que envie o e-mail).
+
+## Reportar lotação (tela da linha)
+
+Tudo na mesma tela, sem trocar de página:
+
+1. **Entrei no ônibus** (botão).
+2. **Sentado(a)** ou **Em pé**.
+3. Aparece na hora um **aviso** (região `role="status"`, lido por leitores de tela) com a lotação atual da linha: status, pessoas a bordo (de 70), quantas sentadas e quantas em pé. Dali dá para mudar de lugar (sentado/em pé) ou tocar em **Desembarquei**.
+
+O usuário soma 1 pessoa na linha em que está. Só existe uma viagem por vez: entrar em outra linha encerra a anterior, e uma viagem esquecida termina sozinha depois de 3 h. O status vem do total de pessoas a bordo: Vazio 0 a 15, Moderado 16 a 40, Cheio 41 a 70. Os números das linhas de exemplo são inventados (`src/data/buses.js`). Quando houver backend, os relatos de todos os passageiros devem alimentar essa contagem.
 
 ## Como publicar uma versão nova
 
@@ -123,7 +133,7 @@ O arquivo `vercel.json` já indica o framework (Vite), o comando de build e a pa
 | `painel:perfil:<id>` | telefone, endereço e foto do usuário |
 | `painel:linhas-favoritas:<id>` | linhas favoritas do usuário |
 | `painel:favoritos:<id>` | paradas favoritas do usuário |
-| `painel:relatos:<id>` | voto de lotação do usuário por linha |
+| `painel:relatos:<id>` | viagem atual do usuário: linha, sentado(a)/em pé e horário (termina sozinha em 3 h) |
 | `painel:tema` / `painel:localizacao` | preferências de tema e localização (são do aparelho: valem para todas as contas deste navegador) |
 
 ## Observações
@@ -136,7 +146,8 @@ O arquivo `vercel.json` já indica o framework (Vite), o comando de build e a pa
 
 | Versão | O que mudou |
 |--------|-------------|
-| **v0.2.10** | **Contagem de lotação corrigida** (`error.md` 1.19): a lotação passa a ser o número estimado de pessoas a bordo (0 a 70) e o status vem das faixas Vazio 0 a 15, Moderado 16 a 40, Cheio 41 a 70. Os botões mostram "relatos" (antes "pessoas", o que confundia com a lotação), a tela da linha mostra "Cerca de N pessoas a bordo" e "Seu relato: ...". |
+| **v0.2.11** | **Novo fluxo de Reportar lotação** (`error.md` 1.20): "Entrei no ônibus" > sentado(a) ou em pé > aviso com a lotação atual, tudo na mesma tela. Os botões Vazio/Moderado/Cheio saíram. Corrigido também um redirecionamento errado ao sair da tela da linha (`error.md` 1.21). |
+| v0.2.10 | **Contagem de lotação corrigida** (`error.md` 1.19): a lotação passa a ser o número estimado de pessoas a bordo (0 a 70) e o status vem das faixas Vazio 0 a 15, Moderado 16 a 40, Cheio 41 a 70. Os botões mostram "relatos" (antes "pessoas", o que confundia com a lotação), a tela da linha mostra "Cerca de N pessoas a bordo" e "Seu relato: ...". |
 | v0.2.9 | O medidor de ocupação da tela da linha usa uma escala simétrica de 5 segmentos: Vazio 1/5, Moderado 3/5 e Cheio 5/5 (antes "Cheio" parava em 4/5) (`error.md` 1.10). |
 | v0.2.8 | Empate na lotação não favorece mais "Cheio": com relatos empatados (ou nenhum relato) a linha aparece como "Moderado" (`error.md` 1.9). Os itens 1.7 e 1.8 já estavam resolvidos pela migração para React e foram conferidos por teste. |
 | v0.2.7 | Salvar o perfil passou a ser **tudo ou nada** (`error.md` 1.6): se a gravação do telefone/endereço falhar, o nome volta ao valor anterior e o usuário é avisado de que nada foi alterado. |

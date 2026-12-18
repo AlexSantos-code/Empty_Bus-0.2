@@ -27,7 +27,7 @@ export default function BusItem({ bus, theme }) {
       <div className="bus-details">
         <strong>{bus.name}</strong>
         <span>Direção: {bus.direction}</span>
-        {theme === 'dark' && <span>Relatos: {bus.reports}</span>}
+        {theme === 'dark' && <span>A bordo: {bus.people}</span>}
       </div>
       <div className="bus-side">
         <div className="bus-row">

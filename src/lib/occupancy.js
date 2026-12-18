@@ -1,11 +1,10 @@
 /**
  * Lotação de uma linha.
  *
- * A lotação é o número estimado de pessoas a bordo (capacidade de 70). O status vem só desse número:
+ * A lotação é o número de pessoas a bordo (capacidade de 70), somando sentadas e em pé. O status vem só desse número:
  *   Vazio    0 a 15 pessoas
  *   Moderado 16 a 40 pessoas
  *   Cheio    41 a 70 pessoas
- * Os relatos dos passageiros (Vazio / Moderado / Cheio) puxam a estimativa para o meio da faixa escolhida.
  */
 export const CAPACITY = 70;
 export const RANGES = {
@@ -23,23 +22,22 @@ export function levelFor(people) {
 /** Texto do status ("Vazio" | "Moderado" | "Cheio") de um número de pessoas. */
 export const statusFor = (people) => RANGES[levelFor(people)].label;
 
-// Meio de cada faixa: é para lá que um relato puxa a estimativa
-const MIDPOINT = { empty: 8, mid: 28, full: 56 };
-
-/**
- * Estimativa de pessoas a bordo: a base (people) tem o peso dos relatos que já existem (counts) e o relato
- * do usuário entra como mais um. Um relato isolado quase não mexe em uma linha com muitos relatos.
- */
-export function estimatePeople(bus, vote) {
-  const reports = bus.counts.empty + bus.counts.mid + bus.counts.full;
-  if (!(vote in MIDPOINT)) return bus.people;
-  const est = (bus.people * reports + MIDPOINT[vote]) / (reports + 1);
-  return Math.max(0, Math.min(CAPACITY, Math.round(est)));
-}
-
 /**
  * Quantos dos 5 segmentos do medidor ficam acesos. Escala simétrica: Vazio usa só o primeiro,
  * Moderado o meio e Cheio todos, então "Cheio" chega a 5/5.
  */
 export const METER_SEGMENTS = 5;
 export const METER_LEVEL = { empty: 1, mid: 3, full: 5 };
+
+// ---------- Viagem do usuário ("Entrei no ônibus") ----------
+export const POSTURES = { seated: 'sentado(a)', standing: 'em pé' };
+export const RIDE_MAX_MS = 3 * 60 * 60 * 1000; // uma viagem esquecida termina sozinha depois de 3 h
+
+/** Valida uma viagem lida do armazenamento: { line, posture, at } ainda dentro do prazo, ou null. */
+export function validRide(raw, now = Date.now()) {
+  if (!raw || typeof raw !== 'object') return null;
+  const { line, posture, at } = raw;
+  if (typeof line !== 'string' || !(posture in POSTURES) || !Number.isFinite(at)) return null;
+  if (now - at > RIDE_MAX_MS || at > now + 60_000) return null;
+  return { line, posture, at };
+}

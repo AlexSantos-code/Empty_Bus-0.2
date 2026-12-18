@@ -1,27 +1,102 @@
-import { useEffect } from 'react';
-import { countsFor, STATUS_CLASS, useData } from '../lib/DataContext.jsx';
-import { CAPACITY, METER_LEVEL, METER_SEGMENTS, RANGES } from '../lib/occupancy.js';
+import { useEffect, useRef, useState } from 'react';
+import { STATUS_CLASS, useData } from '../lib/DataContext.jsx';
+import { CAPACITY, METER_LEVEL, METER_SEGMENTS, POSTURES, RANGES } from '../lib/occupancy.js';
 import { getCameFromList, redirect, useRoute } from '../lib/router.js';
 
 const NOTES = { full: 'Ainda há espaço para ficar em pé', mid: 'Há assentos e espaço em pé', empty: 'Há muitos assentos disponíveis' };
-const REPORT_OPTIONS = [['empty', 'Vazio'], ['mid', 'Moderado'], ['full', 'Cheio']];
 const formatEta = (min) => (min <= 0 ? 'Chegando' : `${min} min`);
-const reports = (n) => `${n} ${n === 1 ? 'relato' : 'relatos'}`;
 const peopleText = (n) => `${n} ${n === 1 ? 'pessoa' : 'pessoas'}`;
+
+/**
+ * Reportar lotação, tudo na mesma tela: "Entrei no ônibus" -> sentado(a) ou em pé -> aviso com a lotação atual.
+ */
+function RidePanel({ bus }) {
+  const { ride, boardBus, leaveBus } = useData();
+  const [choosing, setChoosing] = useState(false);
+  const mine = ride && ride.line === bus.line ? ride : null;
+  const other = ride && ride.line !== bus.line ? ride : null;
+  const cls = STATUS_CLASS[bus.status];
+  const boardRef = useRef();
+  const firstPostureRef = useRef();
+  const noticeRef = useRef();
+  const focusNext = useRef(null);
+
+  // leva o foco para o passo que acabou de aparecer (teclado e leitor de tela)
+  useEffect(() => {
+    const target = focusNext.current;
+    focusNext.current = null;
+    if (target === 'posture') firstPostureRef.current?.focus();
+    if (target === 'notice') noticeRef.current?.focus();
+    if (target === 'board') boardRef.current?.focus();
+  });
+
+  const pick = (posture) => {
+    focusNext.current = 'notice';
+    boardBus(bus.line, posture);
+    setChoosing(false);
+  };
+
+  return (
+    <section className="bd-report" aria-labelledby="bd-rep-title">
+      <h2 id="bd-rep-title">Reportar lotação</h2>
+
+      {mine ? (
+        <>
+          <div className={`bd-notice ${cls}`} id="bd-notice" role="status" aria-live="polite" tabIndex={-1} ref={noticeRef}>
+            <i className="fa-solid fa-bell" aria-hidden="true"></i>
+            <div>
+              <strong>Lotação atual da linha {bus.line}: {bus.status}</strong>
+              <span>Cerca de {peopleText(bus.people)} a bordo (de {CAPACITY}): {bus.seated} {bus.seated === 1 ? 'sentada' : 'sentadas'} e {bus.standing} em pé.</span>
+              <span>Você está {POSTURES[mine.posture]}. Boa viagem!</span>
+            </div>
+          </div>
+          <p>Mudou de lugar?</p>
+          <div className="bd-options">
+            {Object.entries(POSTURES).map(([key, label]) => (
+              <button key={key} type="button" className={`bd-rbtn ${key}`} data-key={key} aria-pressed={mine.posture === key} onClick={() => pick(key)}>
+                <span className="bd-label">{key === 'seated' ? <i className="fa-solid fa-chair"></i> : <i className="fa-solid fa-person"></i>} {key === 'seated' ? 'Sentado(a)' : 'Em pé'}</span>
+              </button>
+            ))}
+          </div>
+          <button type="button" className="bd-ghost" id="bd-leave" onClick={() => { focusNext.current = 'board'; leaveBus(); }}>Desembarquei</button>
+        </>
+      ) : choosing ? (
+        <>
+          <p>Como você está no ônibus?</p>
+          <div className="bd-options">
+            {Object.entries(POSTURES).map(([key], i) => (
+              <button key={key} type="button" className={`bd-rbtn ${key}`} data-key={key} ref={i === 0 ? firstPostureRef : undefined} onClick={() => pick(key)}>
+                <span className="bd-label">{key === 'seated' ? <i className="fa-solid fa-chair"></i> : <i className="fa-solid fa-person"></i>} {key === 'seated' ? 'Sentado(a)' : 'Em pé'}</span>
+              </button>
+            ))}
+          </div>
+          <button type="button" className="bd-ghost" id="bd-cancel" onClick={() => { focusNext.current = 'board'; setChoosing(false); }}>Cancelar</button>
+        </>
+      ) : (
+        <>
+          <p>Ajude outros passageiros: você está neste ônibus agora?</p>
+          {other && <p className="bd-other" id="bd-other">Você está registrado na linha {other.line}. Ao entrar neste, aquela viagem termina.</p>}
+          <button type="button" className="bd-board" id="bd-board" ref={boardRef} onClick={() => { focusNext.current = 'posture'; setChoosing(true); }}>
+            <i className="fa-solid fa-bus-simple" aria-hidden="true"></i> Entrei no ônibus
+          </button>
+        </>
+      )}
+    </section>
+  );
+}
 
 /** Detalhe da linha e relato de lotação (#linha?linha=201) */
 export default function Bus() {
-  const { params } = useRoute();
-  const { buses, votes, favorites, toggleFavorite, toggleVote } = useData();
+  const { name, params } = useRoute();
+  const { buses, favorites, toggleFavorite } = useData();
   const bus = buses.find((b) => b.line === params.get('linha'));
 
-  useEffect(() => { if (!bus) redirect('#linhas'); }, [bus]);
+  // Linha inexistente volta para a lista. Só vale enquanto a rota ainda é #linha: ao sair da tela (ex.: para #inicio)
+  // este componente pode renderizar uma última vez com o novo hash, e aí não pode redirecionar.
+  useEffect(() => { if (name === 'linha' && !bus) redirect('#linhas'); }, [name, bus]);
   if (!bus) return null;
 
-  const c = countsFor(bus, votes);
-  const total = c.empty + c.mid + c.full;
   const cls = STATUS_CLASS[bus.status];
-  const mine = votes[bus.line];
   const isFav = favorites.has(bus.line);
   const stops = [bus.name, ...bus.via, 'Centro'];
 
@@ -59,20 +134,7 @@ export default function Bus() {
         </span>
       </p>
 
-      <section className="bd-report" aria-labelledby="bd-rep-title">
-        <h2 id="bd-rep-title">Reportar lotação</h2>
-        <p>Ajude outros passageiros: como está o ônibus agora?</p>
-        <div className="bd-options">
-          {REPORT_OPTIONS.map(([key, label]) => (
-            <button key={key} type="button" className={`bd-rbtn ${key}`} data-key={key} aria-pressed={mine === key} onClick={() => toggleVote(bus.line, key)}>
-              <span className="bd-label"><span className="bd-dot"></span>{label}</span>
-              <span className="bd-count">{reports(c[key])}</span>
-            </button>
-          ))}
-        </div>
-        <div className="bd-total">{total} {total === 1 ? 'relato' : 'relatos'} nos últimos 15 min</div>
-        {mine && <p className="bd-thanks" role="status">Seu relato: {RANGES[mine].label}. Obrigado por ajudar! Toque de novo no mesmo botão para desfazer.</p>}
-      </section>
+      <RidePanel bus={bus} />
 
       <h2 className="bd-route-title">Itinerário</h2>
       <ol className="bd-route">
