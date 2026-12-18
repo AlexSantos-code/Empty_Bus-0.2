@@ -730,3 +730,8 @@ body { background-color: #6f10ad; min-height: 100dvh; }
   display: flex; align-items: center; justify-content: center;
   box-shadow: 0 2px 6px rgba(0, 0, 0, .4); font-size: 16px;
 }
+
+/* Estimativa de pessoas a bordo (tela da linha) */
+.bd-note { flex-wrap: wrap; }
+.bd-people { flex-basis: 100%; font-size: 13px; line-height: 1.4; }
+.bd-people small { display: block; margin-top: 2px; font-size: 11.5px; opacity: .85; }

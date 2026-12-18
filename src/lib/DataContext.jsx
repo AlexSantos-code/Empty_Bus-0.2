@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { BUSES } from '../data/buses.js';
 import * as Auth from './auth.js';
-import { statusFor } from './occupancy.js';
+import { estimatePeople, statusFor } from './occupancy.js';
 import { normalize } from './text.js';
 
 /**
@@ -64,7 +64,8 @@ export function DataProvider({ children }) {
     () =>
       BUSES.map((b) => {
         const c = countsFor(b, votes);
-        return { ...b, minutes: minutes[b.line], status: statusFor(c), reports: c.empty + c.mid + c.full };
+        const people = estimatePeople(b, votes[b.line]);
+        return { ...b, minutes: minutes[b.line], people, status: statusFor(people), reports: c.empty + c.mid + c.full };
       }),
     [minutes, votes]
   );

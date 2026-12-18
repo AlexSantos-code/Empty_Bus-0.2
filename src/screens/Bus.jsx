@@ -1,12 +1,13 @@
 import { useEffect } from 'react';
 import { countsFor, STATUS_CLASS, useData } from '../lib/DataContext.jsx';
-import { METER_LEVEL, METER_SEGMENTS } from '../lib/occupancy.js';
+import { CAPACITY, METER_LEVEL, METER_SEGMENTS, RANGES } from '../lib/occupancy.js';
 import { getCameFromList, redirect, useRoute } from '../lib/router.js';
 
 const NOTES = { full: 'Ainda há espaço para ficar em pé', mid: 'Há assentos e espaço em pé', empty: 'Há muitos assentos disponíveis' };
 const REPORT_OPTIONS = [['empty', 'Vazio'], ['mid', 'Moderado'], ['full', 'Cheio']];
 const formatEta = (min) => (min <= 0 ? 'Chegando' : `${min} min`);
-const people = (n) => `${n} ${n === 1 ? 'pessoa' : 'pessoas'}`;
+const reports = (n) => `${n} ${n === 1 ? 'relato' : 'relatos'}`;
+const peopleText = (n) => `${n} ${n === 1 ? 'pessoa' : 'pessoas'}`;
 
 /** Detalhe da linha e relato de lotação (#linha?linha=201) */
 export default function Bus() {
@@ -50,7 +51,13 @@ export default function Bus() {
       <div className={`bd-meter ${cls}`} role="img" aria-label={`Ocupação: ${METER_LEVEL[cls]} de ${METER_SEGMENTS} níveis`}>
         {Array.from({ length: METER_SEGMENTS }, (_, i) => <span key={i} className={i < METER_LEVEL[cls] ? '' : 'off'}></span>)}
       </div>
-      <p className="bd-note"><i className="fa-solid fa-user"></i> {NOTES[cls]}</p>
+      <p className="bd-note">
+        <i className="fa-solid fa-user"></i> {NOTES[cls]}
+        <span className="bd-people" id="bd-people">
+          Cerca de <strong>{peopleText(bus.people)}</strong> a bordo (de {CAPACITY}).
+          <small>Vazio: até {RANGES.empty.max} · Moderado: {RANGES.mid.min} a {RANGES.mid.max} · Cheio: {RANGES.full.min} a {RANGES.full.max}</small>
+        </span>
+      </p>
 
       <section className="bd-report" aria-labelledby="bd-rep-title">
         <h2 id="bd-rep-title">Reportar lotação</h2>
@@ -59,12 +66,12 @@ export default function Bus() {
           {REPORT_OPTIONS.map(([key, label]) => (
             <button key={key} type="button" className={`bd-rbtn ${key}`} data-key={key} aria-pressed={mine === key} onClick={() => toggleVote(bus.line, key)}>
               <span className="bd-label"><span className="bd-dot"></span>{label}</span>
-              <span className="bd-count">{people(c[key])}</span>
+              <span className="bd-count">{reports(c[key])}</span>
             </button>
           ))}
         </div>
-        <div className="bd-total">{total} {total === 1 ? 'pessoa reportou' : 'pessoas reportaram'} nos últimos 15 min</div>
-        {mine && <p className="bd-thanks" role="status">Obrigado por ajudar! Toque de novo no mesmo botão para desfazer.</p>}
+        <div className="bd-total">{total} {total === 1 ? 'relato' : 'relatos'} nos últimos 15 min</div>
+        {mine && <p className="bd-thanks" role="status">Seu relato: {RANGES[mine].label}. Obrigado por ajudar! Toque de novo no mesmo botão para desfazer.</p>}
       </section>
 
       <h2 className="bd-route-title">Itinerário</h2>

@@ -4,7 +4,7 @@ Protótipo web/mobile (largura máxima de 430 px) para acompanhar linhas de ôni
 
 > Status: protótipo/demonstração. Todo o dado é mock e fica no navegador (`localStorage`). Veja [`error.md`](error.md) para os problemas identificados e o andamento das correções.
 >
-> **Versão atual: v0.2.9** · veja o [histórico de versões](#histórico-de-versões).
+> **Versão atual: v0.2.10** · veja o [histórico de versões](#histórico-de-versões).
 >
 > Desde a v0.2.6 o projeto usa **Vite + React (JavaScript)**. A aparência e o comportamento são os mesmos da v0.2.5.
 
@@ -136,7 +136,8 @@ O arquivo `vercel.json` já indica o framework (Vite), o comando de build e a pa
 
 | Versão | O que mudou |
 |--------|-------------|
-| **v0.2.9** | O medidor de ocupação da tela da linha usa uma escala simétrica de 5 segmentos: Vazio 1/5, Moderado 3/5 e Cheio 5/5 (antes "Cheio" parava em 4/5) (`error.md` 1.10). |
+| **v0.2.10** | **Contagem de lotação corrigida** (`error.md` 1.19): a lotação passa a ser o número estimado de pessoas a bordo (0 a 70) e o status vem das faixas Vazio 0 a 15, Moderado 16 a 40, Cheio 41 a 70. Os botões mostram "relatos" (antes "pessoas", o que confundia com a lotação), a tela da linha mostra "Cerca de N pessoas a bordo" e "Seu relato: ...". |
+| v0.2.9 | O medidor de ocupação da tela da linha usa uma escala simétrica de 5 segmentos: Vazio 1/5, Moderado 3/5 e Cheio 5/5 (antes "Cheio" parava em 4/5) (`error.md` 1.10). |
 | v0.2.8 | Empate na lotação não favorece mais "Cheio": com relatos empatados (ou nenhum relato) a linha aparece como "Moderado" (`error.md` 1.9). Os itens 1.7 e 1.8 já estavam resolvidos pela migração para React e foram conferidos por teste. |
 | v0.2.7 | Salvar o perfil passou a ser **tudo ou nada** (`error.md` 1.6): se a gravação do telefone/endereço falhar, o nome volta ao valor anterior e o usuário é avisado de que nada foi alterado. |
 | v0.2.6 | **Migração para Vite + React (JavaScript).** Cada tela virou um componente; o roteador por hash, as URLs, o CSS, as chaves do `localStorage` e o comportamento são os mesmos da v0.2.5 (comparado por screenshots em 390 e 1440 px, claro e escuro, e por mais de 100 verificações automáticas). Leaflet e Font Awesome passam a vir do npm; a versão do app vem do `package.json`. Nenhum item do `error.md` foi corrigido ou alterado nesta versão. |
