@@ -22,6 +22,7 @@ Gravidade: 🔴 alta · 🟠 média · 🟡 baixa
 | v0.2.10 | ✅ 1.19 contagem de lotação (pessoas a bordo e faixas 0-15 / 16-40 / 41-70) |
 | v0.2.11 | ✅ 1.20 novo fluxo de reportar lotação (entrei > sentado/em pé > aviso) · ✅ 1.21 redirecionamento errado ao sair da tela da linha |
 | v0.2.12 | ✅ 1.11 filtro de linhas não persiste entre visitas |
+| v0.2.13 | ✅ 1.12 busca sem resultado no mapa restaura as paradas |
 
 **Onde ficou cada arquivo desde a v0.2.6** (as colunas "Arquivo" abaixo guardam os nomes da v0.2.x):
 
@@ -37,7 +38,7 @@ Gravidade: 🔴 alta · 🟠 média · 🟡 baixa
 | `js/versao.js` | `"version"` do `package.json` (`src/lib/version.js`) |
 | `css/style.css` | `src/styles/style.css` |
 
-Pendentes de gravidade 🔴: **3.1** (autenticação só no navegador; só se resolve de verdade com um backend). Próximos pela ordem: os 🟠 restantes (a partir do 1.12).
+Pendentes de gravidade 🔴: **3.1** (autenticação só no navegador; só se resolve de verdade com um backend). Próximos pela ordem: os 🟠 restantes (a partir do 1.13).
 
 Achados novos durante os testes da v0.2.1, ainda não corrigidos: **1.16**, **1.17** e **5.9**.
 
@@ -58,7 +59,7 @@ Achados novos durante os testes da v0.2.1, ainda não corrigidos: **1.16**, **1.
 | 1.9 | ✅ 🟡 | `js/linhas.js` | **Empate favorece "Cheio".** Em `statusFor`, `full >= mid && full >= empty` retorna "Cheio" em qualquer empate (ex.: todos zerados ou 0/0/0). **✅ Corrigido na v0.2.8:** `statusFor()` (`src/lib/occupancy.js`) agora só dá "Cheio" ou "Vazio" quando uma das opções tem mais relatos que as outras; qualquer empate (inclusive 0/0/0) resulta em "Moderado", o meio-termo. Testado com 13 combinações de relatos. **Substituído na v0.2.10 (1.19):** o status deixou de vir da maioria dos relatos e passou a vir das faixas de pessoas a bordo, então não existe mais empate. |
 | 1.10 | ✅ 🟡 | `js/linhas.js` | **Medidor inconsistente:** `LEVEL = { full: 4, mid: 3, empty: 1 }` de 5 níveis. "Cheio" nunca chega a 5/5 e "Moderado" fica em 3/5 sem critério claro. **✅ Corrigido na v0.2.9:** `METER_LEVEL` (`src/lib/occupancy.js`) define Vazio = 1, Moderado = 3 e Cheio = 5 de 5 segmentos, e o `aria-label` do medidor usa esses mesmos valores. Testado nas 5 linhas de exemplo e depois de votar. |
 | 1.11 | ✅ 🟡 | `js/linhas.js` | **Filtro persiste entre visitas.** Depois de `#linhas?filtro=fav`, o filtro "Favoritos" continua ativo ao voltar em `#linhas` sem parâmetro. **✅ Corrigido na v0.2.12:** o filtro passou a ser da visita (estado da própria tela `Lines`, em `src/screens/Main.jsx`): cada entrada em `#linhas` começa em "Todas", ou em "Favoritos" quando vem de `?filtro=fav`. A busca por texto continua guardada enquanto a conta está logada. Testado com 9 verificações (sair e voltar, Perfil > Linhas favoritas, abrir uma linha e voltar). |
-| 1.12 | 🟡 | `js/mapa.js` | `search()` sem resultado só mostra toast; o mapa mantém os marcadores filtrados da busca anterior. |
+| 1.12 | ✅ 🟡 | `js/mapa.js` | `search()` sem resultado só mostra toast; o mapa mantém os marcadores filtrados da busca anterior. **✅ Corrigido na v0.2.13:** em `search()` (`src/screens/MapScreen.jsx`), sem resultado local o mapa volta a mostrar todas as paradas antes de avisar (também quando a busca de endereço não acha nada ou falha). Testado com 10 verificações. |
 | 1.13 | 🟡 | `js/config.js` | Telefone só valida a quantidade de dígitos; letras e símbolos são aceitos (ex.: `81 abc 91234-5678`) e gravados como estão. |
 | 1.14 | 🟡 | `js/login.js` | Se não há Web Crypto, só aparece um aviso: os formulários continuam ativos e falham com mensagem genérica. |
 | 1.15 | 🟡 | `js/rotas.js` | Título de `#mapa` é "Mapa de Linhas" (sem "- Empty-Bus"), diferente das outras telas. |

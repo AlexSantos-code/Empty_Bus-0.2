@@ -303,6 +303,8 @@ export default function MapScreen() {
     );
 
     if (!found.length) {
+      // Sem resultado local: volta a mostrar todas as paradas (não deixa a busca anterior filtrando o mapa)
+      resetView();
       // Só números curtos são número de linha: não vale geocodificar
       if (/^\d{1,4}$/.test(q)) return toast('Nenhuma parada ou linha encontrada.');
       if (q.length < 3) return toast('Digite pelo menos 3 letras para buscar.');
