@@ -15,7 +15,7 @@ import Report from './screens/Report.jsx';
 const PRIVATE = ['inicio', 'linhas', 'linha', 'mapa', 'config', 'perfil', 'reportar'];
 const TITLES = {
   login: 'Entrar - Empty-Bus',
-  mapa: 'Mapa de Linhas',
+  mapa: 'Mapa de Linhas - Empty-Bus',
   linha: 'Linha - Empty-Bus',
   config: 'Configurações - Empty-Bus',
   perfil: 'Perfil - Empty-Bus',

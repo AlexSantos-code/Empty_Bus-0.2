@@ -25,6 +25,7 @@ Gravidade: 🔴 alta · 🟠 média · 🟡 baixa
 | v0.2.13 | ✅ 1.12 busca sem resultado no mapa restaura as paradas |
 | v0.2.14 | ✅ 1.13 telefone aceitava letras e símbolos |
 | v0.2.15 | ✅ 1.14 sem Web Crypto os formulários continuavam ativos |
+| v0.2.16 | ✅ 1.15 título de #mapa sem "- Empty-Bus" |
 
 **Onde ficou cada arquivo desde a v0.2.6** (as colunas "Arquivo" abaixo guardam os nomes da v0.2.x):
 
@@ -40,7 +41,7 @@ Gravidade: 🔴 alta · 🟠 média · 🟡 baixa
 | `js/versao.js` | `"version"` do `package.json` (`src/lib/version.js`) |
 | `css/style.css` | `src/styles/style.css` |
 
-Pendentes de gravidade 🔴: **3.1** (autenticação só no navegador; só se resolve de verdade com um backend). Próximos pela ordem: os 🟠 restantes (a partir do 1.15).
+Pendentes de gravidade 🔴: **3.1** (autenticação só no navegador; só se resolve de verdade com um backend). Próximos pela ordem: os 🟠 restantes (a partir do 1.16).
 
 Achados novos durante os testes da v0.2.1, ainda não corrigidos: **1.16**, **1.17** e **5.9**.
 
@@ -64,7 +65,7 @@ Achados novos durante os testes da v0.2.1, ainda não corrigidos: **1.16**, **1.
 | 1.12 | ✅ 🟡 | `js/mapa.js` | `search()` sem resultado só mostra toast; o mapa mantém os marcadores filtrados da busca anterior. **✅ Corrigido na v0.2.13:** em `search()` (`src/screens/MapScreen.jsx`), sem resultado local o mapa volta a mostrar todas as paradas antes de avisar (também quando a busca de endereço não acha nada ou falha). Testado com 10 verificações. |
 | 1.13 | ✅ 🟡 | `js/config.js` | Telefone só valida a quantidade de dígitos; letras e símbolos são aceitos (ex.: `81 abc 91234-5678`) e gravados como estão. **✅ Corrigido na v0.2.14:** `src/screens/Profile.jsx` recusa telefone com caracteres fora de números, espaços, `( ) + -`, com a mensagem "Telefone inválido. Use só números, espaços, ( ) e -.". Testado com 9 verificações. |
 | 1.14 | ✅ 🟡 | `js/login.js` | Se não há Web Crypto, só aparece um aviso: os formulários continuam ativos e falham com mensagem genérica. **✅ Corrigido na v0.2.15:** `src/screens/Login.jsx` desativa os botões e ignora o envio quando não há Web Crypto, e o aviso permanece também na aba Cadastrar. Testado com 7 verificações. |
-| 1.15 | 🟡 | `js/rotas.js` | Título de `#mapa` é "Mapa de Linhas" (sem "- Empty-Bus"), diferente das outras telas. |
+| 1.15 | ✅ 🟡 | `js/rotas.js` | Título de `#mapa` é "Mapa de Linhas" (sem "- Empty-Bus"), diferente das outras telas. **✅ Corrigido na v0.2.16:** `TITLES.mapa` em `src/App.jsx` agora é "Mapa de Linhas - Empty-Bus". Testado com 7 verificações (título de todas as telas). |
 | 1.16 | 🟡 | `js/mapa.js` | **Título do popup cortado.** O botão de fechar (×) do Leaflet fica sobre o texto: "Terminal Central" aparece como "Terminal Centra". *(achado na v0.2.1)* |
 | 1.17 | 🟡 | `css/style.css` | **Pinos do itinerário ovais.** Na tela da linha, os pinos de início e fim aparecem ovais em vez de redondos (visto em 360 px e no desktop). *(achado na v0.2.1)* |
 | 1.18 | 🟡 | `src/screens/Bus.jsx` | **Texto da lotação contradiz o medidor cheio.** Com "Cheio" (agora 5/5) a nota abaixo do medidor diz "Ainda há espaço para ficar em pé". *(achado na v0.2.9; não corrigido)* |
