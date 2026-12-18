@@ -53,6 +53,7 @@ export default function Profile() {
     const digits = phone.replace(/\D/g, '');
 
     if (name.length < 2) return fail('Informe seu nome (mínimo 2 letras).', 'pf-name');
+    if (phone && !/^[\d\s()+-]+$/.test(phone)) return fail('Telefone inválido. Use só números, espaços, ( ) e -.', 'pf-phone');
     if (phone && (digits.length < 10 || digits.length > 11)) return fail('Telefone inválido. Use DDD + número.', 'pf-phone');
 
     const saved = saveProfile(user, { name, phone, address }, updateName);
