@@ -411,7 +411,7 @@ body { background-color: #6f10ad; min-height: 100dvh; }
 .bd-stop { position: relative; display: flex; align-items: center; gap: 16px; font-size: 14px; }
 .bd-stop.end { font-weight: 700; }
 .bd-pin { width: 28px; height: 28px; flex: none; display: flex; align-items: center; justify-content: center; }
-.bd-pin::after { content: ""; width: 16px; height: 16px; border-radius: 50%; background: #FFFFFF; border: 3px solid #2b3bff; }
+.bd-pin::after { content: ""; box-sizing: border-box; flex: none; width: 22px; height: 22px; border-radius: 50%; background: #FFFFFF; border: 3px solid #2b3bff; }
 .bd-stop.end .bd-pin::after { width: 28px; height: 28px; border-width: 5px; }
 .bd-tag { background: #6a2bd8; font-size: 12px; font-weight: 500; border-radius: 12px; padding: 4px 12px; }
 .bd-map { margin-top: 18px; height: 52px; border-radius: 12px; background: #1f3bff; color: #FFFFFF; font-size: 15px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 10px; text-decoration: none; }
