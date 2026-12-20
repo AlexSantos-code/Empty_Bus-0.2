@@ -26,6 +26,7 @@ Gravidade: 🔴 alta · 🟠 média · 🟡 baixa
 | v0.2.14 | ✅ 1.13 telefone aceitava letras e símbolos |
 | v0.2.15 | ✅ 1.14 sem Web Crypto os formulários continuavam ativos |
 | v0.2.16 | ✅ 1.15 título de #mapa sem "- Empty-Bus" |
+| v0.2.17 | ✅ 1.16 título do popup do mapa cortado pelo × |
 
 **Onde ficou cada arquivo desde a v0.2.6** (as colunas "Arquivo" abaixo guardam os nomes da v0.2.x):
 
@@ -41,7 +42,7 @@ Gravidade: 🔴 alta · 🟠 média · 🟡 baixa
 | `js/versao.js` | `"version"` do `package.json` (`src/lib/version.js`) |
 | `css/style.css` | `src/styles/style.css` |
 
-Pendentes de gravidade 🔴: **3.1** (autenticação só no navegador; só se resolve de verdade com um backend). Próximos pela ordem: os 🟠 restantes (a partir do 1.16).
+Pendentes de gravidade 🔴: **3.1** (autenticação só no navegador; só se resolve de verdade com um backend). Próximos pela ordem: os 🟠 restantes (a partir do 1.17).
 
 Achados novos durante os testes da v0.2.1, ainda não corrigidos: **1.16**, **1.17** e **5.9**.
 
@@ -66,7 +67,7 @@ Achados novos durante os testes da v0.2.1, ainda não corrigidos: **1.16**, **1.
 | 1.13 | ✅ 🟡 | `js/config.js` | Telefone só valida a quantidade de dígitos; letras e símbolos são aceitos (ex.: `81 abc 91234-5678`) e gravados como estão. **✅ Corrigido na v0.2.14:** `src/screens/Profile.jsx` recusa telefone com caracteres fora de números, espaços, `( ) + -`, com a mensagem "Telefone inválido. Use só números, espaços, ( ) e -.". Testado com 9 verificações. |
 | 1.14 | ✅ 🟡 | `js/login.js` | Se não há Web Crypto, só aparece um aviso: os formulários continuam ativos e falham com mensagem genérica. **✅ Corrigido na v0.2.15:** `src/screens/Login.jsx` desativa os botões e ignora o envio quando não há Web Crypto, e o aviso permanece também na aba Cadastrar. Testado com 7 verificações. |
 | 1.15 | ✅ 🟡 | `js/rotas.js` | Título de `#mapa` é "Mapa de Linhas" (sem "- Empty-Bus"), diferente das outras telas. **✅ Corrigido na v0.2.16:** `TITLES.mapa` em `src/App.jsx` agora é "Mapa de Linhas - Empty-Bus". Testado com 7 verificações (título de todas as telas). |
-| 1.16 | 🟡 | `js/mapa.js` | **Título do popup cortado.** O botão de fechar (×) do Leaflet fica sobre o texto: "Terminal Central" aparece como "Terminal Centra". *(achado na v0.2.1)* |
+| 1.16 | ✅ 🟡 | `js/mapa.js` | **Título do popup cortado.** O botão de fechar (×) do Leaflet fica sobre o texto: "Terminal Central" aparece como "Terminal Centra". *(achado na v0.2.1)* **✅ Corrigido na v0.2.17 (preventivo):** no build atual não consegui reproduzir o corte (em 320 e 390 px, tema claro e escuro, o título já ficava à esquerda do ×). A causa provável é o Leaflet fixar a largura do popup antes da fonte Inter carregar; `style.css` agora usa `width: max-content` (máx. 260 px) no `.leaflet-popup-content`. Confirme no Vercel com uma parada de nome longo (ex.: Terminal Integrado Joana Bezerra) e avise se o corte voltar. 20 verificações. |
 | 1.17 | 🟡 | `css/style.css` | **Pinos do itinerário ovais.** Na tela da linha, os pinos de início e fim aparecem ovais em vez de redondos (visto em 360 px e no desktop). *(achado na v0.2.1)* |
 | 1.18 | 🟡 | `src/screens/Bus.jsx` | **Texto da lotação contradiz o medidor cheio.** Com "Cheio" (agora 5/5) a nota abaixo do medidor diz "Ainda há espaço para ficar em pé". *(achado na v0.2.9; não corrigido)* |
 | 1.19 | ✅ 🟠 | `src/lib/occupancy.js`, `src/screens/Bus.jsx` | **Contagem de lotação confusa.** Os botões mostravam "N pessoas" para a quantidade de *relatos* de cada opção (ex.: "Cheio 1 pessoa", "Vazio 19 pessoas") e o status era a opção mais votada, então a tela parecia contraditória ("Cheio com 1 pessoa e Vazio com 22"). *(apontado pelo usuário na v0.2.9)* **✅ Corrigido na v0.2.10:** cada linha tem um número estimado de pessoas a bordo (capacidade 70) e o status vem só dele: Vazio 0 a 15, Moderado 16 a 40, Cheio 41 a 70. Os botões passam a dizer "relatos", a tela mostra "Cerca de N pessoas a bordo (de 70)" com as faixas e, depois de votar, "Seu relato: ...". O relato do usuário puxa a estimativa para o meio da faixa escolhida, com o peso de mais um relato (numa linha com muitos relatos quase não muda o status). Os números de pessoas das linhas de exemplo são inventados (201: 58, 307: 9, 412: 27, 518: 31, 623: 12). Testado nas faixas-limite (0, 15, 16, 40, 41, 70) e nas 5 linhas. **Atualização v0.2.11 (1.20):** as faixas e o status por pessoas a bordo continuam valendo; os botões de relato e o campo `people`/`counts` foram substituídos pelo fluxo "Entrei no ônibus" e por `seated`/`standing`. |

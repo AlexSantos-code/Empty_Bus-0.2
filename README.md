@@ -4,7 +4,7 @@ Protótipo web/mobile (largura máxima de 430 px) para acompanhar linhas de ôni
 
 > Status: protótipo/demonstração. Todo o dado é mock e fica no navegador (`localStorage`). Veja [`error.md`](error.md) para os problemas identificados e o andamento das correções.
 >
-> **Versão atual: v0.2.16** · veja o [histórico de versões](#histórico-de-versões).
+> **Versão atual: v0.2.17** · veja o [histórico de versões](#histórico-de-versões).
 >
 > Desde a v0.2.6 o projeto usa **Vite + React (JavaScript)**. A aparência e o comportamento são os mesmos da v0.2.5.
 
@@ -146,7 +146,8 @@ O arquivo `vercel.json` já indica o framework (Vite), o comando de build e a pa
 
 | Versão | O que mudou |
 |--------|-------------|
-| **v0.2.16** | O título da aba do navegador em `#mapa` passa a ser "Mapa de Linhas - Empty-Bus", como nas outras telas (`error.md` 1.15). |
+| **v0.2.17** | Popup do mapa passa a ter a largura do conteúdo (o Leaflet media a largura antes da fonte carregar), para o título nunca ficar sob o botão × (`error.md` 1.16). |
+| v0.2.16 | O título da aba do navegador em `#mapa` passa a ser "Mapa de Linhas - Empty-Bus", como nas outras telas (`error.md` 1.15). |
 | v0.2.15 | Em navegador sem Web Crypto (ex.: página aberta por HTTP fora do localhost), o aviso fica visível nas duas abas e os botões Entrar e Criar conta ficam desativados; Enter no formulário também não faz nada (`error.md` 1.14). |
 | v0.2.14 | O telefone do perfil só aceita números, espaços, parênteses, `+` e `-`; letras e outros símbolos são recusados com aviso (`error.md` 1.13). |
 | v0.2.13 | No mapa, uma busca sem resultado (número de linha inexistente, menos de 3 letras, endereço não encontrado ou erro do serviço de endereço) volta a mostrar todas as paradas, em vez de manter os marcadores da busca anterior (`error.md` 1.12). |

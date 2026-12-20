@@ -752,3 +752,7 @@ body { background-color: #6f10ad; min-height: 100dvh; }
 .bd-notice span { margin-top: 3px; font-size: 12.5px; line-height: 1.4; }
 .bd-notice:focus-visible { outline-color: #fff; }
 [data-tema="escuro"] .bd-notice { background: #2a2238; color: #f1ecff; }
+
+/* Popup do mapa: o Leaflet mede a largura uma vez, antes da fonte Inter terminar de carregar, e fixa esse valor.
+   Com a fonte mais larga o título passava por baixo do botão de fechar (×). Largura pelo conteúdo resolve. */
+.leaflet-popup-content { width: max-content !important; max-width: min(260px, calc(100vw - 96px)); }
