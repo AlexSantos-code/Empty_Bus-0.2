@@ -4,7 +4,7 @@ Protótipo web/mobile (largura máxima de 430 px) para acompanhar linhas de ôni
 
 > Status: protótipo/demonstração. Todo o dado é mock e fica no navegador (`localStorage`). Veja [`error.md`](error.md) para os problemas identificados e o andamento das correções.
 >
-> **Versão atual: v0.2.18** · veja o [histórico de versões](#histórico-de-versões).
+> **Versão atual: v0.2.19** · veja o [histórico de versões](#histórico-de-versões).
 >
 > Desde a v0.2.6 o projeto usa **Vite + React (JavaScript)**. A aparência e o comportamento são os mesmos da v0.2.5.
 
@@ -146,7 +146,8 @@ O arquivo `vercel.json` já indica o framework (Vite), o comando de build e a pa
 
 | Versão | O que mudou |
 |--------|-------------|
-| **v0.2.18** | Pinos do itinerário na tela da linha voltam a ser redondos (eram espremidos para 18×28 px); o pino de início/fim não encolhe mais (`error.md` 1.17). |
+| **v0.2.19** | Varredura de código e interface: o `error.md` ganhou os itens 1.22 a 1.26 e 5.10 e teve o status de itens antigos atualizado. Nenhuma mudança no comportamento do app. |
+| v0.2.18 | Pinos do itinerário na tela da linha voltam a ser redondos (eram espremidos para 18×28 px); o pino de início/fim não encolhe mais (`error.md` 1.17). |
 | v0.2.17 | Popup do mapa passa a ter a largura do conteúdo (o Leaflet media a largura antes da fonte carregar), para o título nunca ficar sob o botão × (`error.md` 1.16). |
 | v0.2.16 | O título da aba do navegador em `#mapa` passa a ser "Mapa de Linhas - Empty-Bus", como nas outras telas (`error.md` 1.15). |
 | v0.2.15 | Em navegador sem Web Crypto (ex.: página aberta por HTTP fora do localhost), o aviso fica visível nas duas abas e os botões Entrar e Criar conta ficam desativados; Enter no formulário também não faz nada (`error.md` 1.14). |

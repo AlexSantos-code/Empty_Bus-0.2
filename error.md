@@ -28,6 +28,7 @@ Gravidade: 🔴 alta · 🟠 média · 🟡 baixa
 | v0.2.16 | ✅ 1.15 título de #mapa sem "- Empty-Bus" |
 | v0.2.17 | ✅ 1.16 título do popup do mapa cortado pelo × |
 | v0.2.18 | ✅ 1.17 pinos ovais do itinerário |
+| v0.2.19 | varredura de código e interface: novos 1.22 a 1.26 e 5.10, status atualizado de itens antigos; nenhum item corrigido nesta versão |
 
 **Onde ficou cada arquivo desde a v0.2.6** (as colunas "Arquivo" abaixo guardam os nomes da v0.2.x):
 
@@ -45,7 +46,7 @@ Gravidade: 🔴 alta · 🟠 média · 🟡 baixa
 
 Pendentes de gravidade 🔴: **3.1** (autenticação só no navegador; só se resolve de verdade com um backend). Próximos pela ordem: os 🟠 restantes (a partir do 1.18).
 
-Achados novos durante os testes da v0.2.1, ainda não corrigidos: **1.16**, **1.17** e **5.9**.
+Achados novos na varredura da v0.2.19 (código e interface, 7 telas em 320, 390 e 1280 px, tema claro e escuro, rotas inválidas, armazenamento corrompido): **1.22** a **1.26** e **5.10**; também há atualização de status nos itens 2.2, 2.4, 2.5, 3.3, 3.4, 5.2, 5.7, 5.8 (marcados "varredura v0.2.19"). Ainda abertos de antes: **1.18** e **5.9**.
 
 ---
 
@@ -74,18 +75,23 @@ Achados novos durante os testes da v0.2.1, ainda não corrigidos: **1.16**, **1.
 | 1.19 | ✅ 🟠 | `src/lib/occupancy.js`, `src/screens/Bus.jsx` | **Contagem de lotação confusa.** Os botões mostravam "N pessoas" para a quantidade de *relatos* de cada opção (ex.: "Cheio 1 pessoa", "Vazio 19 pessoas") e o status era a opção mais votada, então a tela parecia contraditória ("Cheio com 1 pessoa e Vazio com 22"). *(apontado pelo usuário na v0.2.9)* **✅ Corrigido na v0.2.10:** cada linha tem um número estimado de pessoas a bordo (capacidade 70) e o status vem só dele: Vazio 0 a 15, Moderado 16 a 40, Cheio 41 a 70. Os botões passam a dizer "relatos", a tela mostra "Cerca de N pessoas a bordo (de 70)" com as faixas e, depois de votar, "Seu relato: ...". O relato do usuário puxa a estimativa para o meio da faixa escolhida, com o peso de mais um relato (numa linha com muitos relatos quase não muda o status). Os números de pessoas das linhas de exemplo são inventados (201: 58, 307: 9, 412: 27, 518: 31, 623: 12). Testado nas faixas-limite (0, 15, 16, 40, 41, 70) e nas 5 linhas. **Atualização v0.2.11 (1.20):** as faixas e o status por pessoas a bordo continuam valendo; os botões de relato e o campo `people`/`counts` foram substituídos pelo fluxo "Entrei no ônibus" e por `seated`/`standing`. |
 | 1.20 | ✅ 🟠 | `src/screens/Bus.jsx`, `src/lib/DataContext.jsx`, `src/lib/occupancy.js` | **Reportar lotação reformulado (pedido do usuário, v0.2.10).** Os botões Vazio/Moderado/Cheio ainda confundiam. **✅ Feito na v0.2.11:** o passageiro toca em **Entrei no ônibus**, escolhe **Sentado(a)** ou **Em pé** e, no mesmo lugar, recebe um aviso com a lotação atual da linha (status, pessoas a bordo, sentadas e em pé). Pode mudar de lugar ou tocar em **Desembarquei**. Uma viagem por vez (entrar em outra linha encerra a anterior; termina sozinha em 3 h). O foco do teclado acompanha cada passo e o aviso é uma região `role="status"`. Cada linha de exemplo agora tem `seated` e `standing` (os antigos `counts` e `people` saíram). O formato antigo salvo em `painel:relatos:<id>` (votos) é ignorado. "Notificação" aqui é um aviso dentro do app; notificação do sistema (push) exigiria backend. Testado com 24 verificações (passos, foco, aviso, mudar de lugar, trocar de linha, recarregar, dados inválidos e expiração com relógio simulado). |
 | 1.21 | ✅ 🟡 | `src/screens/Bus.jsx` | **Redirecionamento errado ao sair da tela da linha** (achado na v0.2.11, existia desde a migração, v0.2.6). Em certas situações, ao ir da tela da linha para `#inicio`, o componente renderizava uma última vez com o novo endereço, não achava a linha e mandava para `#linhas`. **✅ Corrigido na v0.2.11:** o redirecionamento só vale enquanto a rota ainda é `#linha`. |
+| 1.22 | 🟡 | `src/styles/style.css` | **Botão × da busca do mapa sai da barra em telas estreitas.** Em 320 px (e 280 px) o campo de texto tem largura mínima maior que a barra e empurra o × para fora da barra e da tela (cortado na borda direita, difícil de tocar). Em 360 px ou mais está certo. Causa provável: `.floating-search-bar input` é `flex: 1` sem `min-width: 0`. *(achado na varredura v0.2.19; reproduzido: × termina em 327 px com barra até 304 px)* |
+| 1.23 | 🟠 | `src/App.jsx`, `src/main.jsx` | **Sem tela de erro: qualquer exceção ao desenhar deixa a página em branco.** Reproduzido com sessão cujo `name` não é texto (`e.name.split is not a function`): a tela fica vazia, sem aviso nem botão para voltar, e o usuário só resolve limpando os dados do site. Falta um *Error Boundary* com mensagem e botão "Recarregar" / "Sair". *(varredura v0.2.19)* |
+| 1.24 | 🟡 | `src/lib/auth.js` | **Sessão guardada não é validada.** `currentUser()` aceita qualquer JSON: texto, lista, objeto sem `id`, ou conta que não existe mais no cadastro entram no app ("Bom dia, usuário!"; "Bom dia, Fantasma!"). Sem `id`, os dados do usuário vão para chaves terminadas em `:undefined`. Deve exigir `{id, name, email}` em texto e a conta existir em `painel:usuarios`. (Relacionado ao 3.1, mas é correção local e barata.) *(varredura v0.2.19)* |
+| 1.25 | 🟡 | `src/lib/AuthContext.jsx` | **Sair ou entrar em uma aba não vale para as outras.** Com "Manter conectado", ao sair na aba A a aba B continua logada e usável (não há ouvinte do evento `storage`). *(varredura v0.2.19; reproduzido)* |
+| 1.26 | 🟡 | `src/styles/style.css` | **Alvos de toque pequenos** (WCAG 2.5.8 pede ao menos 24×24 px; o ideal para celular é 44): "Ver todos" 62×16, voltar do mapa 16×21, limpar busca 14×21, voltar das Linhas 25×32, favoritar 22×24, filtros 29 px de altura, foto do perfil 30×30. *(varredura v0.2.19)* |
 
 ## 2. Código duplicado, morto ou inconsistente
 
 | # | Gravidade | Arquivo | Problema |
 |---|-----------|---------|----------|
-| 2.1 | 🟡 | `css/style.css` | `*`, `body`, `.app-container` e `.user-avatar` são declarados mais de uma vez (reset repetido 3×). `.app-container` ganha `overflow: hidden` só na terceira declaração, o que afeta todas as telas. |
-| 2.2 | 🟡 | `js/auth.js` | `Auth.requireLogin()` e `Auth.redirectIfLoggedIn()` são definidas e exportadas, mas nunca usadas (o roteamento é feito em `rotas.js`). |
+| 2.1 | 🟡 (confirmado) | `css/style.css` | `*`, `body`, `.app-container` e `.user-avatar` são declarados mais de uma vez (reset repetido 3×). `.app-container` ganha `overflow: hidden` só na terceira declaração, o que afeta todas as telas. **Varredura v0.2.19:** `body { background-color; min-height: 100dvh }` aparece duas vezes em `style.css` (linhas 8 e 89). |
+| 2.2 | ✅ 🟡 | `js/auth.js` | `Auth.requireLogin()` e `Auth.redirectIfLoggedIn()` são definidas e exportadas, mas nunca usadas (o roteamento é feito em `rotas.js`). **✅ Já resolvido (varredura v0.2.19):** `src/lib/auth.js` não tem mais essas funções; a guarda de rotas fica no `App.jsx`. |
 | 2.3 | 🟡 | vários `js/` | `$`, `el`, `normalize`, `debounce` e `toast()` reimplementados em `linhas.js`, `mapa.js` e `config.js` (toasts com ids, posições e tempos diferentes). |
-| 2.4 | 🟡 | `js/linhas.js` | Existem **dois roteadores**: `route()` em `linhas.js` (alterna Home/Linhas) e `rotas.js` (alterna as demais telas). Ambos ouvem `hashchange` e a ordem de registro dos scripts importa. |
-| 2.5 | 🟡 | `js/linhas.js` | O botão de logout (`#logout-btn`, tela Configurações) é tratado em `linhas.js`, fora do arquivo/responsabilidade correta. |
+| 2.4 | ✅ 🟡 | `js/linhas.js` | Existem **dois roteadores**: `route()` em `linhas.js` (alterna Home/Linhas) e `rotas.js` (alterna as demais telas). Ambos ouvem `hashchange` e a ordem de registro dos scripts importa. **✅ Já resolvido pela migração (v0.2.6):** um só roteador (`src/lib/router.js`). |
+| 2.5 | ✅ 🟡 | `js/linhas.js` | O botão de logout (`#logout-btn`, tela Configurações) é tratado em `linhas.js`, fora do arquivo/responsabilidade correta. **✅ Já resolvido pela migração (v0.2.6):** o botão Sair está em `Config.jsx`. |
 | 2.6 | 🟡 | `js/linhas.js`, `js/mapa.js` | Dados de linhas (`BUSES`) e paradas (`STOPS`) ficam em arquivos separados, ligados só por strings de id (`stop`, `lines`); fácil de dessincronizar. |
-| 2.7 | 🟡 | `js/linhas.js` | `formatTime` e `formatEta` fazem quase a mesma coisa. |
+| 2.7 | 🟡 (confirmado) | `js/linhas.js` | `formatTime` e `formatEta` fazem quase a mesma coisa. **Varredura v0.2.19:** `formatTime` (`BusItem.jsx`) e `formatEta` (`Bus.jsx`) continuam duplicadas. |
 | 2.8 | 🟡 | todos | Prefixo legado `painel:` em chaves de storage e no evento `painel:route`, apesar de o app se chamar Empty-Bus. |
 | 2.9 | 🟡 | cabeçalhos | Comentário de `linhas.js` cita "Próximos ônibus (#)", mas a rota real é `#inicio`; o de `mapa.js` não cita `?parada=`. |
 | 2.10 | 🟡 | `css/style.css` | `z-index: 10` dos controles do mapa é inútil (abaixo dos painéis do Leaflet) e é sobrescrito por JS (`1000`). Deveria estar no CSS. |
@@ -100,8 +106,8 @@ Observação: o próprio código avisa que é protótipo 100% client-side. Os po
 |---|-----------|---------|----------|
 | 3.1 | 🔴 | `js/auth.js` | **Autenticação só no navegador.** Usuários, hashes e sessão ficam em `localStorage`/`sessionStorage`; qualquer pessoa pode editar a sessão no DevTools e entrar como qualquer usuário, ou ler/copiar hash e salt. |
 | 3.2 | 🟠 | `js/auth.js` | Sessão sem expiração; sem limite de tentativas ou bloqueio no login. |
-| 3.3 | 🟠 | `js/linhas.js` | **XSS latente em `renderBus()`:** monta HTML com `innerHTML` interpolando `bus.name`, `bus.via`, `bus.color` e `bus.line`. Hoje os dados são constantes locais, mas ao trocar `BUSES` por uma API isso vira injeção de HTML/JS. Usar `textContent`/`el()`. |
-| 3.4 | 🟠 | `index.html` | Scripts e estilos de CDN (Font Awesome 6.4.0, Leaflet 1.9.4) e Google Fonts **sem SRI** (`integrity`) e sem `crossorigin`. |
+| 3.3 | ✅ 🟠 | `js/linhas.js` | **XSS latente em `renderBus()`:** monta HTML com `innerHTML` interpolando `bus.name`, `bus.via`, `bus.color` e `bus.line`. Hoje os dados são constantes locais, mas ao trocar `BUSES` por uma API isso vira injeção de HTML/JS. Usar `textContent`/`el()`. **✅ Já resolvido pela migração (v0.2.6):** o React escapa todo texto; não há mais `innerHTML` com dados (os popups do mapa usam `textContent`). Testado com `<img onerror>` em `#mapa?q=`. |
+| 3.4 | 🟠 (parcial) | `index.html` | Scripts e estilos de CDN (Font Awesome 6.4.0, Leaflet 1.9.4) e Google Fonts **sem SRI** (`integrity`) e sem `crossorigin`. **Varredura v0.2.19:** Font Awesome e Leaflet agora vêm do npm (sem CDN). Resta só a fonte Inter do Google Fonts, que não aceita SRI. |
 | 3.5 | 🟡 | `js/auth.js` | Cadastro revela se o e-mail já existe (esperado em app comum, mas permite enumeração). Política de senha fraca (8 caracteres, letra + número). |
 | 3.6 | 🟡 | `index.html` | Sem Content-Security-Policy. |
 | 3.7 | 🟡 | `js/config.js` | Foto do perfil aceita qualquer `image/*` (inclui SVG), sem limite de tamanho antes da leitura. |
@@ -115,7 +121,7 @@ Observação: o próprio código avisa que é protótipo 100% client-side. Os po
 | 4.3 | 🟠 | `js/mapa.js` | Camada de satélite usa o endpoint público da Esri/ArcGIS sem chave; verificar termos de uso. |
 | 4.4 | 🟡 | `js/mapa.js` | Atribuição escrita `&copy; OpenStreetMap` sem link e sem "contributors" (o padrão pede link para o copyright). |
 | 4.5 | 🟡 | `css/style.css` | `min-height: 100dvh` sem fallback `vh` para navegadores antigos. |
-| 4.6 | 🟡 | `index.html` | Sem favicon (gera 404 no console) e sem `theme-color`. |
+| 4.6 | 🟡 (confirmado) | `index.html` | Sem favicon (gera 404 no console) e sem `theme-color`. **Varredura v0.2.19:** continua sem favicon (não há pasta `public/`) e sem `theme-color`. |
 | 4.7 | 🟡 | `index.html` | Pesos 500 usados no CSS (`.bd-tag`, `.bd-count`), mas a fonte Inter só carrega 400/600/700. |
 
 ## 5. Acessibilidade
@@ -123,14 +129,15 @@ Observação: o próprio código avisa que é protótipo 100% client-side. Os po
 | # | Gravidade | Arquivo | Problema |
 |---|-----------|---------|----------|
 | 5.1 | ✅ 🔴 | `css/style.css` | **Foco invisível em áreas brancas:** `:focus-visible` usa outline branco, que some sobre o cartão branco do login (abas, mostrar senha, botão Entrar) e é pouco visível sobre o mapa. **✅ Corrigido na v0.2.1:** o contorno usa a variável `--focus` (branco sobre o roxo, roxo escuro no cartão do login, no mapa e nos botões flutuantes; lilás no modo escuro). Também corrigido: o campo de busca do mapa não tinha nenhum indicador de foco e agora a barra toda ganha contorno. Contraste medido ao percorrer as telas com Tab: 3:1 ou mais em todos os elementos. |
-| 5.2 | 🟠 | `index.html` (mapa) | Botões só com ícone sem nome acessível: localizar, camadas e limpar busca. O campo de busca do mapa e o link voltar também não têm `aria-label`. |
-| 5.3 | 🟠 | `js/linhas.js` | Card com `role="link"` contém um `<button>` de favoritar (interativo dentro de interativo), e o `aria-label` do card sobrescreve o conteúdo, escondendo o botão do leitor de tela. O texto "3 min ›" também é lido de forma estranha. |
-| 5.4 | 🟠 | `js/mapa.js` | Alça do bottom sheet (`.drag-handle`) é um `div` clicável sem teclado/role; não há arrastar de fato. Botões Favoritos/Paradas sem `aria-pressed`. |
+| 5.2 | ✅ 🟠 | `index.html` (mapa) | Botões só com ícone sem nome acessível: localizar, camadas e limpar busca. O campo de busca do mapa e o link voltar também não têm `aria-label`. **✅ Já resolvido (varredura v0.2.19):** auditoria nas 7 telas em 3 larguras não achou botão, link ou campo sem nome acessível. |
+| 5.3 | 🟠 (confirmado) | `js/linhas.js` | Card com `role="link"` contém um `<button>` de favoritar (interativo dentro de interativo), e o `aria-label` do card sobrescreve o conteúdo, escondendo o botão do leitor de tela. O texto "3 min ›" também é lido de forma estranha. **Varredura v0.2.19:** continua; na tela Linhas há 5 botões de favoritar dentro do cartão `role="link"`. |
+| 5.4 | 🟠 (confirmado) | `js/mapa.js` | Alça do bottom sheet (`.drag-handle`) é um `div` clicável sem teclado/role; não há arrastar de fato. Botões Favoritos/Paradas sem `aria-pressed`. **Varredura v0.2.19:** a alça do painel do mapa ainda é um `div` com clique, sem papel nem teclado. |
 | 5.5 | 🟡 | `js/login.js` | Abas sem navegação por setas (padrão ARIA tabs). |
 | 5.6 | 🟡 | `js/rotas.js` | Troca de tela não move o foco nem anuncia a nova tela. |
-| 5.7 | 🟡 | `css/style.css` | Contraste estimado abaixo de 4.5:1: `.see-all` (#5cf1ff sobre #9900FF, ~4:1) e título `.cf-hd h2` (#1b0b33 sobre #9900FF, ~3,4:1); `.bus-item.dark` com texto pequeno fica no limite. |
-| 5.8 | 🟡 | `index.html` | Ícones Font Awesome (`<i>`) decorativos sem `aria-hidden="true"`. |
+| 5.7 | 🟡 (ampliado) | `css/style.css` | Contraste estimado abaixo de 4.5:1: `.see-all` (#5cf1ff sobre #9900FF, ~4:1) e título `.cf-hd h2` (#1b0b33 sobre #9900FF, ~3,4:1); `.bus-item.dark` com texto pequeno fica no limite. **Medido na varredura v0.2.19 (tema claro):** `.see-all` "Ver todos" 4,08:1; título `h2` de Configurações/Perfil/Reportar 3,33:1; selo da linha 623 (branco sobre a cor da linha) 3,28:1, também no tema escuro; textos pequenos dos cartões escuros do Início (nome, direção, "A bordo", tempo) 4,46:1, quase no limite. O tema escuro passou nas demais telas. |
+| 5.8 | 🟡 (confirmado) | `index.html` | Ícones Font Awesome (`<i>`) decorativos sem `aria-hidden="true"`. **Varredura v0.2.19:** 3 a 12 ícones `<i>` por tela ainda sem `aria-hidden="true"`. |
 | 5.9 | 🟡 | `js/mapa.js` | **Marcador no limite da tela.** Em telas baixas um marcador de parada pode ficar no limite inferior ou fora da área visível (ex.: Boa Viagem em 390×800 px, y ≈ 790); ao tabular até ele o foco não aparece na tela. *(achado na v0.2.1)* |
+| 5.10 | 🟡 | `src/screens/*.jsx` | **Títulos e regiões da página inconsistentes.** `#mapa` não tem `<h1>` nem `<main>`; `#inicio` e `#linhas` não têm `<main>`; Configurações, Perfil e Reportar usam `<h2>` como título principal e não têm `<h1>`. Atrapalha a navegação por leitor de tela. *(varredura v0.2.19)* |
 
 ## 6. Funcionalidades incompletas (placeholders)
 
