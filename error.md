@@ -30,6 +30,7 @@ Gravidade: 🔴 alta · 🟠 média · 🟡 baixa
 | v0.2.18 | ✅ 1.17 pinos ovais do itinerário |
 | v0.2.19 | varredura de código e interface: novos 1.22 a 1.26 e 5.10, status atualizado de itens antigos; nenhum item corrigido nesta versão |
 | v0.2.20 | ✅ 1.23 página em branco quando uma tela falha |
+| v0.2.21 | integração GTFS (7.1, passos 1 a 3): linhas, itinerário e paradas/trajeto no mapa reais |
 
 **Onde ficou cada arquivo desde a v0.2.6** (as colunas "Arquivo" abaixo guardam os nomes da v0.2.x):
 
@@ -37,8 +38,8 @@ Gravidade: 🔴 alta · 🟠 média · 🟡 baixa
 |--------|--------|
 | `js/auth.js` | `src/lib/auth.js` (+ `AuthContext.jsx`) |
 | `js/login.js` | `src/screens/Login.jsx` |
-| `js/linhas.js` | `src/screens/Main.jsx` (Início e Linhas), `src/screens/Bus.jsx` (Linha), `src/components/BusItem.jsx`, `src/lib/DataContext.jsx` (favoritos, relatos, buscas), `src/data/buses.js` |
-| `js/mapa.js` | `src/screens/MapScreen.jsx`, `src/data/stops.js` |
+| `js/linhas.js` | `src/screens/Main.jsx` (Início e Linhas), `src/screens/Bus.jsx` (Linha), `src/components/BusItem.jsx`, `src/lib/DataContext.jsx` (favoritos, relatos, buscas), `src/lib/lines.js`, `src/data/gtfs/` |
+| `js/mapa.js` | `src/screens/MapScreen.jsx`, `src/data/gtfs/` |
 | `js/config.js` | `src/screens/Config.jsx` e `src/screens/Profile.jsx` |
 | `js/reportar.js` | `src/screens/Report.jsx` |
 | `js/rotas.js` | `src/App.jsx` e `src/lib/router.js` |
@@ -155,3 +156,36 @@ Observação: o próprio código avisa que é protótipo 100% client-side. Os po
 - Ordem de carregamento preservada: `auth` → Leaflet → `login` → `linhas` → `mapa` → `config` → `rotas`.
 - Classes `badge-201/307/412` são usadas dinamicamente (`badge-${bus.line}`), não são código morto.
 - Popups do mapa usam `textContent` (sem XSS); senhas são derivadas com PBKDF2 + salt.
+
+## 7. Sugestões de melhoria
+
+A 7.1 foi autorizada em 21/12/2026 (passos 1 a 3 na v0.2.21; 4 e 5 na v0.2.22). O que não estiver marcado aqui continua aguardando autorização.
+
+### 7.1 Dados reais de linhas e paradas (GTFS do Grande Recife)
+
+Análise dos arquivos `routes.txt` (400 linhas) e `stops.txt` (7.245 paradas), feita na v0.2.20. Fonte: feed GTFS do Grande Recife (https://mobilitydatabase.org/feeds/gtfs/mdb-3704/map).
+
+**Coerência dos arquivos**
+- `routes.txt`: sem `route_id` repetido; 395 ônibus (`route_type` 3), 3 linhas de metrô (1) e 2 de VLT (0). Em ônibus, `route_id` = número da linha. Metrô e VLT têm id em texto (`METRO_SUL`) e `route_url` vazio.
+- `stops.txt`: sem `stop_id` repetido, sem coordenada vazia, sem erro de acentuação. 7.215 paradas (tipo 0) e 30 estações/terminais (tipo 1: 26 terminais "Ti" e 4 estações de metrô). Só 262 têm `parent_station`.
+- **93% das paradas não têm nome** (6.731 de 7.245: `stop_name` é só o código, ex.: `010001`). Só 484 paradas comuns + os 30 terminais têm nome de verdade.
+- 454 nomes terminam com " - <código>" (ex.: `Ti Joana Bezerra - 180002`); 19 têm espaço sobrando; 280 usam a sigla "Ti" (terminal integrado); caixa estranha ("Da", "De", "Cde.").
+- 102 paradas ficam fora da região que o app usa (latitude abaixo de −8,40: Cabo, Ipojuca, Suape); a área toda vai de −8,56 a −7,73 de latitude. A busca de endereço do app (viewbox −7,90 a −8,30) deixaria de fora Igarassu e Itamaracá.
+- 4 pares de paradas com a mesma coordenada.
+
+**Coerência com o app atual**
+- Dos 5 números de linha do mock, **307 e 518 não existem** no GTFS. **201**, **412** e **623** existem, mas com outro nome: 201 é "Moreno / Ti Jaboatão" (o app diz "Terminal Central"), 412 é "Ti Santa Luzia / Ti Getúlio Vargas" (app: "Boa Vista") e 623 é "Vasco Da Gama (João De Barros)" (app: "Boa Viagem").
+- Das 6 paradas do mock, só "Joana Bezerra" e "Derby" têm correspondente real ("Ti Joana Bezerra" 180002, a cerca de 700 m da coordenada do mock; "Estação Derby"). "Terminal Central", "Boa Vista" e "Marco Zero" não existem com esses nomes.
+- O app usa `via` (pontos do itinerário), tempo de espera e lotação: **nada disso existe nos dois arquivos**. Faltam `trips.txt`, `stop_times.txt`, `shapes.txt` e `calendar.txt`; sem eles não dá para dizer quais paradas pertencem a cada linha, nem montar itinerário, horários ou o trajeto no mapa.
+- Não há tempo real (GTFS-realtime): a espera e a lotação continuariam simuladas.
+
+**Sugestões**
+1. Trocar `BUSES` pelas 395 linhas reais (número + nome), mantendo espera e lotação simuladas e marcadas como tal. Busca por número ou nome continua funcionando; a lista da tela Linhas precisa de paginação ou busca obrigatória (400 cartões).
+2. Trocar `STOPS` pelos 30 terminais/estações e pelas 484 paradas com nome (cerca de 60 KB), com os nomes limpos (sem " - código", com "Ti" escrito como "Terminal Integrado"). As 6.731 sem nome só entram se houver agrupamento de marcadores (clustering) e um nome de fallback ("Parada 010001").
+3. Gerar os dados por um script que roda uma vez (sem backend): lê o GTFS e grava JSON em `src/data/`. O app continua estático.
+4. Para itinerário e paradas por linha: anexar `trips.txt`, `stop_times.txt` e `shapes.txt` (o feed completo da Mobility Database); o script reduz esses arquivos a "linha → lista de paradas" e ao traçado.
+5. Usar `stop_url` / `route_url` para um link "Ver no site oficial" (virtual.granderecife.pe.gov.br).
+6. Conferir a licença do feed na Mobility Database e dar crédito ao Grande Recife Consórcio de Transporte na tela Sobre/atribuição.
+7. Ampliar o viewbox da busca de endereço (Nominatim) para cobrir Igarassu, Itamaracá, Cabo e Ipojuca.
+
+**Status da 7.1 (v0.2.21)**: ✅ passos 1 (400 linhas reais, lista paginada e busca), 2 (itinerário Ida/Volta real) e 3 (482 terminais/paradas com nome + pontos das sem nome a partir do zoom 15 + trajeto da linha no mapa). Dados gerados por `scripts/reduzir_gtfs.py` a partir do feed v2026.12.14 (1,6 MB, 325 KB comprimidos, carregados sob demanda). Limites conhecidos: 6.3 mil paradas não têm nome no feed e aparecem como "Parada <código>"; as linhas 307 e 518 do mock não existem mais (favoritos e viagens antigas dessas linhas são ignorados). ⏳ Passos 4 (horários e espera estimada) e 5 (crédito e links) na v0.2.22. Sugestão 7 (viewbox do Nominatim) não autorizada.

@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
+import LoadState from '../components/LoadState.jsx';
 import { STATUS_CLASS, useData } from '../lib/DataContext.jsx';
 import { CAPACITY, METER_LEVEL, METER_SEGMENTS, POSTURES, RANGES } from '../lib/occupancy.js';
+import { stopLabel } from '../lib/lines.js';
 import { getCameFromList, redirect, useRoute } from '../lib/router.js';
 
 const NOTES = { full: 'Ainda há espaço para ficar em pé', mid: 'Há assentos e espaço em pé', empty: 'Há muitos assentos disponíveis' };
@@ -85,20 +87,101 @@ function RidePanel({ bus }) {
   );
 }
 
+/** Agrupa o itinerário: paradas com nome ficam em destaque; sequências de paradas sem nome viram uma linha só. */
+function groupStops(ids, paradas) {
+  const rows = [];
+  ids.forEach((id, i) => {
+    const named = !!(paradas[id] && paradas[id][2]);
+    const edge = i === 0 || i === ids.length - 1;
+    if (named || edge) rows.push({ kind: 'stop', id, edge, first: i === 0, last: i === ids.length - 1 });
+    else {
+      const prev = rows[rows.length - 1];
+      if (prev && prev.kind === 'gap') prev.ids.push(id);
+      else rows.push({ kind: 'gap', ids: [id] });
+    }
+  });
+  return rows;
+}
+
+const endName = (ids, i, paradas) => stopLabel(ids[i], paradas);
+
+function Itinerary({ bus, paradas }) {
+  const [dir, setDir] = useState(0);
+  const [open, setOpen] = useState(false);
+  const sentidos = bus.sentidos;
+  const cur = sentidos[Math.min(dir, sentidos.length - 1)];
+  if (!cur) return null;
+  const ids = cur.paradas;
+  const rows = groupStops(ids, paradas);
+  const gaps = rows.filter((r) => r.kind === 'gap').reduce((n, r) => n + r.ids.length, 0);
+
+  return (
+    <>
+      <h2 className="bd-route-title">Itinerário</h2>
+      {sentidos.length > 1 && (
+        <div className="chips bd-dirs" role="group" aria-label="Sentido do itinerário">
+          {sentidos.map((sn, i) => (
+            <button key={sn.sentido} type="button" className="chip" aria-pressed={dir === i} data-dir={sn.sentido} onClick={() => setDir(i)}>
+              {sn.sentido === 0 ? 'Ida' : 'Volta'}
+            </button>
+          ))}
+        </div>
+      )}
+      <p className="bd-dir-label" id="bd-dir-label">{endName(ids, 0, paradas)} → {endName(ids, ids.length - 1, paradas)}</p>
+      <ol className="bd-route" id="bd-route">
+        {rows.map((r, i) => {
+          if (r.kind === 'gap') {
+            return (
+              <li key={`g${i}`} className="bd-stop gap">
+                <span className="bd-pin small"></span>
+                <span className="bd-gap">{r.ids.length} {r.ids.length === 1 ? 'parada' : 'paradas'} sem nome</span>
+                {open && <ul className="bd-gap-list">{r.ids.map((id) => <li key={id}>Parada {id}</li>)}</ul>}
+              </li>
+            );
+          }
+          return (
+            <li key={`s${r.id}-${i}`} className={`bd-stop${r.edge ? ' end' : ''}`}>
+              <span className="bd-pin"></span>{stopLabel(r.id, paradas)}
+              {r.first && <span className="bd-tag">Início</span>}
+              {r.last && <span className="bd-tag">Fim</span>}
+            </li>
+          );
+        })}
+      </ol>
+      {gaps > 0 && (
+        <button type="button" className="bd-ghost" id="bd-gaps" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+          {open ? 'Ocultar paradas sem nome' : `Mostrar as ${gaps} paradas sem nome`}
+        </button>
+      )}
+    </>
+  );
+}
+
 /** Detalhe da linha e relato de lotação (#linha?linha=201) */
 export default function Bus() {
   const { name, params } = useRoute();
-  const { buses, favorites, toggleFavorite } = useData();
+  const { buses, favorites, status, paradas, toggleFavorite } = useData();
   const bus = buses.find((b) => b.line === params.get('linha'));
 
   // Linha inexistente volta para a lista. Só vale enquanto a rota ainda é #linha: ao sair da tela (ex.: para #inicio)
   // este componente pode renderizar uma última vez com o novo hash, e aí não pode redirecionar.
-  useEffect(() => { if (name === 'linha' && !bus) redirect('#linhas'); }, [name, bus]);
-  if (!bus) return null;
+  useEffect(() => { if (name === 'linha' && status === 'ready' && !bus) redirect('#linhas'); }, [name, bus, status]);
+  if (!bus) {
+    return status === 'ready' ? null : (
+      <main id="screen-bus" className="app-container bd-screen">
+        <header className="bd-top">
+          <div className="bd-top-left">
+            <a className="bd-back" href={getCameFromList()} aria-label="Voltar"><i className="fa-solid fa-arrow-left"></i></a>
+            <h1>Linha {params.get('linha')}</h1>
+          </div>
+        </header>
+        <LoadState />
+      </main>
+    );
+  }
 
   const cls = STATUS_CLASS[bus.status];
   const isFav = favorites.has(bus.line);
-  const stops = [bus.name, ...bus.via, 'Centro'];
 
   return (
     <main id="screen-bus" className="app-container bd-screen">
@@ -113,10 +196,10 @@ export default function Bus() {
       </header>
 
       <section className="bd-card">
-        <div className={`bd-badge badge-${bus.line}`} style={bus.color ? { background: bus.color } : undefined}>{bus.line}</div>
+        <div className={`bd-badge${bus.line.length > 3 ? ' long' : ''}`} style={{ background: bus.color }}>{bus.line}</div>
         <div className="bd-info">
           <span className="bd-name">{bus.name}</span>
-          <span className="bd-dir">Direção: {bus.direction}</span>
+          <span className="bd-dir">Sentido: {bus.direction}</span>
           <span className={`bd-chip ${cls}`}><i className="fa-solid fa-user-group"></i> {bus.status}</span>
         </div>
         <div className="bd-eta"><span className="bd-eta-time" data-line={bus.line}>{formatEta(bus.minutes)}</span><i className="fa-solid fa-chevron-right"></i></div>
@@ -136,21 +219,9 @@ export default function Bus() {
 
       <RidePanel bus={bus} />
 
-      <h2 className="bd-route-title">Itinerário</h2>
-      <ol className="bd-route">
-        {stops.map((name, i) => {
-          const end = i === 0 || i === stops.length - 1;
-          return (
-            <li key={`${i}-${name}`} className={`bd-stop${end ? ' end' : ''}`}>
-              <span className="bd-pin"></span>{name}
-              {i === 0 && <span className="bd-tag">Início</span>}
-              {i === stops.length - 1 && <span className="bd-tag">Fim</span>}
-            </li>
-          );
-        })}
-      </ol>
+      <Itinerary key={bus.line} bus={bus} paradas={paradas} />
 
-      <a className="bd-map" href={`#mapa?parada=${encodeURIComponent(bus.stop)}&linha=${encodeURIComponent(bus.line)}`}>
+      <a className="bd-map" href={`#mapa?linha=${encodeURIComponent(bus.line)}`}>
         <i className="fa-solid fa-map"></i> Ver no mapa
       </a>
     </main>

@@ -23,10 +23,10 @@ export default function BusItem({ bus, theme }) {
         }
       }}
     >
-      <div className={`bus-number badge-${bus.line}`} style={bus.color ? { background: bus.color } : undefined}>{bus.line}</div>
+      <div className={`bus-number${bus.line.length > 3 ? ' long' : ''}`} style={{ background: bus.color }}>{bus.line}</div>
       <div className="bus-details">
         <strong>{bus.name}</strong>
-        <span>Direção: {bus.direction}</span>
+        <span>Sentido: {bus.direction}</span>
         {theme === 'dark' && <span>A bordo: {bus.people}</span>}
       </div>
       <div className="bus-side">

@@ -2,9 +2,9 @@
 
 Protótipo web/mobile (largura máxima de 430 px) para acompanhar linhas de ônibus, ver a lotação em tempo real (simulada) e reportar a ocupação do veículo. Interface em português (BR), centrada no Recife-PE.
 
-> Status: protótipo/demonstração. Todo o dado é mock e fica no navegador (`localStorage`). Veja [`error.md`](error.md) para os problemas identificados e o andamento das correções.
+> Status: protótipo/demonstração. Linhas, paradas, itinerários e trajetos são **reais** (GTFS do Grande Recife); a lotação e a espera são **simuladas**. Os dados do usuário ficam no navegador (`localStorage`). Veja [`error.md`](error.md) para os problemas identificados e o andamento das correções.
 >
-> **Versão atual: v0.2.20** · veja o [histórico de versões](#histórico-de-versões).
+> **Versão atual: v0.2.21** · veja o [histórico de versões](#histórico-de-versões).
 >
 > Desde a v0.2.6 o projeto usa **Vite + React (JavaScript)**. A aparência e o comportamento são os mesmos da v0.2.5.
 
@@ -12,9 +12,9 @@ Protótipo web/mobile (largura máxima de 430 px) para acompanhar linhas de ôni
 
 - **Login e cadastro** com validação, senha com PBKDF2 + salt e opção "Manter conectado".
 - **Início:** saudação por horário, busca e os próximos ônibus com tempo de chegada e lotação (Vazio / Moderado / Cheio).
-- **Linhas de ônibus:** busca, filtros (Todas / Mais próximos / Favoritos) e favoritar linhas.
-- **Detalhe da linha:** ocupação (pessoas a bordo e faixas Vazio/Moderado/Cheio), **reportar lotação** num fluxo só (veja abaixo), itinerário e atalho para o mapa.
-- **Mapa** (Leaflet + OpenStreetMap): paradas, popup, favoritos, geolocalização, camada ruas/satélite e busca por parada, linha **ou endereço** (endereços via Nominatim/OpenStreetMap, só na região do Grande Recife; o texto digitado é enviado a esse serviço de terceiros apenas ao apertar Enter, sem achar parada/linha antes).
+- **Linhas de ônibus:** as 400 linhas reais do Grande Recife (lista de 40 em 40 com "Mostrar mais"), busca por número, nome, destino ou parada, filtros (Todas / Mais próximos / Favoritos) e favoritar linhas.
+- **Detalhe da linha:** ocupação (pessoas a bordo e faixas Vazio/Moderado/Cheio), **reportar lotação** num fluxo só (veja abaixo), itinerário real (Ida/Volta, com as paradas sem nome agrupadas) e atalho para o mapa.
+- **Mapa** (Leaflet + OpenStreetMap): terminais e paradas com nome (as sem nome aparecem como pontos ao dar zoom), trajeto da linha buscada no mapa, popup, popup, favoritos, geolocalização, camada ruas/satélite e busca por parada, linha **ou endereço** (endereços via Nominatim/OpenStreetMap, só na região do Grande Recife; o texto digitado é enviado a esse serviço de terceiros apenas ao apertar Enter, sem achar parada/linha antes).
 - **Configurações e Perfil:** modo escuro, localização, nome, telefone, endereço padrão e foto.
 - **Modo escuro** em todas as telas (login, início, linhas, linha, mapa, configurações e perfil), lembrado entre visitas e aplicado antes da primeira pintura, sem piscar.
 - **Reportar problema** (Configurações > Suporte): formulário que abre o aplicativo de e-mail com a mensagem pronta (veja [Reportar problema](#reportar-problema)).
@@ -33,7 +33,7 @@ empty-bus/
 │   ├── main.jsx          # ponto de entrada (CSS, Font Awesome, Leaflet)
 │   ├── App.jsx           # rotas, proteção de telas privadas, tema e título da página
 │   ├── styles/style.css  # estilos (o mesmo CSS da v0.2.5)
-│   ├── data/             # dados de exemplo: buses.js (linhas) e stops.js (paradas)
+│   ├── data/             # stops.js (centro do mapa) e gtfs/ (JSON gerados do feed: linhas, paradas, trajetos, resumo)
 │   ├── lib/
 │   │   ├── auth.js           # cadastro, login, sessão e dados por usuário (localStorage)
 │   │   ├── AuthContext.jsx   # usuário logado para a interface (login/logout/atualizar nome)
@@ -41,10 +41,13 @@ empty-bus/
 │   │   ├── ToastContext.jsx  # avisos curtos
 │   │   ├── router.js         # roteador por hash (useRoute)
 │   │   ├── store.js          # localStorage seguro e tema
+│   │   ├── gtfs.js           # carrega os JSON do GTFS sob demanda (useGtfs)
+│   │   ├── lines.js          # monta as linhas (cores, nomes de paradas, números simulados)
 │   │   ├── text.js           # normalize (busca sem acento/maiúscula)
 │   │   └── version.js        # APP_VERSION (vem do package.json)
-│   ├── components/       # BusItem, Icon
+│   ├── components/       # BusItem, Icon, LoadState, ErrorBoundary
 │   └── screens/          # Login, Main (início e linhas), Bus, MapScreen, Config, Profile, Report
+├── scripts/reduzir_gtfs.py  # reduz o feed GTFS completo aos JSON de src/data/gtfs/
 ├── error.md              # erros e problemas encontrados na revisão
 └── README.md
 ```
@@ -82,7 +85,7 @@ Tudo na mesma tela, sem trocar de página:
 2. **Sentado(a)** ou **Em pé**.
 3. Aparece na hora um **aviso** (região `role="status"`, lido por leitores de tela) com a lotação atual da linha: status, pessoas a bordo (de 70), quantas sentadas e quantas em pé. Dali dá para mudar de lugar (sentado/em pé) ou tocar em **Desembarquei**.
 
-O usuário soma 1 pessoa na linha em que está. Só existe uma viagem por vez: entrar em outra linha encerra a anterior, e uma viagem esquecida termina sozinha depois de 3 h. O status vem do total de pessoas a bordo: Vazio 0 a 15, Moderado 16 a 40, Cheio 41 a 70. Os números das linhas de exemplo são inventados (`src/data/buses.js`). Quando houver backend, os relatos de todos os passageiros devem alimentar essa contagem.
+O usuário soma 1 pessoa na linha em que está. Só existe uma viagem por vez: entrar em outra linha encerra a anterior, e uma viagem esquecida termina sozinha depois de 3 h. O status vem do total de pessoas a bordo: Vazio 0 a 15, Moderado 16 a 40, Cheio 41 a 70. Os números de pessoas a bordo de cada linha são simulados (fixos por linha, calculados a partir do número). Quando houver backend, os relatos de todos os passageiros devem alimentar essa contagem.
 
 ## Como publicar uma versão nova
 
@@ -139,14 +142,16 @@ O arquivo `vercel.json` já indica o framework (Vite), o comando de build e a pa
 ## Observações
 
 - A autenticação é apenas client-side e **não oferece segurança real**; para produção é necessário um backend (trocar `register()/login()` em `src/lib/auth.js` por chamadas à API).
-- Para usar dados reais, substitua `BUSES` (`src/data/buses.js`) e `STOPS` (`src/data/stops.js`) por chamadas `fetch()`.
+- **Atualizar os dados do GTFS:** baixe o feed (Mobility Database, `mdb-3704`), extraia a pasta e rode `python3 scripts/reduzir_gtfs.py <pasta-do-gtfs>` (só biblioteca padrão do Python, ~10 s). Ele regrava `src/data/gtfs/*.json`. Feed atual: v2026.12.14, Grande Recife Consórcio de Transporte Metropolitano.
+- Só a lotação e a espera continuam simuladas; para dados em tempo real é preciso um backend/GTFS-realtime.
 - As correções estão sendo feitas **uma de cada vez**, na ordem de gravidade do `error.md`, e cada uma só avança depois de testada. O que já foi corrigido está marcado com ✅ no `error.md`.
 
 ## Histórico de versões
 
 | Versão | O que mudou |
 |--------|-------------|
-| **v0.2.20** | Tela de erro: se uma tela falhar ao ser desenhada, aparece "Algo deu errado" com os botões Recarregar e Sair da conta, em vez de uma página em branco (`error.md` 1.23). |
+| **v0.2.21** | Dados reais do GTFS do Grande Recife: 400 linhas (lista paginada e busca), itinerário real Ida/Volta na tela da linha, terminais e paradas reais no mapa e trajeto da linha desenhado (`error.md` 7.1, passos 1 a 3). Lotação e espera seguem simuladas. |
+| v0.2.20 | Tela de erro: se uma tela falhar ao ser desenhada, aparece "Algo deu errado" com os botões Recarregar e Sair da conta, em vez de uma página em branco (`error.md` 1.23). |
 | v0.2.19 | Varredura de código e interface: o `error.md` ganhou os itens 1.22 a 1.26 e 5.10 e teve o status de itens antigos atualizado. Nenhuma mudança no comportamento do app. |
 | v0.2.18 | Pinos do itinerário na tela da linha voltam a ser redondos (eram espremidos para 18×28 px); o pino de início/fim não encolhe mais (`error.md` 1.17). |
 | v0.2.17 | Popup do mapa passa a ter a largura do conteúdo (o Leaflet media a largura antes da fonte carregar), para o título nunca ficar sob o botão × (`error.md` 1.16). |

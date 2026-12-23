@@ -1,11 +1,14 @@
 import { useEffect, useState } from 'react';
 import BusItem from '../components/BusItem.jsx';
+import LoadState from '../components/LoadState.jsx';
 import { useAuth } from '../lib/AuthContext.jsx';
 import { matches, useData } from '../lib/DataContext.jsx';
 import { navigate, useRoute } from '../lib/router.js';
 
 const HOME_COUNT = 3;
 const NEAR_MINUTES = 10;
+const PAGE = 40;
+const byMinutes = (a, b) => a.minutes - b.minutes || a.line.localeCompare(b.line, 'pt-BR', { numeric: true });
 
 function BusList({ id, items, theme, emptyText }) {
   return (
@@ -19,14 +22,16 @@ function BusList({ id, items, theme, emptyText }) {
 
 function Home() {
   const { user } = useAuth();
-  const { buses, qHome, setQHome } = useData();
+  const { buses, favorites, status, qHome, setQHome } = useData();
 
   const h = new Date().getHours();
   const greet = h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite';
   const first = user && user.name ? user.name.split(' ')[0] : 'usuário';
 
   const searching = qHome.trim() !== '';
-  const found = buses.filter((b) => matches(b, qHome));
+  const found = buses.filter((b) => matches(b, qHome)).sort(byMinutes);
+  // sem busca: as linhas favoritas primeiro, depois as que chegam antes
+  const upcoming = [...buses].sort((a, b) => Number(favorites.has(b.line)) - Number(favorites.has(a.line)) || byMinutes(a, b)).slice(0, HOME_COUNT);
 
   return (
     <section id="view-home">
@@ -75,7 +80,8 @@ function Home() {
           <h2>Próximos ônibus</h2>
           <a href="#linhas" className="see-all">Ver todos</a>
         </div>
-        <BusList id="list-home" items={searching ? found : found.slice(0, HOME_COUNT)} theme="dark" emptyText="Nenhuma linha encontrada. Pressione Enter para buscar no mapa." />
+        <LoadState />
+        {status === 'ready' && <BusList id="list-home" items={searching ? found.slice(0, 20) : upcoming} theme="dark" emptyText="Nenhuma linha encontrada. Pressione Enter para buscar no mapa." />}
       </section>
 
       <a href="#mapa" className="footer-banner">
@@ -92,7 +98,7 @@ function Home() {
 const CHIPS = [['all', 'Todas'], ['near', 'Mais próximos'], ['fav', 'Favoritos']];
 
 function Lines() {
-  const { buses, favorites, qLines, setQLines } = useData();
+  const { buses, favorites, status, qLines, setQLines } = useData();
   const { params } = useRoute();
   const wantsFav = params.get('filtro') === 'fav';
 
@@ -100,10 +106,13 @@ function Lines() {
   // (assim o filtro de uma visita anterior não volta sozinho).
   const [filter, setFilter] = useState(wantsFav ? 'fav' : 'all');
   useEffect(() => { if (wantsFav) setFilter('fav'); }, [wantsFav]);
+  const [shown, setShown] = useState(PAGE);
+  useEffect(() => { setShown(PAGE); }, [qLines, filter]);
 
   let items = buses.filter((b) => matches(b, qLines));
   if (filter === 'near') items = items.filter((b) => b.minutes <= NEAR_MINUTES);
   if (filter === 'fav') items = items.filter((b) => favorites.has(b.line));
+  const visible = items.slice(0, shown);
 
   return (
     <section id="view-lines">
@@ -123,7 +132,17 @@ function Lines() {
         ))}
       </div>
 
-      <BusList id="list-lines" items={items} theme="light" emptyText={filter === 'fav' ? 'Você ainda não tem linhas favoritas.' : 'Nenhuma linha encontrada.'} />
+      <LoadState />
+      {status === 'ready' && (
+        <>
+          <BusList id="list-lines" items={visible} theme="light" emptyText={filter === 'fav' ? 'Você ainda não tem linhas favoritas.' : 'Nenhuma linha encontrada.'} />
+          {items.length > visible.length && (
+            <button type="button" className="show-more" id="show-more" onClick={() => setShown((n) => n + PAGE)}>
+              Mostrar mais ({items.length - visible.length} restantes)
+            </button>
+          )}
+        </>
+      )}
     </section>
   );
 }

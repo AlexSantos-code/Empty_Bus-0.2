@@ -1,12 +1,15 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { BUSES } from '../data/buses.js';
 import * as Auth from './auth.js';
+import { useGtfs } from './gtfs.js';
+import { buildBuses } from './lines.js';
 import { RIDE_MAX_MS, statusFor, validRide } from './occupancy.js';
 import { normalize } from './text.js';
 
+const NEEDS = ['linhas', 'paradas'];
+
 /**
- * Dados das linhas de ônibus de quem está logado: favoritos, viagem atual, tempo de espera
- * simulado e o estado das buscas/filtro. O App recria este provedor quando o usuário muda (key = id),
+ * Dados das linhas de ônibus de quem está logado: linhas reais do GTFS (carregadas sob demanda), favoritos,
+ * viagem atual, lotação e tempo de espera simulados e o estado das buscas. O App recria este provedor quando o usuário muda (key = id),
  * então nada de uma conta vaza para a seguinte.
  */
 const FAV_KEY = 'painel:linhas-favoritas';
@@ -15,17 +18,22 @@ const TICK_MS = 60_000;
 
 export const STATUS_CLASS = { Cheio: 'full', Moderado: 'mid', Vazio: 'empty' };
 
-/** Texto da busca: número, nome, direção e os pontos do itinerário (para achar por destino ou região). */
+/** Texto da busca: número, nome, direção e as paradas com nome do itinerário (para achar por destino ou região). */
 export function matches(bus, q) {
   const n = normalize(q);
-  return !n || [bus.line, bus.name, bus.direction, ...(bus.via || [])].some((v) => normalize(v).includes(n));
+  return !n || bus.haystack.includes(n);
 }
+
+/** Espera simulada (minutos): cada linha tem um ponto de partida próprio e a contagem anda 1 por minuto. */
+const CYCLE = 29;
+const waitFor = (bus, tick) => (((bus.minutes0 - tick) % CYCLE) + CYCLE) % CYCLE;
 
 const DataContext = createContext(null);
 export const useData = () => useContext(DataContext);
 
 export function DataProvider({ children }) {
-  const [minutes, setMinutes] = useState(() => Object.fromEntries(BUSES.map((b) => [b.line, b.minutes])));
+  const { data, status, retry } = useGtfs(NEEDS);
+  const [tick, setTick] = useState(0);
   const [favorites, setFavorites] = useState(() => {
     const saved = Auth.readUserData(FAV_KEY, []);
     return new Set(Array.isArray(saved) ? saved.map(String) : []);
@@ -38,14 +46,7 @@ export function DataProvider({ children }) {
   // Contagem regressiva simulada (a cada minuto)
   useEffect(() => {
     const id = setInterval(() => {
-      setMinutes((prev) => {
-        const next = {};
-        Object.keys(prev).forEach((line) => {
-          const m = prev[line] - 1;
-          next[line] = m < 0 ? 15 + Math.floor(Math.random() * 15) : m;
-        });
-        return next;
-      });
+      setTick((t) => t + 1);
       // uma viagem esquecida termina sozinha
       setRide((r) => {
         if (r && Date.now() - r.at > RIDE_MAX_MS) {
@@ -59,17 +60,23 @@ export function DataProvider({ children }) {
   }, []);
 
   // Pessoas a bordo: o número da linha + o próprio usuário, se ele disse que está nela
+  const base = useMemo(() => (status === 'ready' ? buildBuses(data.linhas, data.paradas) : []), [status, data]);
   const buses = useMemo(
     () =>
-      BUSES.map((b) => {
+      base.map((b) => {
         const mine = ride && ride.line === b.line ? ride.posture : null;
         const seated = b.seated + (mine === 'seated' ? 1 : 0);
         const standing = b.standing + (mine === 'standing' ? 1 : 0);
         const people = seated + standing;
-        return { ...b, minutes: minutes[b.line], seated, standing, people, status: statusFor(people) };
+        return { ...b, minutes: waitFor(b, tick), seated, standing, people, status: statusFor(people) };
       }),
-    [minutes, ride]
+    [base, tick, ride]
   );
+
+  // Favoritos e viagem de linhas que não existem mais no feed (ex.: dados antigos do protótipo) são ignorados
+  const validLines = useMemo(() => new Set(base.map((b) => b.line)), [base]);
+  const liveFavorites = useMemo(() => (status === 'ready' ? new Set([...favorites].filter((l) => validLines.has(l))) : favorites), [favorites, validLines, status]);
+  const liveRide = status === 'ready' && ride && !validLines.has(ride.line) ? null : ride;
 
   const toggleFavorite = useCallback((line) => {
     setFavorites((prev) => {
@@ -94,8 +101,11 @@ export function DataProvider({ children }) {
   }, []);
 
   const value = useMemo(
-    () => ({ buses, favorites, ride, boardBus, leaveBus, toggleFavorite, qHome, setQHome, qLines, setQLines }),
-    [buses, favorites, ride, boardBus, leaveBus, toggleFavorite, qHome, qLines]
+    () => ({
+      buses, status, retry, paradas: data.paradas || null, favorites: liveFavorites, ride: liveRide,
+      boardBus, leaveBus, toggleFavorite, qHome, setQHome, qLines, setQLines,
+    }),
+    [buses, status, retry, data, liveFavorites, liveRide, boardBus, leaveBus, toggleFavorite, qHome, qLines]
   );
   return <DataContext.Provider value={value}>{children}</DataContext.Provider>;
 }

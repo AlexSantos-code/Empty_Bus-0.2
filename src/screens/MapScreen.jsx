@@ -1,14 +1,18 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import L from 'leaflet';
 import * as Auth from '../lib/auth.js';
+import { useData } from '../lib/DataContext.jsx';
+import { loadGtfs } from '../lib/gtfs.js';
+import { stopLabel } from '../lib/lines.js';
 import { normalize } from '../lib/text.js';
-import { RECIFE, STOPS } from '../data/stops.js';
+import { RECIFE } from '../data/stops.js';
 import { useRoute } from '../lib/router.js';
 import { useToast } from '../lib/ToastContext.jsx';
 
 /**
  * Mapa (#mapa) - Leaflet + OpenStreetMap
- *  - Paradas (mock) com popup e botão de favoritar (favoritos por conta)
+ *  - Paradas reais do GTFS (terminais sempre; as demais só com zoom 15 ou mais) com popup e botão de favoritar
+ *  - Traçado e paradas de uma linha (?linha=201)
  *  - Geolocalização, camada ruas/satélite
  *  - Busca por parada, linha ou endereço (também via ?q= e ?linha=). Endereços usam o Nominatim
  *    (busca do OpenStreetMap), só depois de não achar parada/linha e só quando o usuário aperta Enter
@@ -18,6 +22,9 @@ import { useToast } from '../lib/ToastContext.jsx';
  * o restante (barra de busca, botões, painel) é React.
  */
 const FAV_KEY = 'painel:favoritos';
+const DOTS_MIN_ZOOM = 15; // paradas sem nome só aparecem a partir deste zoom (são milhares)
+const MAX_LINE_ROWS = 40;
+const DIR_COLORS = ['#8000D6', '#00897B']; // ida e volta
 
 // Busca de endereços: Nominatim (OpenStreetMap), chamado direto do navegador, sem chave.
 // Política de uso do serviço público: no máximo 1 requisição por segundo, sem autocompletar e sem
@@ -54,9 +61,9 @@ function distanceM(a, b) {
 }
 const formatDistance = (m) => (m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toFixed(1).replace('.', ',')} km`);
 
-function nearestStop(lat, lng) {
+function nearestStop(stops, lat, lng) {
   let best = null;
-  STOPS.forEach((s) => {
+  stops.forEach((s) => {
     const d = distanceM([lat, lng], [s.lat, s.lng]);
     if (!best || d < best.dist) best = { stop: s, dist: d };
   });
@@ -103,6 +110,9 @@ const stopIcon = (isFav) =>
     popupAnchor: [0, -14],
   });
 
+const DOT_BASE = { radius: 6, color: '#fff', weight: 2, fillOpacity: 1 };
+const dotStyle = (isFav) => ({ ...DOT_BASE, fillColor: isFav ? '#f1c40f' : '#1e6fff' });
+
 const addressIcon = () =>
   L.divIcon({
     className: 'stop-marker address-marker',
@@ -118,6 +128,8 @@ export default function MapScreen() {
   const { params, query } = useRoute();
   const { showToast, hideToast } = useToast();
   const toast = (msg) => showToast(msg, 'map');
+  const { buses, paradas, status } = useData();
+  const ready = status === 'ready';
 
   const screenRef = useRef();
   const mapElRef = useRef();
@@ -126,22 +138,54 @@ export default function MapScreen() {
 
   const [text, setText] = useState('');
   const [favorites, setFavorites] = useState(readFavorites);
-  const [panelMode, setPanelMode] = useState(null); // 'favoritos' | 'paradas' | 'enderecos' | null
+  const [panelMode, setPanelMode] = useState(null); // 'favoritos' | 'paradas' | 'enderecos' | 'linhas' | null
   const [addressResults, setAddressResults] = useState([]);
+  const [lineResults, setLineResults] = useState([]);
+  const [activeLine, setActiveLine] = useState(null); // linha desenhada no mapa
+
+  // Paradas reais: [{ id, lat, lng, name, terminal }] e, para cada parada, as linhas que passam por ela
+  const stops = useMemo(
+    () => (paradas ? Object.entries(paradas).map(([id, v]) => ({ id, lat: v[0], lng: v[1], name: v[2], terminal: v[3] === 1 })) : []),
+    [paradas]
+  );
+  const stopById = useMemo(() => new Map(stops.map((st) => [st.id, st])), [stops]);
+  const linesByStop = useMemo(() => {
+    const m = new Map();
+    buses.forEach((b) => b.sentidos.forEach((sn) => sn.paradas.forEach((id) => {
+      const arr = m.get(id) || (m.set(id, []), m.get(id));
+      if (arr[arr.length - 1] !== b.line && !arr.includes(b.line)) arr.push(b.line);
+    })));
+    return m;
+  }, [buses]);
 
   // Tudo o que o Leaflet e os popups precisam enxergar "ao vivo" fica em refs.
   const mapRef = useRef(null);
   const baseRef = useRef({ layers: null, current: 'ruas' });
-  const stopsLayerRef = useRef(null);
+  const stopsLayerRef = useRef(null); // terminais/estações, resultados de busca e paradas da linha
+  const dotsLayerRef = useRef(null); // paradas sem nome (só com zoom alto)
+  const lineLayerRef = useRef(null); // traçado da linha
+  const modeRef = useRef('all'); // 'all' | 'filter' | 'line'
   const markersRef = useRef(new Map());
   const addressMarkerRef = useRef(null);
   const userMarkerRef = useRef(null);
+  const lineToken = useRef(0);
   const geo = useRef({ cache: new Map(), token: 0, abort: null, lastCall: 0 });
   const live = useRef({});
   live.current.favorites = favorites;
   live.current.panelMode = panelMode;
   live.current.toast = toast;
   live.current.hideToast = hideToast;
+  live.current.stops = stops;
+  live.current.stopById = stopById;
+  live.current.linesByStop = linesByStop;
+  live.current.buses = buses;
+
+  const setFavMarker = (id, isFav) => {
+    const m = markersRef.current.get(id);
+    if (!m) return;
+    if (m.setIcon) m.setIcon(stopIcon(isFav));
+    else m.setStyle(dotStyle(isFav));
+  };
 
   // ---------- Ações (usadas por popups e por eventos; só mexem em refs e setters) ----------
   const toggleFavorite = (id) => {
@@ -151,20 +195,42 @@ export default function MapScreen() {
     live.current.favorites = next;
     Auth.writeUserData(FAV_KEY, [...next]);
     setFavorites(next);
-    markersRef.current.get(id)?.setIcon(stopIcon(!wasFav));
+    setFavMarker(id, !wasFav);
     live.current.toast(wasFav ? 'Removido dos favoritos' : 'Adicionado aos favoritos');
     return !wasFav;
   };
 
+  const syncDots = () => {
+    const map = mapRef.current;
+    const dots = dotsLayerRef.current;
+    if (!map || !dots) return;
+    const want = modeRef.current === 'all' && map.getZoom() >= DOTS_MIN_ZOOM;
+    if (want && !map.hasLayer(dots)) dots.addTo(map);
+    if (!want && map.hasLayer(dots)) map.removeLayer(dots);
+  };
+
+  const showMarker = (id) => {
+    const m = markersRef.current.get(id);
+    if (m && !stopsLayerRef.current.hasLayer(m) && !(dotsLayerRef.current.hasLayer(m) && mapRef.current.hasLayer(dotsLayerRef.current))) m.addTo(stopsLayerRef.current);
+    return m;
+  };
+
   const focusStop = (stop) => {
-    mapRef.current.flyTo([stop.lat, stop.lng], 16, { duration: 0.8 });
-    markersRef.current.get(stop.id)?.openPopup();
+    showMarker(stop.id);
+    mapRef.current.flyTo([stop.lat, stop.lng], 17, { duration: 0.8 });
+    const m = markersRef.current.get(stop.id);
+    if (m) setTimeout(() => m.openPopup(), 850);
   };
 
   const buildStopPopup = (stop) => {
     const box = el('div');
-    box.append(el('strong', '', stop.name), el('br'));
-    box.append(el('span', '', `Linhas: ${stop.lines.join(', ')}`), el('br'));
+    box.append(el('strong', '', stop.name || `Parada ${stop.id}`), el('br'));
+    const lines = live.current.linesByStop.get(stop.id) || [];
+    if (lines.length) {
+      const sorted = [...lines].sort((a, b) => a.localeCompare(b, 'pt-BR', { numeric: true }));
+      const shown = sorted.slice(0, 8).join(', ');
+      box.append(el('span', '', `Linhas: ${shown}${sorted.length > 8 ? ` e mais ${sorted.length - 8}` : ''}`), el('br'));
+    }
     const label = () => (live.current.favorites.has(stop.id) ? '★ Remover dos favoritos' : '☆ Favoritar');
     const btn = el('button', '', label());
     btn.style.cssText = `margin-top:8px;${POPUP_BTN}`;
@@ -187,9 +253,9 @@ export default function MapScreen() {
     const box = el('div');
     box.append(el('strong', '', r.label));
     if (r.detail) box.append(el('br'), el('span', '', r.detail));
-    const near = nearestStop(r.lat, r.lng);
+    const near = nearestStop(live.current.stops, r.lat, r.lng);
     if (near) {
-      box.append(el('br'), el('span', '', `Parada mais próxima: ${near.stop.name} (${formatDistance(near.dist)})`));
+      box.append(el('br'), el('span', '', `Parada mais próxima: ${near.stop.name || `Parada ${near.stop.id}`} (${formatDistance(near.dist)})`));
       const btn = el('button', '', 'Ir para a parada');
       btn.style.cssText = `display:block;margin-top:8px;${POPUP_BTN}`;
       btn.addEventListener('click', () => {
@@ -213,10 +279,64 @@ export default function MapScreen() {
   const closePanel = () => setPanelMode(null);
   const togglePanel = (mode) => setPanelMode((m) => (m === mode ? null : mode));
 
+  /** Volta ao mapa completo: terminais sempre, demais paradas com zoom alto, sem traçado de linha. */
   const resetView = () => {
+    lineToken.current++;
+    modeRef.current = 'all';
+    setActiveLine(null);
+    lineLayerRef.current.clearLayers();
     stopsLayerRef.current.clearLayers();
-    markersRef.current.forEach((m) => m.addTo(stopsLayerRef.current));
+    markersRef.current.forEach((m, id) => {
+      const st = live.current.stopById.get(id);
+      if (st && st.name) m.addTo(stopsLayerRef.current);
+    });
+    syncDots();
   };
+
+  /** Mostra só as paradas dadas (resultado de busca). */
+  const filterView = (list) => {
+    lineToken.current++;
+    modeRef.current = 'filter';
+    setActiveLine(null);
+    lineLayerRef.current.clearLayers();
+    stopsLayerRef.current.clearLayers();
+    list.forEach((st) => markersRef.current.get(st.id)?.addTo(stopsLayerRef.current));
+    syncDots();
+  };
+
+  /** Desenha o traçado (ida e volta) e as paradas de uma linha. */
+  const showLine = async (bus) => {
+    const token = ++lineToken.current;
+    let trajetos;
+    try {
+      trajetos = await loadGtfs('trajetos');
+    } catch {
+      return live.current.toast('Não foi possível carregar o traçado da linha.');
+    }
+    const map = mapRef.current;
+    if (token !== lineToken.current || !map) return; // outra ação começou enquanto carregava
+    modeRef.current = 'line';
+    clearAddressMarker();
+    setActiveLine(bus);
+    lineLayerRef.current.clearLayers();
+    stopsLayerRef.current.clearLayers();
+    syncDots();
+    const bounds = [];
+    bus.sentidos.forEach((sn) => {
+      const pts = trajetos[sn.trajeto];
+      if (pts && pts.length) {
+        L.polyline(pts, { color: DIR_COLORS[sn.sentido] || DIR_COLORS[0], weight: 5, opacity: 0.85, interactive: false }).addTo(lineLayerRef.current);
+        pts.forEach((pt) => bounds.push(pt));
+      }
+      sn.paradas.forEach((id) => {
+        markersRef.current.get(id)?.addTo(stopsLayerRef.current);
+        const st = live.current.stopById.get(id);
+        if (st && !pts?.length) bounds.push([st.lat, st.lng]);
+      });
+    });
+    if (bounds.length) map.flyToBounds(L.latLngBounds(bounds), { padding: [50, 50], duration: 0.8 });
+  };
+  live.current.showLine = showLine;
 
   // ---------- Busca de endereço ----------
   async function geocode(query, token) {
@@ -293,36 +413,54 @@ export default function MapScreen() {
     g.token++; // qualquer busca nova invalida uma busca de endereço em andamento
     if (g.abort) g.abort.abort();
     clearAddressMarker();
-    if (live.current.panelMode === 'enderecos') closePanel();
+    if (live.current.panelMode === 'enderecos' || live.current.panelMode === 'linhas') closePanel();
 
     const q = normalize(query);
     if (!q) return resetView();
 
-    const found = STOPS.filter(
-      (s) => normalize(s.name).includes(q) || s.lines.some((l) => normalize(l).includes(q))
-    );
-
-    if (!found.length) {
-      // Sem resultado local: volta a mostrar todas as paradas (não deixa a busca anterior filtrando o mapa)
+    const all = live.current.buses;
+    const isDigits = /^\d{1,4}$/.test(q);
+    // texto com menos de 3 letras casaria com quase tudo: só números curtos (linhas) valem
+    if (!isDigits && q.length < 3) {
       resetView();
-      // Só números curtos são número de linha: não vale geocodificar
-      if (/^\d{1,4}$/.test(q)) return toast('Nenhuma parada ou linha encontrada.');
-      if (q.length < 3) return toast('Digite pelo menos 3 letras para buscar.');
-      return searchAddress(query.trim());
+      return toast('Digite pelo menos 3 letras para buscar.');
     }
 
-    stopsLayerRef.current.clearLayers();
-    found.forEach((s) => markersRef.current.get(s.id).addTo(stopsLayerRef.current));
+    // 1) número de linha exato
+    const exact = isDigits ? all.find((b) => b.line === q) : null;
+    if (exact) return showLine(exact);
 
-    if (found.length === 1) focusStop(found[0]);
-    else mapRef.current.flyToBounds(L.latLngBounds(found.map((s) => [s.lat, s.lng])), { padding: [60, 60] });
+    // 2) parada com nome (terminais e estações)
+    const foundStops = isDigits ? [] : live.current.stops.filter((st) => st.name && normalize(st.name).includes(q));
+    if (foundStops.length) {
+      filterView(foundStops);
+      if (foundStops.length === 1) focusStop(foundStops[0]);
+      else mapRef.current.flyToBounds(L.latLngBounds(foundStops.map((st) => [st.lat, st.lng])), { padding: [60, 60] });
+      return undefined;
+    }
+
+    // 3) linhas pelo começo do número ou pelo nome/destino
+    const foundLines = all.filter((b) => (isDigits ? b.line.startsWith(q) : b.haystack.includes(q)));
+    if (foundLines.length === 1) return showLine(foundLines[0]);
+    if (foundLines.length) {
+      resetView();
+      setLineResults(foundLines);
+      return setPanelMode('linhas');
+    }
+
+    // 4) nada local: volta a mostrar todas as paradas (não deixa a busca anterior filtrando o mapa)
+    resetView();
+    // Só números curtos são número de linha: não vale geocodificar
+    if (isDigits) return toast('Nenhuma parada ou linha encontrada.');
+    return searchAddress(query.trim());
   }
   live.current.buildStopPopup = buildStopPopup;
   live.current.search = search;
+  live.current.resetView = resetView;
 
   // ---------- Criação do mapa (uma vez) ----------
   useEffect(() => {
-    const map = L.map(mapElRef.current, { zoomControl: false }).setView(RECIFE, 13);
+    const map = L.map(mapElRef.current, { zoomControl: false, preferCanvas: true }).setView(RECIFE, 13);
     mapRef.current = map;
 
     const layers = {
@@ -339,49 +477,71 @@ export default function MapScreen() {
     baseRef.current = { layers, current: 'ruas' };
     layers.ruas.addTo(map);
 
-    const stopsLayer = L.layerGroup().addTo(map);
-    stopsLayerRef.current = stopsLayer;
-    const markers = markersRef.current;
-    markers.clear();
-    STOPS.forEach((stop) => {
-      const m = L.marker([stop.lat, stop.lng], {
-        icon: stopIcon(live.current.favorites.has(stop.id)),
-        title: stop.name,
-        keyboard: true,
-      }).bindPopup(() => live.current.buildStopPopup(stop));
-      markers.set(stop.id, m);
-      m.addTo(stopsLayer);
-    });
+    lineLayerRef.current = L.layerGroup().addTo(map);
+    stopsLayerRef.current = L.layerGroup().addTo(map);
+    dotsLayerRef.current = L.layerGroup();
+    map.on('zoomend', syncDots);
 
     const geoState = geo.current;
+    const markers = markersRef.current;
     return () => {
       geoState.token++;
       if (geoState.abort) geoState.abort.abort();
+      lineToken.current++;
       map.remove();
       mapRef.current = null;
       stopsLayerRef.current = null;
+      dotsLayerRef.current = null;
+      lineLayerRef.current = null;
       addressMarkerRef.current = null;
       userMarkerRef.current = null;
       markers.clear();
     };
   }, []);
 
+  // ---------- Marcadores das paradas (quando os dados chegam) ----------
+  useEffect(() => {
+    if (!ready || !mapRef.current || !stops.length) return undefined;
+    const markers = markersRef.current;
+    markers.clear();
+    stopsLayerRef.current.clearLayers();
+    dotsLayerRef.current.clearLayers();
+    stops.forEach((stop) => {
+      const fav = live.current.favorites.has(stop.id);
+      const popup = () => live.current.buildStopPopup(stop);
+      let m;
+      if (stop.name) {
+        m = L.marker([stop.lat, stop.lng], { icon: stopIcon(fav), title: stop.name, keyboard: false }).bindPopup(popup);
+        m.addTo(stopsLayerRef.current);
+      } else {
+        m = L.circleMarker([stop.lat, stop.lng], dotStyle(fav)).bindPopup(popup);
+        m.addTo(dotsLayerRef.current);
+      }
+      markers.set(stop.id, m);
+    });
+    syncDots();
+    return undefined;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, stops]);
+
   // ---------- Entrada na tela (#mapa?parada= / ?linha= / ?q=) ----------
-  const stopParam = STOPS.find((s) => s.id === params.get('parada'));
   const fromLine = params.get('linha');
-  const backHref = stopParam && fromLine ? `#linha?linha=${encodeURIComponent(fromLine)}` : '#inicio';
+  const stopParam = stopById.get(params.get('parada'));
+  const backHref = fromLine && buses.some((b) => b.line === fromLine) ? `#linha?linha=${encodeURIComponent(fromLine)}` : '#inicio';
 
   useEffect(() => {
+    if (!ready || !markersRef.current.size) return undefined;
     const p = new URLSearchParams(query);
-    const stop = STOPS.find((s) => s.id === p.get('parada'));
+    const stop = live.current.stopById.get(p.get('parada'));
     if (stop) {
       resetView();
-      setText(stop.name);
+      setText(stop.name || `Parada ${stop.id}`);
       const t = setTimeout(() => {
         const map = mapRef.current;
         if (!map) return;
         map.invalidateSize();
         map.setView([stop.lat, stop.lng], 17, { animate: false });
+        showMarker(stop.id);
         markersRef.current.get(stop.id)?.openPopup();
       }, 30);
       return () => clearTimeout(t);
@@ -392,12 +552,13 @@ export default function MapScreen() {
     else resetView();
     return undefined;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [query]);
+  }, [query, ready, stops]);
 
   // Ícones das paradas acompanham os favoritos
   useEffect(() => {
-    markersRef.current.forEach((m, id) => m.setIcon(stopIcon(favorites.has(id))));
-  }, [favorites]);
+    markersRef.current.forEach((_m, id) => setFavMarker(id, favorites.has(id)));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [favorites, stops]);
 
   // A atribuição do OpenStreetMap/Leaflet precisa ficar sempre visível (exigência da licença).
   // O painel inferior cobre o canto de baixo do mapa, então a altura dele vai para --sheet-h
@@ -455,7 +616,12 @@ export default function MapScreen() {
   };
 
   // ---------- Painel ----------
-  const stopRows = panelMode === 'favoritos' ? STOPS.filter((s) => favorites.has(s.id)) : STOPS;
+  const namedStops = useMemo(() => stops.filter((st) => st.name).sort((a, b) => a.name.localeCompare(b.name, 'pt-BR')), [stops]);
+  const stopRows = panelMode === 'favoritos' ? [...favorites].map((id) => stopById.get(id)).filter(Boolean) : namedStops;
+  const linesText = (id) => {
+    const l = (linesByStop.get(id) || []).slice().sort((a, b) => a.localeCompare(b, 'pt-BR', { numeric: true }));
+    return l.length ? `Linhas: ${l.slice(0, 6).join(', ')}${l.length > 6 ? ` e mais ${l.length - 6}` : ''}` : '';
+  };
 
   return (
     <div id="screen-map" ref={screenRef} className="app-container map-screen">
@@ -472,10 +638,21 @@ export default function MapScreen() {
             aria-label="Buscar endereço, parada ou linha de ônibus"
             value={text}
             onChange={(e) => setText(e.target.value)}
-            onKeyDown={(e) => { if (e.key === 'Enter') search(text); }}
+            onKeyDown={(e) => { if (e.key === 'Enter' && ready) search(text); }}
           />
           <button type="button" className="clear-btn" aria-label="Limpar busca" onClick={onClear}><i className="fa-solid fa-xmark"></i></button>
         </div>
+        {!ready && <p className="map-loading" role="status" aria-live="polite"><i className="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> Carregando paradas…</p>}
+        {activeLine && (
+          <div className="line-chip" id="line-chip" style={{ zIndex: 1000 }}>
+            <span className="line-chip-badge" style={{ background: activeLine.color }}>{activeLine.line}</span>
+            <span className="line-chip-text">
+              <strong>{activeLine.name}</strong>
+              <small><span style={{ color: DIR_COLORS[0] }}>●</span> ida <span style={{ color: DIR_COLORS[1] }}>●</span> volta</small>
+            </span>
+            <a href={`#linha?linha=${encodeURIComponent(activeLine.line)}`} className="line-chip-link">Detalhes</a>
+          </div>
+        )}
         <div className="floating-controls" style={{ zIndex: 1000 }}>
           <button type="button" className="control-btn" aria-label="Minha localização" onClick={onLocate}><i className="fa-solid fa-location-crosshairs"></i></button>
           <button type="button" className="control-btn" aria-label="Trocar camada do mapa" onClick={onLayer}><i className="fa-solid fa-layer-group"></i></button>
@@ -505,11 +682,23 @@ export default function MapScreen() {
               ))}
             </>
           )}
+          {panelMode === 'linhas' && (
+            <>
+              <p style={{ color: '#fff', opacity: 0.85, padding: '4px 12px 8px', fontSize: '.85rem' }}>
+                {lineResults.length > MAX_LINE_ROWS ? `${lineResults.length} linhas encontradas (mostrando ${MAX_LINE_ROWS}). Refine a busca ou escolha:` : 'Escolha uma linha para ver o traçado:'}
+              </p>
+              {lineResults.slice(0, MAX_LINE_ROWS).map((b) => (
+                <button key={b.line} type="button" className="sheet-row" style={ROW_STYLE} onClick={() => { closePanel(); setText(b.line); showLine(b); }}>
+                  <span><strong>{b.line}</strong> · {b.name}</span>
+                </button>
+              ))}
+            </>
+          )}
           {(panelMode === 'favoritos' || panelMode === 'paradas') && (
             stopRows.length
               ? stopRows.map((stop) => (
                 <button key={stop.id} type="button" className="sheet-row" style={ROW_STYLE} onClick={() => focusStop(stop)}>
-                  <span><strong>{stop.name}</strong><br /><small>Linhas: {stop.lines.join(', ')}</small></span>
+                  <span><strong>{stopLabel(stop.id, paradas || {})}</strong><br /><small>{linesText(stop.id)}</small></span>
                   <span>{favorites.has(stop.id) ? '★' : ''}</span>
                 </button>
               ))
