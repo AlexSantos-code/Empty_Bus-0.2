@@ -756,3 +756,12 @@ body { background-color: #6f10ad; min-height: 100dvh; }
 /* Popup do mapa: o Leaflet mede a largura uma vez, antes da fonte Inter terminar de carregar, e fixa esse valor.
    Com a fonte mais larga o título passava por baixo do botão de fechar (×). Largura pelo conteúdo resolve. */
 .leaflet-popup-content { width: max-content !important; max-width: min(260px, calc(100vw - 96px)); }
+
+/* Tela de erro (ErrorBoundary) */
+.error-screen { display: flex; align-items: center; justify-content: center; padding: 24px 16px; }
+.error-card { width: 100%; background: #FFFFFF; color: #1b0b33; border-radius: 20px; padding: 28px 22px; display: flex; flex-direction: column; gap: 14px; }
+.error-card h1 { margin: 0; font-size: 22px; }
+.error-card p { margin: 0; font-size: 15px; line-height: 1.45; }
+.error-secondary { min-height: 44px; border: 2px solid #6a2bd8; background: none; color: #6a2bd8; border-radius: 12px; font-size: 15px; font-weight: 600; cursor: pointer; }
+[data-tema="escuro"] .error-card { background: #2a2236; color: #f3ecff; }
+[data-tema="escuro"] .error-secondary { border-color: #c58bff; color: #c58bff; }
