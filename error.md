@@ -30,8 +30,8 @@ Gravidade: 🔴 alta · 🟠 média · 🟡 baixa
 | v0.2.18 | ✅ 1.17 pinos ovais do itinerário |
 | v0.2.19 | varredura de código e interface: novos 1.22 a 1.26 e 5.10, status atualizado de itens antigos; nenhum item corrigido nesta versão |
 | v0.2.20 | ✅ 1.23 página em branco quando uma tela falha |
-| v0.2.21 | integração GTFS (7.1, passos 1 a 3): linhas, itinerário e paradas/trajeto no mapa reais |
-| v0.2.22 | integração GTFS (7.1, passos 4 e 5): horários, espera estimada, crédito e link oficial |
+| v0.2.21 | ✅ integração GTFS (7.1, passos 1 a 3): linhas, itinerário e paradas/trajeto no mapa reais |
+| v0.2.22 | ✅ integração GTFS (7.1, passos 4 e 5): horários, espera estimada, crédito e link oficial |
 | v0.2.23 | ✅ auditoria da v0.2.22: F1 a F9 (feriados, vigência, feed vencido, fuso, dados inválidos, linha sem horário, intervalo longo, n inválido, sentido) |
 
 **Onde ficou cada arquivo desde a v0.2.6** (as colunas "Arquivo" abaixo guardam os nomes da v0.2.x):
@@ -48,9 +48,11 @@ Gravidade: 🔴 alta · 🟠 média · 🟡 baixa
 | `js/versao.js` | `"version"` do `package.json` (`src/lib/version.js`) |
 | `css/style.css` | `src/styles/style.css` |
 
-Pendentes de gravidade 🔴: **3.1** (autenticação só no navegador; só se resolve de verdade com um backend). Próximos pela ordem: os 🟠 restantes (a partir do 1.18).
+Pendentes de gravidade 🔴: **3.1** (autenticação só no navegador; só se resolve de verdade com um backend). Próximos pela ordem: os 🟠 restantes (a partir do 1.18) e **S1** (cabeçalhos de segurança, seção 8).
 
 Achados novos na varredura da v0.2.19 (código e interface, 7 telas em 320, 390 e 1280 px, tema claro e escuro, rotas inválidas, armazenamento corrompido): **1.22** a **1.26** e **5.10**; também há atualização de status nos itens 2.2, 2.4, 2.5, 3.3, 3.4, 5.2, 5.7, 5.8 (marcados "varredura v0.2.19"). Ainda abertos de antes: **1.18** e **5.9**.
+
+Auditoria da v0.2.22 (seção 8): **F1** a **F9** corrigidos na v0.2.23; **S1** a **S3** (segurança dos cabeçalhos e dos links) abertos, aguardando autorização.
 
 ---
 
@@ -147,11 +149,11 @@ Observação: o próprio código avisa que é protótipo 100% client-side. Os po
 
 - Configurações: **Privacidade**, **Notificações**, **Ajuda**, **Fale conosco** só mostram toast "em breve" (para contato já existe **Reportar um problema**, que abre um e-mail, desde a v0.2.3); **Idioma** só informa que existe PT-BR.
 - Perfil: botão de notificações mostra sempre "Você não tem novas notificações"; e-mail não pode ser alterado; não há troca de senha nem exclusão de conta.
-- Botões flutuantes e de paradas/favoritos do mapa existem, mas não há rota/itinerário traçado, nem posição dos ônibus no mapa.
-- Dados de ônibus, lotação e tempos são **mock**; contagem regressiva simulada (`tick`) e relatos de lotação ficam só no navegador, sem sincronização entre usuários.
+- Mapa: o trajeto e as paradas da linha são reais (desde a v0.2.21), mas não há posição dos ônibus em tempo real nem rota de deslocamento do usuário.
+- Linhas, paradas, itinerários e horários são **reais** (GTFS); a **lotação é simulada** e a espera é estimada pelos horários (não há tempo real). Os relatos de lotação ficam só no navegador, sem sincronização entre usuários.
 - A foto do perfil não aparece na Home (o avatar do topo é sempre o ícone).
 
-## 7. Itens verificados sem problema
+## 6B. Itens verificados sem problema (revisão inicial, v0.2.1)
 
 - Sintaxe de todos os `.js` (`node --check`).
 - Nenhum `id` duplicado no HTML; os ids usados no JS existem (exceto os criados dinamicamente: `bd-fav`, `toast`, `cf-toast`).
@@ -182,15 +184,15 @@ Análise dos arquivos `routes.txt` (400 linhas) e `stops.txt` (7.245 paradas), f
 - Não há tempo real (GTFS-realtime): a espera e a lotação continuariam simuladas.
 
 **Sugestões**
-1. Trocar `BUSES` pelas 395 linhas reais (número + nome), mantendo espera e lotação simuladas e marcadas como tal. Busca por número ou nome continua funcionando; a lista da tela Linhas precisa de paginação ou busca obrigatória (400 cartões).
-2. Trocar `STOPS` pelos 30 terminais/estações e pelas 484 paradas com nome (cerca de 60 KB), com os nomes limpos (sem " - código", com "Ti" escrito como "Terminal Integrado"). As 6.731 sem nome só entram se houver agrupamento de marcadores (clustering) e um nome de fallback ("Parada 010001").
-3. Gerar os dados por um script que roda uma vez (sem backend): lê o GTFS e grava JSON em `src/data/`. O app continua estático.
-4. Para itinerário e paradas por linha: anexar `trips.txt`, `stop_times.txt` e `shapes.txt` (o feed completo da Mobility Database); o script reduz esses arquivos a "linha → lista de paradas" e ao traçado.
-5. Usar `stop_url` / `route_url` para um link "Ver no site oficial" (virtual.granderecife.pe.gov.br).
-6. Conferir a licença do feed na Mobility Database e dar crédito ao Grande Recife Consórcio de Transporte na tela Sobre/atribuição.
-7. Ampliar o viewbox da busca de endereço (Nominatim) para cobrir Igarassu, Itamaracá, Cabo e Ipojuca.
+✅ 1. Trocar `BUSES` pelas 395 linhas reais (número + nome), mantendo espera e lotação simuladas e marcadas como tal. Busca por número ou nome continua funcionando; a lista da tela Linhas precisa de paginação ou busca obrigatória (400 cartões).
+✅ 2. Trocar `STOPS` pelos 30 terminais/estações e pelas 484 paradas com nome (cerca de 60 KB), com os nomes limpos (sem " - código", com "Ti" escrito como "Terminal Integrado"). As 6.731 sem nome só entram se houver agrupamento de marcadores (clustering) e um nome de fallback ("Parada 010001").
+✅ 3. Gerar os dados por um script que roda uma vez (sem backend): lê o GTFS e grava JSON em `src/data/`. O app continua estático.
+✅ 4. Para itinerário e paradas por linha: anexar `trips.txt`, `stop_times.txt` e `shapes.txt` (o feed completo da Mobility Database); o script reduz esses arquivos a "linha → lista de paradas" e ao traçado.
+✅ 5. Usar `stop_url` / `route_url` (só `route_url`; `stop_url` não foi incluído) para um link "Ver no site oficial" (virtual.granderecife.pe.gov.br).
+6. Conferir a licença do feed na Mobility Database e dar crédito ao Grande Recife Consórcio de Transporte na tela Sobre/atribuição. ✅ crédito feito (v0.2.22); ⏳ a licença do feed ainda não foi conferida.
+⏳ 7. Ampliar o viewbox da busca de endereço (Nominatim) para cobrir Igarassu, Itamaracá, Cabo e Ipojuca.
 
-**Status da 7.1 (v0.2.21)**: ✅ passos 1 (400 linhas reais, lista paginada e busca), 2 (itinerário Ida/Volta real) e 3 (482 terminais/paradas com nome + pontos das sem nome a partir do zoom 15 + trajeto da linha no mapa). Dados gerados por `scripts/reduzir_gtfs.py` a partir do feed v2026.12.14 (1,6 MB, 325 KB comprimidos, carregados sob demanda). Limites conhecidos: 6.3 mil paradas não têm nome no feed e aparecem como "Parada <código>"; as linhas 307 e 518 do mock não existem mais (favoritos e viagens antigas dessas linhas são ignorados).  Sugestão 7 (viewbox do Nominatim) não autorizada.
+**Status da 7.1 (v0.2.21)**: ✅ passos 1 (400 linhas reais, lista paginada e busca), 2 (itinerário Ida/Volta real) e 3 (482 terminais/paradas com nome + pontos das sem nome a partir do zoom 15 + trajeto da linha no mapa). Dados gerados por `scripts/reduzir_gtfs.py` a partir do feed v2026.12.14 (1,6 MB, 325 KB comprimidos, carregados sob demanda). Limites conhecidos: 6.3 mil paradas não têm nome no feed e aparecem como "Parada <código>"; as linhas 307 e 518 do mock não existem mais (favoritos e viagens antigas dessas linhas são ignorados). Sugestão 7 (viewbox do Nominatim) não autorizada.
 
 **Status da 7.1 (v0.2.22)**: ✅ passo 4 (quadro de horários por tipo de dia e sentido; espera estimada pelo horário real, "Volta HH:MM" fora do serviço) e ✅ passo 5 (link "Ver no site oficial" por linha, crédito ao Grande Recife Consórcio de Transporte Metropolitano e ao OpenStreetMap em Configurações > Dados e créditos). Limites: o feed só traz a 1ª e a última saída e o número de viagens (a espera é estimada pelo intervalo médio, não é o horário exato de cada ônibus); feriados usam o horário de dia útil/domingo conforme o dia da semana; `stop_url` das paradas não foi incluído. Corrigido junto: na v0.2.21 a tela da linha em desktop (≥ 900 px) deixava as abas Ida/Volta e o botão das paradas sem nome fora do bloco do itinerário.
 

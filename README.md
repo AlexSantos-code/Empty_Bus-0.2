@@ -13,8 +13,8 @@ Protótipo web/mobile (largura máxima de 430 px) para acompanhar linhas de ôni
 - **Login e cadastro** com validação, senha com PBKDF2 + salt e opção "Manter conectado".
 - **Início:** saudação por horário, busca e os próximos ônibus com espera estimada e lotação (Vazio / Moderado / Cheio).
 - **Linhas de ônibus:** as 400 linhas reais do Grande Recife (lista de 40 em 40 com "Mostrar mais"), busca por número, nome, destino ou parada, filtros (Todas / Mais próximos / Favoritos) e favoritar linhas.
-- **Detalhe da linha:** ocupação (pessoas a bordo e faixas Vazio/Moderado/Cheio), **reportar lotação** num fluxo só (veja abaixo), itinerário real (Ida/Volta, com as paradas sem nome agrupadas) **horários reais** (primeira e última saída por tipo de dia e sentido, com horário especial de feriado quando o feed informa), aviso de horários desatualizados, link para o site oficial e atalho para o mapa.
-- **Mapa** (Leaflet + OpenStreetMap): terminais e paradas com nome (as sem nome aparecem como pontos ao dar zoom), trajeto da linha buscada no mapa, popup, popup, favoritos, geolocalização, camada ruas/satélite e busca por parada, linha **ou endereço** (endereços via Nominatim/OpenStreetMap, só na região do Grande Recife; o texto digitado é enviado a esse serviço de terceiros apenas ao apertar Enter, sem achar parada/linha antes).
+- **Detalhe da linha:** ocupação (pessoas a bordo e faixas Vazio/Moderado/Cheio), **reportar lotação** num fluxo só (veja abaixo), itinerário real (Ida/Volta, com as paradas sem nome agrupadas), **horários reais** (primeira e última saída por tipo de dia e sentido, com horário especial de feriado quando o feed informa), aviso de horários desatualizados, link para o site oficial e atalho para o mapa.
+- **Mapa** (Leaflet + OpenStreetMap): terminais e paradas com nome (as sem nome aparecem como pontos ao dar zoom), trajeto da linha buscada no mapa, popup, favoritos, geolocalização, camada ruas/satélite e busca por parada, linha **ou endereço** (endereços via Nominatim/OpenStreetMap, só na região do Grande Recife; o texto digitado é enviado a esse serviço de terceiros apenas ao apertar Enter, sem achar parada/linha antes).
 - **Configurações e Perfil:** modo escuro, localização, nome, telefone, endereço padrão e foto.
 - **Modo escuro** em todas as telas (login, início, linhas, linha, mapa, configurações e perfil), lembrado entre visitas e aplicado antes da primeira pintura, sem piscar.
 - **Créditos** (Configurações > Dados e créditos): Grande Recife Consórcio de Transporte Metropolitano (feed e versão) e OpenStreetMap, com links.
@@ -46,7 +46,6 @@ empty-bus/
 │   │   ├── lines.js          # monta as linhas (cores, nomes de paradas, números simulados)
 │   │   ├── hash.js           # hash estável (números simulados)
 │   │   ├── schedule.js       # horários (fuso de Recife, feriados, validação) e espera estimada
-
 │   │   ├── text.js           # normalize (busca sem acento/maiúscula)
 │   │   └── version.js        # APP_VERSION (vem do package.json)
 │   ├── components/       # BusItem, Icon, LoadState, ErrorBoundary
@@ -146,7 +145,7 @@ O arquivo `vercel.json` já indica o framework (Vite), o comando de build e a pa
 ## Observações
 
 - A autenticação é apenas client-side e **não oferece segurança real**; para produção é necessário um backend (trocar `register()/login()` em `src/lib/auth.js` por chamadas à API).
-- **Atualizar os dados do GTFS:** baixe o feed (Mobility Database, `mdb-3704`), extraia a pasta e rode `python3 scripts/reduzir_gtfs.py <pasta-do-gtfs>` (só biblioteca padrão do Python, ~10 s). Ele regrava `src/data/gtfs/*.json`. Feed atual: v2026.12.14, Grande Recife Consórcio de Transporte Metropolitano.
+- **Atualizar os dados do GTFS:** baixe o feed (Mobility Database, `mdb-3704`), extraia a pasta e rode `python3 scripts/reduzir_gtfs.py <pasta-do-gtfs> [--data AAAAMMDD]` (só biblioteca padrão do Python, ~10 s). Ele regrava `src/data/gtfs/*.json`. Feed atual: v2026.12.14, Grande Recife Consórcio de Transporte Metropolitano.
 - Só a lotação é simulada. A espera é uma **estimativa** para o **terminal de origem** (não para a parada do usuário): dentro do serviço usa o intervalo médio entre a primeira e a última saída (com fase fixa por linha); com intervalo maior que 30 min mostra "a cada ~N min"; fora do serviço, "Volta HH:MM" ou "Sem serviço hoje"; linha sem horário no feed, "Sem horário". Datas e horas usam sempre o fuso de Recife. Viagens depois da meia-noite (24:10) contam para o dia anterior. Para tempo real é preciso um backend/GTFS-realtime.
 - **Feriados e vigência:** o script lê `calendar_dates.txt` e guarda um horário especial para cada data com exceção a partir da data de referência (`resumo.json`: `calendario` e `gerado_em`; por sentido, `especiais`). Só entram serviços vigentes na data de referência (`--data AAAAMMDD`, padrão hoje). Datas sem exceção no feed usam o horário do dia da semana. **Regenere os dados antes do vencimento do feed**: o app avisa na tela quando o feed venceu ou quando os dados têm mais de 60 dias.
 - Os horários do feed são validados ao carregar (`cleanSentidos`): janela inválida é descartada e a linha segue funcionando.
