@@ -4,7 +4,7 @@ Protótipo web/mobile (largura máxima de 430 px) para acompanhar linhas de ôni
 
 > Status: protótipo/demonstração. Linhas, paradas, itinerários e trajetos são **reais** (GTFS do Grande Recife); a lotação é **simulada** e a espera é **estimada** pelos horários do feed. Os dados do usuário ficam no navegador (`localStorage`). Veja [`error.md`](error.md) para os problemas identificados e o andamento das correções.
 >
-> **Versão atual: v0.2.25** · veja o [histórico de versões](#histórico-de-versões).
+> **Versão atual: v0.2.26** · veja o [histórico de versões](#histórico-de-versões).
 >
 > Desde a v0.2.6 o projeto usa **Vite + React (JavaScript)**. A aparência e o comportamento são os mesmos da v0.2.5.
 
@@ -55,6 +55,7 @@ empty-bus/
 │   └── screens/          # Login, Main (início e linhas), Bus, MapScreen, Config, Profile, Report
 ├── scripts/reduzir_gtfs.py  # reduz o feed GTFS e valida route_url antes de gerar os JSON
 ├── tests/                   # testes automatizados das validações de URL (Node e Python)
+├── supabase/                # banco do backend (entrega 1 de 4, ainda não usado pelo app): migrations/, tests/ (65 testes de RLS) e README próprio
 ├── error.md              # erros e problemas encontrados na revisão
 └── README.md
 ```
@@ -97,7 +98,7 @@ O usuário soma 1 pessoa na linha em que está. Só existe uma viagem por vez: e
 ## Como publicar uma versão nova
 
 1. Altere `"version"` em `package.json` e mantenha `package-lock.json` sincronizado (`npm install --package-lock-only`). A versão aparece em Configurações > Sobre o app e no assunto dos relatos.
-2. Rode `npm test`, `python3 -m unittest discover -s tests -p 'test_*.py'` e `npm run build`.
+2. Rode `npm test`, `python3 -m unittest discover -s tests -p 'test_*.py'` e `npm run build`. Se mexeu em `supabase/`, rode também `python3 supabase/tests/run_rls_tests.py` (veja `supabase/README.md`).
 3. Acrescente a linha da versão no **Histórico de versões** abaixo, atualize o número em "Versão atual" no topo e marque o que foi corrigido no `error.md`.
 4. Faça o commit e o push. O Vercel roda `npm run build` e publica a pasta `dist`; confirme que ficou em "Ready" antes de testar.
 
@@ -168,6 +169,7 @@ O `vercel.json` envia, em todas as páginas: **Content-Security-Policy** (script
 
 | Versão | O que mudou |
 |--------|-------------|
+| **v0.2.26** | Backend, entrega 1 de 4 (`error.md` 3.1): `supabase/` com migração SQL (perfil, favoritos, viagem atual, bucket privado de fotos), regras de acesso por usuário (RLS) e 65 testes. **O app não mudou:** o login continua local até a entrega 2. A migração é aplicada à mão no SQL Editor do Supabase (projeto de desenvolvimento primeiro). |
 | **v0.2.25** | Segurança (`error.md` S2 e S3): validação estrita de `route_url` no gerador GTFS e de `bus.url` no app; somente HTTPS do host oficial `virtual.granderecife.pe.gov.br`; testes automatizados JS/Python. |
 | v0.2.24 | Segurança (`error.md` S1 e 3.6): cabeçalhos HTTP no `vercel.json` (Content-Security-Policy, nosniff, anti-iframe, Referrer-Policy, Permissions-Policy, COOP); o script do tema saiu do `index.html` para `public/tema.js` (CSP sem script inline). |
 | v0.2.23 | Correções da auditoria dos horários (`error.md` F1 a F9): horários especiais de feriado (24/12, 25/12, 31/12, 01/01), só serviços vigentes, aviso de feed desatualizado, fuso fixo de Recife, dados inválidos não derrubam o app, "Sem horário" e "a cada ~N min", destino em cada sentido. |

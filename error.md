@@ -35,6 +35,7 @@ Gravidade: 🔴 alta · 🟠 média · 🟡 baixa
 | v0.2.23 | ✅ auditoria da v0.2.22: F1 a F9 (feriados, vigência, feed vencido, fuso, dados inválidos, linha sem horário, intervalo longo, n inválido, sentido) |
 | v0.2.24 | ✅ S1 e 3.6: cabeçalhos de segurança e Content-Security-Policy no `vercel.json` |
 | v0.2.25 | ✅ S2 e S3: validação do link oficial no app e no gerador GTFS; somente HTTPS do host oficial |
+| v0.2.26 | 🔄 3.1 backend, entrega 1 de 4: banco Supabase + RLS + 65 testes (`supabase/`); app sem mudança |
 
 **Onde ficou cada arquivo desde a v0.2.6** (as colunas "Arquivo" abaixo guardam os nomes da v0.2.x):
 
@@ -50,7 +51,7 @@ Gravidade: 🔴 alta · 🟠 média · 🟡 baixa
 | `js/versao.js` | `"version"` do `package.json` (`src/lib/version.js`) |
 | `css/style.css` | `src/styles/style.css` |
 
-Pendentes de gravidade 🔴: **3.1** (autenticação só no navegador; só se resolve de verdade com um backend). S2 e S3 foram corrigidos na v0.2.25. Próximos pela ordem: os 🟠 restantes (a partir do 1.18).
+Pendentes de gravidade 🔴: **3.1** (autenticação só no navegador; só se resolve de verdade com um backend; **em andamento: entrega 1 de 4 feita na v0.2.26**, faltam login, dados na conta e LGPD). S2 e S3 foram corrigidos na v0.2.25. Próximos pela ordem: os 🟠 restantes (a partir do 1.18).
 
 Achados novos na varredura da v0.2.19 (código e interface, 7 telas em 320, 390 e 1280 px, tema claro e escuro, rotas inválidas, armazenamento corrompido): **1.22** a **1.26** e **5.10**; também há atualização de status nos itens 2.2, 2.4, 2.5, 3.3, 3.4, 5.2, 5.7, 5.8 (marcados "varredura v0.2.19"). Ainda abertos de antes: **1.18** e **5.9**.
 
@@ -112,7 +113,7 @@ Observação: o próprio código avisa que é protótipo 100% client-side. Os po
 
 | # | Gravidade | Arquivo | Problema |
 |---|-----------|---------|----------|
-| 3.1 | 🔴 | `js/auth.js` | **Autenticação só no navegador.** Usuários, hashes e sessão ficam em `localStorage`/`sessionStorage`; qualquer pessoa pode editar a sessão no DevTools e entrar como qualquer usuário, ou ler/copiar hash e salt. |
+| 3.1 | 🔴 (em andamento) | `src/lib/auth.js` | **Autenticação só no navegador.** *Andamento: entrega 1/4 (v0.2.26) criou o banco e as regras de acesso em `supabase/`; o app ainda usa o login local. Entrega 2: login pelo Supabase; 3: dados na conta; 4: LGPD.* Usuários, hashes e sessão ficam em `localStorage`/`sessionStorage`; qualquer pessoa pode editar a sessão no DevTools e entrar como qualquer usuário, ou ler/copiar hash e salt. |
 | 3.2 | 🟠 | `js/auth.js` | Sessão sem expiração; sem limite de tentativas ou bloqueio no login. |
 | 3.3 | ✅ 🟠 | `js/linhas.js` | **XSS latente em `renderBus()`:** monta HTML com `innerHTML` interpolando `bus.name`, `bus.via`, `bus.color` e `bus.line`. Hoje os dados são constantes locais, mas ao trocar `BUSES` por uma API isso vira injeção de HTML/JS. Usar `textContent`/`el()`. **✅ Já resolvido pela migração (v0.2.6):** o React escapa todo texto; não há mais `innerHTML` com dados (os popups do mapa usam `textContent`). Testado com `<img onerror>` em `#mapa?q=`. |
 | 3.4 | 🟠 (parcial) | `index.html` | Scripts e estilos de CDN (Font Awesome 6.4.0, Leaflet 1.9.4) e Google Fonts **sem SRI** (`integrity`) e sem `crossorigin`. **Varredura v0.2.19:** Font Awesome e Leaflet agora vêm do npm (sem CDN). Resta só a fonte Inter do Google Fonts, que não aceita SRI. |
