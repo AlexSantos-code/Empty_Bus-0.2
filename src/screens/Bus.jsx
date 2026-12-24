@@ -3,6 +3,7 @@ import LoadState from '../components/LoadState.jsx';
 import { STATUS_CLASS, useData } from '../lib/DataContext.jsx';
 import { CAPACITY, METER_LEVEL, METER_SEGMENTS, POSTURES, RANGES } from '../lib/occupancy.js';
 import { stopLabel } from '../lib/lines.js';
+import { officialGranderecifeUrl } from '../lib/officialUrl.js';
 import { waitText } from '../components/BusItem.jsx';
 import { DAY_LABEL, DAY_ORDER, days, feedInfo, showTime, staleInfo } from '../lib/schedule.js';
 import { getCameFromList, redirect, useRoute } from '../lib/router.js';
@@ -236,6 +237,7 @@ export default function Bus() {
     );
   }
 
+  const officialUrl = officialGranderecifeUrl(bus.url);
   const cls = STATUS_CLASS[bus.status];
   const isFav = favorites.has(bus.line);
 
@@ -279,8 +281,8 @@ export default function Bus() {
 
       <Schedule bus={bus} paradas={paradas} />
 
-      {bus.url && (
-        <a className="bd-official" id="bd-official" href={bus.url} target="_blank" rel="noopener noreferrer">
+      {officialUrl && (
+        <a className="bd-official" id="bd-official" href={officialUrl} target="_blank" rel="noopener noreferrer">
           <i className="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i> Ver no site oficial do Grande Recife
         </a>
       )}

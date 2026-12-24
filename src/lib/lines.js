@@ -1,6 +1,7 @@
 import { hash01 } from './hash.js';
 import { cleanSentidos, hasSchedule } from './schedule.js';
 import { normalize } from './text.js';
+import { officialGranderecifeUrl } from './officialUrl.js';
 
 export { hash01 };
 
@@ -41,7 +42,8 @@ export function buildBuses(linhas, paradas) {
       direction,
       company: l.empresa,
       type: l.tipo,
-      url: l.url,
+      // Defesa em tempo de execução: o GTFS pode estar desatualizado ou adulterado.
+      url: officialGranderecifeUrl(l.url),
       color: LINE_COLORS[l.empresa] || FALLBACK_COLOR,
       seated,
       standing,

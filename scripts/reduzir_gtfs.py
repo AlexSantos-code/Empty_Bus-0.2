@@ -25,9 +25,32 @@ import json
 import os
 import re
 import sys
+from urllib.parse import urlsplit, urlunsplit
 from collections import Counter, defaultdict
 
 TOL = 0.0001  # tolerância da simplificação do trajeto, em graus (~11 m)
+DOMINIO_OFICIAL = 'virtual.granderecife.pe.gov.br'
+
+
+def validar_url_oficial(valor):
+    """Aceita somente URL HTTPS absoluta do host oficial, sem credenciais ou porta alternativa."""
+    if not isinstance(valor, str) or not valor or valor != valor.strip():
+        return None
+    if any(ord(char) < 32 or char.isspace() for char in valor):
+        return None
+    try:
+        partes = urlsplit(valor)
+        porta = partes.port  # pode lançar ValueError quando a porta é inválida
+        if (partes.scheme.lower() != 'https'
+                or partes.hostname is None
+                or partes.hostname.lower() != DOMINIO_OFICIAL
+                or partes.username is not None
+                or partes.password is not None
+                or porta not in (None, 443)):
+            return None
+        return urlunsplit(('https', DOMINIO_OFICIAL, partes.path or '/', partes.query, partes.fragment))
+    except (TypeError, ValueError):
+        return None
 
 
 def ler(pasta, nome):
@@ -197,6 +220,8 @@ def main():
         if r['shape_id'] in shape_ids:
             pts[r['shape_id']].append((int(r['shape_pt_sequence']), float(r['shape_pt_lat']), float(r['shape_pt_lon'])))
 
+    urls_oficiais_validas = 0
+    urls_oficiais_descartadas = 0
     for rid in sorted(rotas, key=lambda x: (not x.isdigit(), x)):
         r = rotas[rid]
         sentidos = []
@@ -228,12 +253,18 @@ def main():
                 'horarios': horarios,
                 'especiais': especiais,
             })
+        url_original = r.get('route_url') or None
+        url_oficial = validar_url_oficial(url_original)
+        if url_oficial:
+            urls_oficiais_validas += 1
+        elif url_original:
+            urls_oficiais_descartadas += 1
         linhas.append({
             'id': rid,
             'nome': embelezar(r['route_long_name']),
             'empresa': r['agency_id'],
             'tipo': int(r['route_type']),
-            'url': r['route_url'] or None,
+            'url': url_oficial,
             'sentidos': sentidos,
         })
 
@@ -253,6 +284,7 @@ def main():
         'paradas_com_nome': sum(1 for v in out_paradas.values() if v[2]),
         'empresas': {a['agency_id']: embelezar(a['agency_name']) for a in ler(pasta, 'agency.txt')},
         'trajetos': len(trajetos), 'pontos_trajeto_antes': pontos_antes, 'pontos_trajeto_depois': pontos_depois,
+        'links_oficiais_validos': urls_oficiais_validas, 'links_oficiais_descartados': urls_oficiais_descartadas,
     }
     for nome, dados in (('linhas', linhas), ('paradas', out_paradas), ('trajetos', trajetos), ('resumo', resumo)):
         caminho = os.path.join(saida, nome + '.json')
@@ -260,6 +292,8 @@ def main():
             json.dump(dados, f, ensure_ascii=False, separators=(',', ':'))
         print(f'{caminho}: {os.path.getsize(caminho) / 1024:.0f} KB')
     print(json.dumps(resumo, ensure_ascii=False, indent=2))
+    if urls_oficiais_descartadas:
+        print(f'Aviso: {urls_oficiais_descartadas} link(s) route_url foram descartados por não pertencerem ao HTTPS oficial.', file=sys.stderr)
 
 
 if __name__ == '__main__':

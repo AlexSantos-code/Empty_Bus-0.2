@@ -4,7 +4,7 @@ Protótipo web/mobile (largura máxima de 430 px) para acompanhar linhas de ôni
 
 > Status: protótipo/demonstração. Linhas, paradas, itinerários e trajetos são **reais** (GTFS do Grande Recife); a lotação é **simulada** e a espera é **estimada** pelos horários do feed. Os dados do usuário ficam no navegador (`localStorage`). Veja [`error.md`](error.md) para os problemas identificados e o andamento das correções.
 >
-> **Versão atual: v0.2.24** · veja o [histórico de versões](#histórico-de-versões).
+> **Versão atual: v0.2.25** · veja o [histórico de versões](#histórico-de-versões).
 >
 > Desde a v0.2.6 o projeto usa **Vite + React (JavaScript)**. A aparência e o comportamento são os mesmos da v0.2.5.
 
@@ -18,6 +18,7 @@ Protótipo web/mobile (largura máxima de 430 px) para acompanhar linhas de ôni
 - **Configurações e Perfil:** modo escuro, localização, nome, telefone, endereço padrão e foto.
 - **Modo escuro** em todas as telas (login, início, linhas, linha, mapa, configurações e perfil), lembrado entre visitas e aplicado antes da primeira pintura, sem piscar.
 - **Créditos** (Configurações > Dados e créditos): Grande Recife Consórcio de Transporte Metropolitano (feed e versão) e OpenStreetMap, com links.
+- **Links oficiais protegidos:** o gerador GTFS e o app aceitam links externos somente em HTTPS para `virtual.granderecife.pe.gov.br`; entradas fora da regra são descartadas e o botão não é exibido.
 - **Reportar problema** (Configurações > Suporte): formulário que abre o aplicativo de e-mail com a mensagem pronta (veja [Reportar problema](#reportar-problema)).
 - **Layout responsivo:** celular, tablet e desktop (veja [Layout responsivo](#layout-responsivo)).
 - **Acessibilidade:** contorno de foco do teclado visível em fundos claros e escuros; atribuição do OpenStreetMap sempre visível no mapa.
@@ -45,13 +46,15 @@ empty-bus/
 │   │   ├── store.js          # localStorage seguro e tema
 │   │   ├── gtfs.js           # carrega os JSON do GTFS sob demanda (useGtfs)
 │   │   ├── lines.js          # monta as linhas (cores, nomes de paradas, números simulados)
+│   │   ├── officialUrl.js    # valida links externos do domínio oficial do Grande Recife
 │   │   ├── hash.js           # hash estável (números simulados)
 │   │   ├── schedule.js       # horários (fuso de Recife, feriados, validação) e espera estimada
 │   │   ├── text.js           # normalize (busca sem acento/maiúscula)
 │   │   └── version.js        # APP_VERSION (vem do package.json)
 │   ├── components/       # BusItem, Icon, LoadState, ErrorBoundary
 │   └── screens/          # Login, Main (início e linhas), Bus, MapScreen, Config, Profile, Report
-├── scripts/reduzir_gtfs.py  # reduz o feed GTFS completo aos JSON de src/data/gtfs/
+├── scripts/reduzir_gtfs.py  # reduz o feed GTFS e valida route_url antes de gerar os JSON
+├── tests/                   # testes automatizados das validações de URL (Node e Python)
 ├── error.md              # erros e problemas encontrados na revisão
 └── README.md
 ```
@@ -93,9 +96,10 @@ O usuário soma 1 pessoa na linha em que está. Só existe uma viagem por vez: e
 
 ## Como publicar uma versão nova
 
-1. Altere `"version"` em `package.json` (e, para manter o `package-lock.json` igual, rode `npm install --package-lock-only`). Ela aparece em Configurações > Sobre o app e no assunto dos relatos.
-2. Acrescente a linha da versão no **Histórico de versões** abaixo, atualize o número em "Versão atual" no topo e marque o que foi corrigido no `error.md`.
-3. Faça o commit e o push. O Vercel roda `npm run build` e publica a pasta `dist`; confirme que ficou em "Ready" antes de testar.
+1. Altere `"version"` em `package.json` e mantenha `package-lock.json` sincronizado (`npm install --package-lock-only`). A versão aparece em Configurações > Sobre o app e no assunto dos relatos.
+2. Rode `npm test`, `python3 -m unittest discover -s tests -p 'test_*.py'` e `npm run build`.
+3. Acrescente a linha da versão no **Histórico de versões** abaixo, atualize o número em "Versão atual" no topo e marque o que foi corrigido no `error.md`.
+4. Faça o commit e o push. O Vercel roda `npm run build` e publica a pasta `dist`; confirme que ficou em "Ready" antes de testar.
 
 ## Layout responsivo
 
@@ -164,7 +168,8 @@ O `vercel.json` envia, em todas as páginas: **Content-Security-Policy** (script
 
 | Versão | O que mudou |
 |--------|-------------|
-| **v0.2.24** | Segurança (`error.md` S1 e 3.6): cabeçalhos HTTP no `vercel.json` (Content-Security-Policy, nosniff, anti-iframe, Referrer-Policy, Permissions-Policy, COOP); o script do tema saiu do `index.html` para `public/tema.js` (CSP sem script inline). |
+| **v0.2.25** | Segurança (`error.md` S2 e S3): validação estrita de `route_url` no gerador GTFS e de `bus.url` no app; somente HTTPS do host oficial `virtual.granderecife.pe.gov.br`; testes automatizados JS/Python. |
+| v0.2.24 | Segurança (`error.md` S1 e 3.6): cabeçalhos HTTP no `vercel.json` (Content-Security-Policy, nosniff, anti-iframe, Referrer-Policy, Permissions-Policy, COOP); o script do tema saiu do `index.html` para `public/tema.js` (CSP sem script inline). |
 | v0.2.23 | Correções da auditoria dos horários (`error.md` F1 a F9): horários especiais de feriado (24/12, 25/12, 31/12, 01/01), só serviços vigentes, aviso de feed desatualizado, fuso fixo de Recife, dados inválidos não derrubam o app, "Sem horário" e "a cada ~N min", destino em cada sentido. |
 | v0.2.22 | Integração GTFS, passos 4 e 5: quadro de horários por tipo de dia e sentido, espera estimada pelo horário real ("Volta 04:15" fora do horário), link "Ver no site oficial" e créditos ao Grande Recife Consórcio em Configurações. Corrige o layout desktop da tela da linha (itinerário fora de lugar na v0.2.21). |
 | v0.2.21 | Dados reais do GTFS do Grande Recife: 400 linhas (lista paginada e busca), itinerário real Ida/Volta na tela da linha, terminais e paradas reais no mapa e trajeto da linha desenhado (`error.md` 7.1, passos 1 a 3). Lotação e espera seguem simuladas. |

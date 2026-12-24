@@ -34,6 +34,7 @@ Gravidade: 🔴 alta · 🟠 média · 🟡 baixa
 | v0.2.22 | ✅ integração GTFS (7.1, passos 4 e 5): horários, espera estimada, crédito e link oficial |
 | v0.2.23 | ✅ auditoria da v0.2.22: F1 a F9 (feriados, vigência, feed vencido, fuso, dados inválidos, linha sem horário, intervalo longo, n inválido, sentido) |
 | v0.2.24 | ✅ S1 e 3.6: cabeçalhos de segurança e Content-Security-Policy no `vercel.json` |
+| v0.2.25 | ✅ S2 e S3: validação do link oficial no app e no gerador GTFS; somente HTTPS do host oficial |
 
 **Onde ficou cada arquivo desde a v0.2.6** (as colunas "Arquivo" abaixo guardam os nomes da v0.2.x):
 
@@ -49,11 +50,11 @@ Gravidade: 🔴 alta · 🟠 média · 🟡 baixa
 | `js/versao.js` | `"version"` do `package.json` (`src/lib/version.js`) |
 | `css/style.css` | `src/styles/style.css` |
 
-Pendentes de gravidade 🔴: **3.1** (autenticação só no navegador; só se resolve de verdade com um backend). Próximos pela ordem: os 🟠 restantes (a partir do 1.18) e **S2/S3** (validação do link oficial, seção 8).
+Pendentes de gravidade 🔴: **3.1** (autenticação só no navegador; só se resolve de verdade com um backend). S2 e S3 foram corrigidos na v0.2.25. Próximos pela ordem: os 🟠 restantes (a partir do 1.18).
 
 Achados novos na varredura da v0.2.19 (código e interface, 7 telas em 320, 390 e 1280 px, tema claro e escuro, rotas inválidas, armazenamento corrompido): **1.22** a **1.26** e **5.10**; também há atualização de status nos itens 2.2, 2.4, 2.5, 3.3, 3.4, 5.2, 5.7, 5.8 (marcados "varredura v0.2.19"). Ainda abertos de antes: **1.18** e **5.9**.
 
-Auditoria da v0.2.22 (seção 8): **F1** a **F9** corrigidos na v0.2.23; **S1** corrigido na v0.2.24; **S2** e **S3** (validação do link oficial) abertos, aguardando autorização.
+Auditoria da v0.2.22 (seção 8): **F1** a **F9** corrigidos na v0.2.23; **S1** corrigido na v0.2.24; **S2** e **S3** corrigidos na v0.2.25.
 
 ---
 
@@ -199,7 +200,7 @@ Análise dos arquivos `routes.txt` (400 linhas) e `stops.txt` (7.245 paradas), f
 
 ## 8. Auditoria da v0.2.22 (horários GTFS)
 
-Feita em 23/12/2026 (somente leitura). F1 a F9 corrigidos na **v0.2.23**; S1 corrigido na v0.2.24; S2 e S3 aguardam autorização.
+Feita em 23/12/2026 (somente leitura) e complementada na v0.2.25. F1 a F9 corrigidos na **v0.2.23**; S1 corrigido na v0.2.24; S2 e S3 corrigidos na v0.2.25.
 
 | # | Gravidade | Problema | Situação |
 |---|---|---|---|
@@ -213,7 +214,9 @@ Feita em 23/12/2026 (somente leitura). F1 a F9 corrigidos na **v0.2.23**; S1 cor
 | F8 | 🟡 baixa | `n = 0` deixava a linha "Chegando" o dia todo. | ✅ Janela com `n` inválido ou menor que 1 é descartada; `n = 1` vira janela pontual. |
 | F9 | 🟡 baixa | Ida/Volta vêm de `direction_id`, que não garante ida/volta para o passageiro. | ✅ Cada coluna mostra o destino ("→ Terminal de ..."); a nota explica a origem do rótulo. |
 | S1 | ✅ 🟠 média | `vercel.json` sem cabeçalhos de segurança (CSP, `nosniff`, `Referrer-Policy`, `frame-ancestors`). | ✅ **v0.2.24:** `vercel.json` envia CSP (`script-src 'self'` sem inline nem eval; `img-src`, `connect-src`, `font-src` e `style-src` limitados aos domínios usados: OSM, Esri, Nominatim, Google Fonts), `frame-ancestors 'none'`, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` e COOP. O script do tema saiu do `index.html` para `public/tema.js`. Testado servindo `dist/` com os mesmos cabeçalhos: 20 verificações de CSP (nenhuma violação nas telas; script inline, código em string, script externo, imagem e `fetch` de domínios não permitidos são bloqueados; o app não aparece em iframe de outra origem) e a suíte completa sem erro. **Limites:** `style-src` mantém `'unsafe-inline'` (atributos `style` do React e do Leaflet); os cabeçalhos reais do Vercel e o Google Fonts verdadeiro só podem ser conferidos no Vercel. |
-| S2 | 🟡 baixa | `bus.url` não é validado em tempo de execução (hoje 395 de 395 são https do domínio oficial). | ⏳ aguarda autorização |
-| S3 | 🟡 baixa | O script não valida protocolo e domínio de `route_url`. | ⏳ aguarda autorização |
+| S2 | ✅ 🟡 baixa | `bus.url` não é validado em tempo de execução (na v0.2.24, 395 de 395 eram HTTPS do domínio oficial). | ✅ **v0.2.25:** `src/lib/officialUrl.js` valida URL absoluta, protocolo HTTPS, host exato `virtual.granderecife.pe.gov.br`, ausência de credenciais e porta padrão. `src/lib/lines.js` valida ao montar as linhas e `src/screens/Bus.jsx` valida novamente antes de renderizar o link. URL inválida resulta em `null` e o botão não aparece. Mantidos `target="_blank"` e `rel="noopener noreferrer"`. Testes automatizados: 13 casos JavaScript aprovados, incluindo host parecido, subdomínio, HTTP, credenciais (inclusive usuário vazio), porta alternativa, URL relativa e preservação dos 395 links do GTFS atual. |
+| S3 | ✅ 🟡 baixa | O script não valida protocolo e domínio de `route_url`. | ✅ **v0.2.25:** `scripts/reduzir_gtfs.py` aplica a mesma política de HTTPS + host exato; rejeita credenciais, portas alternativas, espaços, URLs relativas e hosts semelhantes. `route_url` inválido é gravado como `null`; o resumo registra `links_oficiais_validos` e `links_oficiais_descartados`, e o script avisa quando descarta algum endereço. Testes automatizados: 11 casos Python aprovados. |
+
+Validação S2/S3 na v0.2.25: os testes cobrem a política de URL, mas a conferência do botão no Vercel publicado continua dependendo da publicação e do teste manual. O host permitido é intencionalmente exato; se o Grande Recife mudar o endereço oficial, será necessário atualizar `src/lib/officialUrl.js` e `scripts/reduzir_gtfs.py`.
 
 Limites que continuam: o feed só tem primeira e última saída (a espera nunca é o horário exato); datas especiais futuras além das que o feed já traz usam o horário do dia da semana; é preciso regerar os dados (`scripts/reduzir_gtfs.py`) a cada novo feed, e antes de 27/12/2026 vencem 8 serviços do feed atual (o app só descobre quando os dados forem regerados).
