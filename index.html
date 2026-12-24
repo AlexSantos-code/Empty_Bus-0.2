@@ -4,8 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Empty-Bus</title>
-    <!-- aplica o tema salvo antes da primeira pintura (evita piscar o fundo claro) -->
-    <script>try { if (localStorage.getItem('painel:tema') === 'escuro') document.documentElement.dataset.tema = 'escuro'; } catch (e) {}</script>
+    <!-- tema salvo, aplicado antes da primeira pintura (arquivo externo: public/tema.js, por causa da CSP) -->
+    <script src="/tema.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
 </head>
 <body>

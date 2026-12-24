@@ -33,6 +33,7 @@ Gravidade: 🔴 alta · 🟠 média · 🟡 baixa
 | v0.2.21 | ✅ integração GTFS (7.1, passos 1 a 3): linhas, itinerário e paradas/trajeto no mapa reais |
 | v0.2.22 | ✅ integração GTFS (7.1, passos 4 e 5): horários, espera estimada, crédito e link oficial |
 | v0.2.23 | ✅ auditoria da v0.2.22: F1 a F9 (feriados, vigência, feed vencido, fuso, dados inválidos, linha sem horário, intervalo longo, n inválido, sentido) |
+| v0.2.24 | ✅ S1 e 3.6: cabeçalhos de segurança e Content-Security-Policy no `vercel.json` |
 
 **Onde ficou cada arquivo desde a v0.2.6** (as colunas "Arquivo" abaixo guardam os nomes da v0.2.x):
 
@@ -48,11 +49,11 @@ Gravidade: 🔴 alta · 🟠 média · 🟡 baixa
 | `js/versao.js` | `"version"` do `package.json` (`src/lib/version.js`) |
 | `css/style.css` | `src/styles/style.css` |
 
-Pendentes de gravidade 🔴: **3.1** (autenticação só no navegador; só se resolve de verdade com um backend). Próximos pela ordem: os 🟠 restantes (a partir do 1.18) e **S1** (cabeçalhos de segurança, seção 8).
+Pendentes de gravidade 🔴: **3.1** (autenticação só no navegador; só se resolve de verdade com um backend). Próximos pela ordem: os 🟠 restantes (a partir do 1.18) e **S2/S3** (validação do link oficial, seção 8).
 
 Achados novos na varredura da v0.2.19 (código e interface, 7 telas em 320, 390 e 1280 px, tema claro e escuro, rotas inválidas, armazenamento corrompido): **1.22** a **1.26** e **5.10**; também há atualização de status nos itens 2.2, 2.4, 2.5, 3.3, 3.4, 5.2, 5.7, 5.8 (marcados "varredura v0.2.19"). Ainda abertos de antes: **1.18** e **5.9**.
 
-Auditoria da v0.2.22 (seção 8): **F1** a **F9** corrigidos na v0.2.23; **S1** a **S3** (segurança dos cabeçalhos e dos links) abertos, aguardando autorização.
+Auditoria da v0.2.22 (seção 8): **F1** a **F9** corrigidos na v0.2.23; **S1** corrigido na v0.2.24; **S2** e **S3** (validação do link oficial) abertos, aguardando autorização.
 
 ---
 
@@ -115,7 +116,7 @@ Observação: o próprio código avisa que é protótipo 100% client-side. Os po
 | 3.3 | ✅ 🟠 | `js/linhas.js` | **XSS latente em `renderBus()`:** monta HTML com `innerHTML` interpolando `bus.name`, `bus.via`, `bus.color` e `bus.line`. Hoje os dados são constantes locais, mas ao trocar `BUSES` por uma API isso vira injeção de HTML/JS. Usar `textContent`/`el()`. **✅ Já resolvido pela migração (v0.2.6):** o React escapa todo texto; não há mais `innerHTML` com dados (os popups do mapa usam `textContent`). Testado com `<img onerror>` em `#mapa?q=`. |
 | 3.4 | 🟠 (parcial) | `index.html` | Scripts e estilos de CDN (Font Awesome 6.4.0, Leaflet 1.9.4) e Google Fonts **sem SRI** (`integrity`) e sem `crossorigin`. **Varredura v0.2.19:** Font Awesome e Leaflet agora vêm do npm (sem CDN). Resta só a fonte Inter do Google Fonts, que não aceita SRI. |
 | 3.5 | 🟡 | `js/auth.js` | Cadastro revela se o e-mail já existe (esperado em app comum, mas permite enumeração). Política de senha fraca (8 caracteres, letra + número). |
-| 3.6 | 🟡 | `index.html` | Sem Content-Security-Policy. |
+| 3.6 | ✅ 🟡 | `vercel.json`, `index.html` | Sem Content-Security-Policy. **✅ Corrigido na v0.2.24** (veja S1, seção 8). |
 | 3.7 | 🟡 | `js/config.js` | Foto do perfil aceita qualquer `image/*` (inclui SVG), sem limite de tamanho antes da leitura. |
 
 ## 4. Mapa, licenças e ambiente
@@ -198,7 +199,7 @@ Análise dos arquivos `routes.txt` (400 linhas) e `stops.txt` (7.245 paradas), f
 
 ## 8. Auditoria da v0.2.22 (horários GTFS)
 
-Feita em 23/12/2026 (somente leitura). F1 a F9 corrigidos na **v0.2.23**; S1 a S3 aguardam autorização.
+Feita em 23/12/2026 (somente leitura). F1 a F9 corrigidos na **v0.2.23**; S1 corrigido na v0.2.24; S2 e S3 aguardam autorização.
 
 | # | Gravidade | Problema | Situação |
 |---|---|---|---|
@@ -211,7 +212,7 @@ Feita em 23/12/2026 (somente leitura). F1 a F9 corrigidos na **v0.2.23**; S1 a S
 | F7 | 🟡 baixa | Espera "exata" inventada com saídas muito espaçadas (ex.: "76 min" na 362); não dizia que era do terminal de origem. | ✅ Intervalo maior que 30 min mostra "a cada ~N min", fica fora de "Mais próximos" e vai depois das esperas confiáveis nas listas. Nota explica que a espera é do terminal de origem. |
 | F8 | 🟡 baixa | `n = 0` deixava a linha "Chegando" o dia todo. | ✅ Janela com `n` inválido ou menor que 1 é descartada; `n = 1` vira janela pontual. |
 | F9 | 🟡 baixa | Ida/Volta vêm de `direction_id`, que não garante ida/volta para o passageiro. | ✅ Cada coluna mostra o destino ("→ Terminal de ..."); a nota explica a origem do rótulo. |
-| S1 | 🟠 média | `vercel.json` sem cabeçalhos de segurança (CSP, `nosniff`, `Referrer-Policy`, `frame-ancestors`). | ⏳ aguarda autorização |
+| S1 | ✅ 🟠 média | `vercel.json` sem cabeçalhos de segurança (CSP, `nosniff`, `Referrer-Policy`, `frame-ancestors`). | ✅ **v0.2.24:** `vercel.json` envia CSP (`script-src 'self'` sem inline nem eval; `img-src`, `connect-src`, `font-src` e `style-src` limitados aos domínios usados: OSM, Esri, Nominatim, Google Fonts), `frame-ancestors 'none'`, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` e COOP. O script do tema saiu do `index.html` para `public/tema.js`. Testado servindo `dist/` com os mesmos cabeçalhos: 20 verificações de CSP (nenhuma violação nas telas; script inline, código em string, script externo, imagem e `fetch` de domínios não permitidos são bloqueados; o app não aparece em iframe de outra origem) e a suíte completa sem erro. **Limites:** `style-src` mantém `'unsafe-inline'` (atributos `style` do React e do Leaflet); os cabeçalhos reais do Vercel e o Google Fonts verdadeiro só podem ser conferidos no Vercel. |
 | S2 | 🟡 baixa | `bus.url` não é validado em tempo de execução (hoje 395 de 395 são https do domínio oficial). | ⏳ aguarda autorização |
 | S3 | 🟡 baixa | O script não valida protocolo e domínio de `route_url`. | ⏳ aguarda autorização |
 

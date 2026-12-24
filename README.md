@@ -4,7 +4,7 @@ Protótipo web/mobile (largura máxima de 430 px) para acompanhar linhas de ôni
 
 > Status: protótipo/demonstração. Linhas, paradas, itinerários e trajetos são **reais** (GTFS do Grande Recife); a lotação é **simulada** e a espera é **estimada** pelos horários do feed. Os dados do usuário ficam no navegador (`localStorage`). Veja [`error.md`](error.md) para os problemas identificados e o andamento das correções.
 >
-> **Versão atual: v0.2.23** · veja o [histórico de versões](#histórico-de-versões).
+> **Versão atual: v0.2.24** · veja o [histórico de versões](#histórico-de-versões).
 >
 > Desde a v0.2.6 o projeto usa **Vite + React (JavaScript)**. A aparência e o comportamento são os mesmos da v0.2.5.
 
@@ -29,7 +29,8 @@ empty-bus/
 ├── index.html            # página única do Vite (div#root + sprite de ícones)
 ├── package.json          # dependências, scripts e a VERSÃO do app ("version")
 ├── vite.config.js        # Vite + React; injeta a versão do package.json
-├── vercel.json           # diz ao Vercel: framework Vite, build `npm run build`, saída `dist`
+├── vercel.json           # Vercel: framework Vite, build, saída `dist` e cabeçalhos de segurança (CSP etc.)
+├── public/tema.js        # aplica o tema salvo antes da primeira pintura (arquivo próprio por causa da CSP)
 ├── src/
 │   ├── main.jsx          # ponto de entrada (CSS, Font Awesome, Leaflet)
 │   ├── App.jsx           # rotas, proteção de telas privadas, tema e título da página
@@ -130,6 +131,14 @@ Requer internet para o Google Fonts e os tiles do mapa (OpenStreetMap/Esri). Lea
 
 O arquivo `vercel.json` já indica o framework (Vite), o comando de build e a pasta de saída. Se o projeto no Vercel foi criado antes (como site estático), confira em **Settings > Build & Development Settings** que o *Framework Preset* é **Vite** (ou deixe os campos em "Override" vazios para valer o `vercel.json`). Os dados do `localStorage` são separados por endereço: cada URL (produção e cada preview) tem os próprios usuários, favoritos e tema.
 
+## Segurança (cabeçalhos HTTP)
+
+O `vercel.json` envia, em todas as páginas: **Content-Security-Policy** (scripts só do próprio site, sem inline e sem `eval`; imagens só do próprio site, `data:`/`blob:`, tiles do OpenStreetMap e da Esri; `fetch` só ao próprio site e ao Nominatim; sem `<object>`; `frame-ancestors 'none'`), `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` (só geolocalização, e só do próprio site) e `Cross-Origin-Opener-Policy: same-origin`. O HTTPS e o HSTS já vêm do Vercel.
+
+- A CSP mantém `style-src 'unsafe-inline'` porque React e Leaflet usam atributos `style`; scripts continuam sem inline.
+- **Ao trocar de provedor de mapa, fonte ou serviço de busca, atualize a CSP no `vercel.json`**; senão o navegador bloqueia o novo domínio (aparece como erro "Refused to ..." no console).
+- Os cabeçalhos só valem no Vercel (não no `npm run dev`). Para testar localmente, sirva `dist/` com os mesmos cabeçalhos.
+
 ## Dados salvos no navegador
 
 | Chave | Conteúdo |
@@ -155,7 +164,8 @@ O arquivo `vercel.json` já indica o framework (Vite), o comando de build e a pa
 
 | Versão | O que mudou |
 |--------|-------------|
-| **v0.2.23** | Correções da auditoria dos horários (`error.md` F1 a F9): horários especiais de feriado (24/12, 25/12, 31/12, 01/01), só serviços vigentes, aviso de feed desatualizado, fuso fixo de Recife, dados inválidos não derrubam o app, "Sem horário" e "a cada ~N min", destino em cada sentido. |
+| **v0.2.24** | Segurança (`error.md` S1 e 3.6): cabeçalhos HTTP no `vercel.json` (Content-Security-Policy, nosniff, anti-iframe, Referrer-Policy, Permissions-Policy, COOP); o script do tema saiu do `index.html` para `public/tema.js` (CSP sem script inline). |
+| v0.2.23 | Correções da auditoria dos horários (`error.md` F1 a F9): horários especiais de feriado (24/12, 25/12, 31/12, 01/01), só serviços vigentes, aviso de feed desatualizado, fuso fixo de Recife, dados inválidos não derrubam o app, "Sem horário" e "a cada ~N min", destino em cada sentido. |
 | v0.2.22 | Integração GTFS, passos 4 e 5: quadro de horários por tipo de dia e sentido, espera estimada pelo horário real ("Volta 04:15" fora do horário), link "Ver no site oficial" e créditos ao Grande Recife Consórcio em Configurações. Corrige o layout desktop da tela da linha (itinerário fora de lugar na v0.2.21). |
 | v0.2.21 | Dados reais do GTFS do Grande Recife: 400 linhas (lista paginada e busca), itinerário real Ida/Volta na tela da linha, terminais e paradas reais no mapa e trajeto da linha desenhado (`error.md` 7.1, passos 1 a 3). Lotação e espera seguem simuladas. |
 | v0.2.20 | Tela de erro: se uma tela falhar ao ser desenhada, aparece "Algo deu errado" com os botões Recarregar e Sair da conta, em vez de uma página em branco (`error.md` 1.23). |
