@@ -2,7 +2,7 @@ import { normalize } from './text.js';
 
 /**
  * Transforma o GTFS reduzido nas "linhas" que o app mostra, e gera os números simulados
- * (lotação e espera), que continuam fictícios: não existe dado de lotação nem de tempo real no feed.
+ * (lotação), que continuam fictícios: não existe dado de lotação nem de tempo real no feed. A espera sai dos horários reais (schedule.js).
  */
 export const LINE_COLORS = {
   BOA: '#0052CC', CAX: '#B3261E', CNO: '#00695C', CSR: '#6A1B9A', CTC: '#B35A00', EME: '#1B5E20',
@@ -50,7 +50,6 @@ export function buildBuses(linhas, paradas) {
       color: LINE_COLORS[l.empresa] || FALLBACK_COLOR,
       seated,
       standing,
-      minutes0: 1 + Math.floor(hash01(l.id, 'min') * 28),
       via: named,
       sentidos: l.sentidos,
       // texto da busca: número, nome e paradas com nome do itinerário (normalizado uma vez só)

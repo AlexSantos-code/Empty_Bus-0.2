@@ -3,13 +3,14 @@ import * as Auth from './auth.js';
 import { useGtfs } from './gtfs.js';
 import { buildBuses } from './lines.js';
 import { RIDE_MAX_MS, statusFor, validRide } from './occupancy.js';
+import { estimateWait } from './schedule.js';
 import { normalize } from './text.js';
 
 const NEEDS = ['linhas', 'paradas'];
 
 /**
  * Dados das linhas de ônibus de quem está logado: linhas reais do GTFS (carregadas sob demanda), favoritos,
- * viagem atual, lotação e tempo de espera simulados e o estado das buscas. O App recria este provedor quando o usuário muda (key = id),
+ * viagem atual, lotação simulada, espera estimada pelo horário do feed e o estado das buscas. O App recria este provedor quando o usuário muda (key = id),
  * então nada de uma conta vaza para a seguinte.
  */
 const FAV_KEY = 'painel:linhas-favoritas';
@@ -24,16 +25,12 @@ export function matches(bus, q) {
   return !n || bus.haystack.includes(n);
 }
 
-/** Espera simulada (minutos): cada linha tem um ponto de partida próprio e a contagem anda 1 por minuto. */
-const CYCLE = 29;
-const waitFor = (bus, tick) => (((bus.minutes0 - tick) % CYCLE) + CYCLE) % CYCLE;
-
 const DataContext = createContext(null);
 export const useData = () => useContext(DataContext);
 
 export function DataProvider({ children }) {
   const { data, status, retry } = useGtfs(NEEDS);
-  const [tick, setTick] = useState(0);
+  const [now, setNow] = useState(() => new Date());
   const [favorites, setFavorites] = useState(() => {
     const saved = Auth.readUserData(FAV_KEY, []);
     return new Set(Array.isArray(saved) ? saved.map(String) : []);
@@ -43,10 +40,10 @@ export function DataProvider({ children }) {
   const [qHome, setQHome] = useState('');
   const [qLines, setQLines] = useState('');
 
-  // Contagem regressiva simulada (a cada minuto)
+  // Espera estimada pelo horário real (atualiza a cada minuto)
   useEffect(() => {
     const id = setInterval(() => {
-      setTick((t) => t + 1);
+      setNow(new Date());
       // uma viagem esquecida termina sozinha
       setRide((r) => {
         if (r && Date.now() - r.at > RIDE_MAX_MS) {
@@ -68,9 +65,10 @@ export function DataProvider({ children }) {
         const seated = b.seated + (mine === 'seated' ? 1 : 0);
         const standing = b.standing + (mine === 'standing' ? 1 : 0);
         const people = seated + standing;
-        return { ...b, minutes: waitFor(b, tick), seated, standing, people, status: statusFor(people) };
+        const wait = estimateWait(b, now);
+        return { ...b, minutes: wait.minutes, returnsAt: wait.returnsAt, seated, standing, people, status: statusFor(people) };
       }),
-    [base, tick, ride]
+    [base, now, ride]
   );
 
   // Favoritos e viagem de linhas que não existem mais no feed (ex.: dados antigos do protótipo) são ignorados

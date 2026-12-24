@@ -4,8 +4,9 @@ import { useAuth } from '../lib/AuthContext.jsx';
 import { applyTheme, LOC_KEY, store, THEME_KEY } from '../lib/store.js';
 import { useToast } from '../lib/ToastContext.jsx';
 import { APP_VERSION } from '../lib/version.js';
+import resumo from '../data/gtfs/resumo.json';
 
-function Row({ icon, title, sub, toast, href }) {
+function Row({ icon, title, sub, toast, href, external }) {
   const { showToast } = useToast();
   const inner = (
     <>
@@ -14,6 +15,7 @@ function Row({ icon, title, sub, toast, href }) {
       <Icon id="chev" />
     </>
   );
+  if (href && external) return <a className="cf-row" href={href} target="_blank" rel="noopener noreferrer">{inner}</a>;
   if (href) return <a className="cf-row" href={href}>{inner}</a>;
   return <button className="cf-row" type="button" onClick={() => showToast(toast)}>{inner}</button>;
 }
@@ -74,6 +76,13 @@ export default function Config() {
           <Row icon="chat" title="Fale conosco" sub="Envie sua mensagem" toast="Fale conosco: em breve" />
           <Row icon="info" title="Sobre o app" sub={`Versão ${APP_VERSION}`} toast={`Empty-Bus - versão ${APP_VERSION}`} />
         </div>
+
+        <h3 className="cf-s">Dados e créditos</h3>
+        <div className="cf-grp">
+          <Row icon="info" title="Linhas, paradas e horários" sub={`${resumo.fonte} · feed ${resumo.feed_versao}`} href="https://virtual.granderecife.pe.gov.br/" external />
+          <Row icon="info" title="Mapa e endereços" sub="© colaboradores do OpenStreetMap" href="https://www.openstreetmap.org/copyright" external />
+        </div>
+        <p className="cf-credit" id="cf-credit">A lotação e a espera exibidas são estimativas do protótipo: o feed não tem dados em tempo real.</p>
 
         <button type="button" className="cf-wide" id="logout-btn" onClick={logout}><Icon id="out" /> Sair da conta</button>
       </section>

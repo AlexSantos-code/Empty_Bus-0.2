@@ -66,7 +66,8 @@ def segundos(hhmmss):
 
 
 def hhmm(seg):
-    return f'{(seg // 3600) % 24:02d}:{(seg % 3600) // 60:02d}'
+    # sem dar a volta em 24 h: viagens depois da meia-noite saem como 24:30, 25:10... (o app sabe tratar)
+    return f'{seg // 3600:02d}:{(seg % 3600) // 60:02d}'
 
 
 def simplificar(pts, tol):

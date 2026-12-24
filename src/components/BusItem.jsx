@@ -1,7 +1,9 @@
 import { STATUS_CLASS, useData } from '../lib/DataContext.jsx';
 import { navigate } from '../lib/router.js';
 
-export const formatTime = (min) => (min <= 0 ? 'Chegando ›' : `${min} min ›`);
+/** Espera para mostrar: "Chegando", "7 min" ou, fora do horário de serviço, "Volta 04:15". */
+export const waitText = (bus) => (bus.minutes === null ? (bus.returnsAt ? `Volta ${bus.returnsAt}` : 'Fora do horário') : bus.minutes <= 0 ? 'Chegando' : `${bus.minutes} min`);
+export const formatTime = (bus) => `${waitText(bus)} ›`;
 
 /** Cartão de uma linha. theme: 'dark' (Início, mostra relatos) ou 'light' (Linhas, com botão de favoritar). */
 export default function BusItem({ bus, theme }) {
@@ -14,7 +16,7 @@ export default function BusItem({ bus, theme }) {
       className={`bus-item ${theme}`}
       tabIndex={0}
       role="link"
-      aria-label={`Linha ${bus.line}, ${bus.name}, ${formatTime(bus.minutes)}, ${bus.status}`}
+      aria-label={`Linha ${bus.line}, ${bus.name}, ${waitText(bus)}, ${bus.status}`}
       onClick={go}
       onKeyDown={(e) => {
         if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
@@ -42,7 +44,7 @@ export default function BusItem({ bus, theme }) {
               <i className={`${isFav ? 'fa-solid' : 'fa-regular'} fa-star`}></i>
             </button>
           )}
-          <div className="bus-time" data-line={bus.line}>{formatTime(bus.minutes)}</div>
+          <div className="bus-time" data-line={bus.line}>{formatTime(bus)}</div>
         </div>
         <span className={`pill ${STATUS_CLASS[bus.status]}`}>
           <i className="fa-solid fa-bus"></i> {bus.status}

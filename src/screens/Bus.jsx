@@ -3,10 +3,11 @@ import LoadState from '../components/LoadState.jsx';
 import { STATUS_CLASS, useData } from '../lib/DataContext.jsx';
 import { CAPACITY, METER_LEVEL, METER_SEGMENTS, POSTURES, RANGES } from '../lib/occupancy.js';
 import { stopLabel } from '../lib/lines.js';
+import { waitText } from '../components/BusItem.jsx';
+import { DAY_LABEL, dayType, showTime } from '../lib/schedule.js';
 import { getCameFromList, redirect, useRoute } from '../lib/router.js';
 
 const NOTES = { full: 'Ainda há espaço para ficar em pé', mid: 'Há assentos e espaço em pé', empty: 'Há muitos assentos disponíveis' };
-const formatEta = (min) => (min <= 0 ? 'Chegando' : `${min} min`);
 const peopleText = (n) => `${n} ${n === 1 ? 'pessoa' : 'pessoas'}`;
 
 /**
@@ -116,7 +117,7 @@ function Itinerary({ bus, paradas }) {
   const gaps = rows.filter((r) => r.kind === 'gap').reduce((n, r) => n + r.ids.length, 0);
 
   return (
-    <>
+    <section className="bd-itinerary">
       <h2 className="bd-route-title">Itinerário</h2>
       {sentidos.length > 1 && (
         <div className="chips bd-dirs" role="group" aria-label="Sentido do itinerário">
@@ -153,7 +154,36 @@ function Itinerary({ bus, paradas }) {
           {open ? 'Ocultar paradas sem nome' : `Mostrar as ${gaps} paradas sem nome`}
         </button>
       )}
-    </>
+    </section>
+  );
+}
+
+/** Primeira e última saída por tipo de dia (horários reais do feed), por sentido. */
+function Schedule({ bus }) {
+  const today = dayType(new Date());
+  const days = ['util', 'sab', 'dom'].filter((d) => bus.sentidos.some((s) => s.horarios && s.horarios[d]));
+  if (!days.length) return null;
+  return (
+    <section className="bd-schedule">
+      <h2 className="bd-sched-title">Horários</h2>
+      <table className="bd-sched" id="bd-sched">
+        <thead>
+          <tr><th scope="col">Dia</th>{bus.sentidos.map((s) => <th key={s.sentido} scope="col">{s.sentido === 0 ? 'Ida' : 'Volta'}</th>)}</tr>
+        </thead>
+        <tbody>
+          {days.map((d) => (
+            <tr key={d} data-day={d} className={d === today ? 'today' : ''}>
+              <th scope="row">{DAY_LABEL[d]}{d === today && <small>hoje</small>}</th>
+              {bus.sentidos.map((s) => {
+                const h = s.horarios && s.horarios[d];
+                return <td key={s.sentido}>{h ? <>{showTime(h.de)} – {showTime(h.ate)}<small>{h.n} viagens</small></> : '—'}</td>;
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="bd-fine" id="bd-sched-note">Primeira e última saída do terminal de origem, segundo o feed oficial. A espera mostrada é uma estimativa feita com esses horários; não há dados em tempo real.</p>
+    </section>
   );
 }
 
@@ -202,7 +232,7 @@ export default function Bus() {
           <span className="bd-dir">Sentido: {bus.direction}</span>
           <span className={`bd-chip ${cls}`}><i className="fa-solid fa-user-group"></i> {bus.status}</span>
         </div>
-        <div className="bd-eta"><span className="bd-eta-time" data-line={bus.line}>{formatEta(bus.minutes)}</span><i className="fa-solid fa-chevron-right"></i></div>
+        <div className="bd-eta"><span className="bd-eta-time" data-line={bus.line}>{waitText(bus)}</span><i className="fa-solid fa-chevron-right"></i></div>
       </section>
 
       <h2 className="bd-title">Ocupação de ônibus</h2>
@@ -220,6 +250,14 @@ export default function Bus() {
       <RidePanel bus={bus} />
 
       <Itinerary key={bus.line} bus={bus} paradas={paradas} />
+
+      <Schedule bus={bus} />
+
+      {bus.url && (
+        <a className="bd-official" id="bd-official" href={bus.url} target="_blank" rel="noopener noreferrer">
+          <i className="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i> Ver no site oficial do Grande Recife
+        </a>
+      )}
 
       <a className="bd-map" href={`#mapa?linha=${encodeURIComponent(bus.line)}`}>
         <i className="fa-solid fa-map"></i> Ver no mapa

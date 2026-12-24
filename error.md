@@ -31,6 +31,7 @@ Gravidade: 🔴 alta · 🟠 média · 🟡 baixa
 | v0.2.19 | varredura de código e interface: novos 1.22 a 1.26 e 5.10, status atualizado de itens antigos; nenhum item corrigido nesta versão |
 | v0.2.20 | ✅ 1.23 página em branco quando uma tela falha |
 | v0.2.21 | integração GTFS (7.1, passos 1 a 3): linhas, itinerário e paradas/trajeto no mapa reais |
+| v0.2.22 | integração GTFS (7.1, passos 4 e 5): horários, espera estimada, crédito e link oficial |
 
 **Onde ficou cada arquivo desde a v0.2.6** (as colunas "Arquivo" abaixo guardam os nomes da v0.2.x):
 
@@ -188,4 +189,6 @@ Análise dos arquivos `routes.txt` (400 linhas) e `stops.txt` (7.245 paradas), f
 6. Conferir a licença do feed na Mobility Database e dar crédito ao Grande Recife Consórcio de Transporte na tela Sobre/atribuição.
 7. Ampliar o viewbox da busca de endereço (Nominatim) para cobrir Igarassu, Itamaracá, Cabo e Ipojuca.
 
-**Status da 7.1 (v0.2.21)**: ✅ passos 1 (400 linhas reais, lista paginada e busca), 2 (itinerário Ida/Volta real) e 3 (482 terminais/paradas com nome + pontos das sem nome a partir do zoom 15 + trajeto da linha no mapa). Dados gerados por `scripts/reduzir_gtfs.py` a partir do feed v2026.12.14 (1,6 MB, 325 KB comprimidos, carregados sob demanda). Limites conhecidos: 6.3 mil paradas não têm nome no feed e aparecem como "Parada <código>"; as linhas 307 e 518 do mock não existem mais (favoritos e viagens antigas dessas linhas são ignorados). ⏳ Passos 4 (horários e espera estimada) e 5 (crédito e links) na v0.2.22. Sugestão 7 (viewbox do Nominatim) não autorizada.
+**Status da 7.1 (v0.2.21)**: ✅ passos 1 (400 linhas reais, lista paginada e busca), 2 (itinerário Ida/Volta real) e 3 (482 terminais/paradas com nome + pontos das sem nome a partir do zoom 15 + trajeto da linha no mapa). Dados gerados por `scripts/reduzir_gtfs.py` a partir do feed v2026.12.14 (1,6 MB, 325 KB comprimidos, carregados sob demanda). Limites conhecidos: 6.3 mil paradas não têm nome no feed e aparecem como "Parada <código>"; as linhas 307 e 518 do mock não existem mais (favoritos e viagens antigas dessas linhas são ignorados).  Sugestão 7 (viewbox do Nominatim) não autorizada.
+
+**Status da 7.1 (v0.2.22)**: ✅ passo 4 (quadro de horários por tipo de dia e sentido; espera estimada pelo horário real, "Volta HH:MM" fora do serviço) e ✅ passo 5 (link "Ver no site oficial" por linha, crédito ao Grande Recife Consórcio de Transporte Metropolitano e ao OpenStreetMap em Configurações > Dados e créditos). Limites: o feed só traz a 1ª e a última saída e o número de viagens (a espera é estimada pelo intervalo médio, não é o horário exato de cada ônibus); feriados usam o horário de dia útil/domingo conforme o dia da semana; `stop_url` das paradas não foi incluído. Corrigido junto: na v0.2.21 a tela da linha em desktop (≥ 900 px) deixava as abas Ida/Volta e o botão das paradas sem nome fora do bloco do itinerário.

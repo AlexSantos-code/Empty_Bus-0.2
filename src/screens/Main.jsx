@@ -8,7 +8,8 @@ import { navigate, useRoute } from '../lib/router.js';
 const HOME_COUNT = 3;
 const NEAR_MINUTES = 10;
 const PAGE = 40;
-const byMinutes = (a, b) => a.minutes - b.minutes || a.line.localeCompare(b.line, 'pt-BR', { numeric: true });
+const wait = (b) => (b.minutes === null ? Infinity : b.minutes); // fora do horário vai para o fim
+const byMinutes = (a, b) => (wait(a) === wait(b) ? 0 : wait(a) < wait(b) ? -1 : 1) || a.line.localeCompare(b.line, 'pt-BR', { numeric: true });
 
 function BusList({ id, items, theme, emptyText }) {
   return (
@@ -110,7 +111,7 @@ function Lines() {
   useEffect(() => { setShown(PAGE); }, [qLines, filter]);
 
   let items = buses.filter((b) => matches(b, qLines));
-  if (filter === 'near') items = items.filter((b) => b.minutes <= NEAR_MINUTES);
+  if (filter === 'near') items = items.filter((b) => b.minutes !== null && b.minutes <= NEAR_MINUTES);
   if (filter === 'fav') items = items.filter((b) => favorites.has(b.line));
   const visible = items.slice(0, shown);
 

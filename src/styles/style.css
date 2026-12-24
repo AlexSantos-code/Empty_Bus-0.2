@@ -574,13 +574,15 @@ body { background-color: #6f10ad; min-height: 100dvh; }
         grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
         grid-template-areas:
             "top    top"
-            "card   rtitle"
+            "card   route"
             "title  route"
             "meter  route"
             "note   route"
             "report route"
+            "sched  route"
+            "official route"
             "map    route";
-        grid-template-rows: auto auto auto auto auto auto 1fr;
+        grid-template-rows: auto auto auto auto auto auto auto auto 1fr;
         column-gap: 40px;
         align-content: start;
         padding-block: 36px 40px;
@@ -591,9 +593,12 @@ body { background-color: #6f10ad; min-height: 100dvh; }
     .bd-screen > .bd-meter { grid-area: meter; }
     .bd-screen > .bd-note { grid-area: note; }
     .bd-screen > .bd-report { grid-area: report; }
-    .bd-screen > .bd-route-title { grid-area: rtitle; margin-top: 22px; align-self: start; font-size: 18px; }
-    /* a lista começa na mesma linha do título (sobrepostos na célula) e desce 56px para ficar logo abaixo dele */
-    .bd-screen > .bd-route { grid-area: route; grid-row: 2 / -1; align-self: start; margin-top: 56px; justify-content: flex-start; gap: 22px; }
+    .bd-screen > .bd-itinerary { grid-area: route; grid-row: 2 / -1; align-self: start; }
+    .bd-itinerary .bd-route-title { margin-top: 22px; font-size: 18px; }
+    .bd-itinerary .bd-route { gap: 22px; }
+    .bd-screen > .bd-schedule { grid-area: sched; }
+    .bd-sched-title { font-size: 18px; margin-top: 22px; }
+    .bd-screen > .bd-official { grid-area: official; align-self: start; }
     .bd-screen > .bd-map { grid-area: map; align-self: start; }
     .bd-top h1 { font-size: 28px; }
 
@@ -787,3 +792,16 @@ body { background-color: #6f10ad; min-height: 100dvh; }
 .line-chip-link { flex: none; color: #6a2bd8; font-weight: 600; font-size: .85rem; }
 [data-tema="escuro"] .line-chip { background: #2a2236; color: #f3ecff; }
 [data-tema="escuro"] .line-chip-link { color: #c58bff; }
+
+/* v0.2.22: horários, link oficial e créditos */
+/* mesmo visual de "Itinerário", em outra classe porque a tela larga posiciona .bd-route-title numa área própria */
+.bd-sched-title { margin: 28px 0 4px; font-size: 14px; font-weight: 700; }
+.bd-sched { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 6px; }
+.bd-sched th, .bd-sched td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--bd-line, rgba(127,127,127,.25)); vertical-align: top; font-weight: 500; }
+.bd-sched thead th { font-size: 12px; opacity: .75; }
+.bd-sched tbody th { font-weight: 600; }
+.bd-sched small { display: block; font-size: 11px; opacity: .7; font-weight: 400; }
+.bd-sched tr.today th, .bd-sched tr.today td { background: rgba(255, 255, 255, .12); }
+.bd-fine { font-size: 12px; opacity: .75; margin: 8px 0 0; line-height: 1.4; }
+.bd-official { margin-top: 14px; min-height: 44px; border-radius: 12px; border: 1.5px solid rgba(255,255,255,.85); color: #fff; font-size: 14px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; padding: 0 12px; text-align: center; }
+.cf-credit { font-size: 12px; opacity: .75; margin: 8px 4px 0; line-height: 1.4; }
