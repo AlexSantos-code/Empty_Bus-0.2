@@ -32,6 +32,7 @@ Gravidade: 🔴 alta · 🟠 média · 🟡 baixa
 | v0.2.20 | ✅ 1.23 página em branco quando uma tela falha |
 | v0.2.21 | integração GTFS (7.1, passos 1 a 3): linhas, itinerário e paradas/trajeto no mapa reais |
 | v0.2.22 | integração GTFS (7.1, passos 4 e 5): horários, espera estimada, crédito e link oficial |
+| v0.2.23 | ✅ auditoria da v0.2.22: F1 a F9 (feriados, vigência, feed vencido, fuso, dados inválidos, linha sem horário, intervalo longo, n inválido, sentido) |
 
 **Onde ficou cada arquivo desde a v0.2.6** (as colunas "Arquivo" abaixo guardam os nomes da v0.2.x):
 
@@ -192,3 +193,24 @@ Análise dos arquivos `routes.txt` (400 linhas) e `stops.txt` (7.245 paradas), f
 **Status da 7.1 (v0.2.21)**: ✅ passos 1 (400 linhas reais, lista paginada e busca), 2 (itinerário Ida/Volta real) e 3 (482 terminais/paradas com nome + pontos das sem nome a partir do zoom 15 + trajeto da linha no mapa). Dados gerados por `scripts/reduzir_gtfs.py` a partir do feed v2026.12.14 (1,6 MB, 325 KB comprimidos, carregados sob demanda). Limites conhecidos: 6.3 mil paradas não têm nome no feed e aparecem como "Parada <código>"; as linhas 307 e 518 do mock não existem mais (favoritos e viagens antigas dessas linhas são ignorados).  Sugestão 7 (viewbox do Nominatim) não autorizada.
 
 **Status da 7.1 (v0.2.22)**: ✅ passo 4 (quadro de horários por tipo de dia e sentido; espera estimada pelo horário real, "Volta HH:MM" fora do serviço) e ✅ passo 5 (link "Ver no site oficial" por linha, crédito ao Grande Recife Consórcio de Transporte Metropolitano e ao OpenStreetMap em Configurações > Dados e créditos). Limites: o feed só traz a 1ª e a última saída e o número de viagens (a espera é estimada pelo intervalo médio, não é o horário exato de cada ônibus); feriados usam o horário de dia útil/domingo conforme o dia da semana; `stop_url` das paradas não foi incluído. Corrigido junto: na v0.2.21 a tela da linha em desktop (≥ 900 px) deixava as abas Ida/Volta e o botão das paradas sem nome fora do bloco do itinerário.
+
+## 8. Auditoria da v0.2.22 (horários GTFS)
+
+Feita em 23/12/2026 (somente leitura). F1 a F9 corrigidos na **v0.2.23**; S1 a S3 aguardam autorização.
+
+| # | Gravidade | Problema | Situação |
+|---|---|---|---|
+| F1 | 🔴 alta | Feriados ignorados: o feed tem exceções em 24/12, 25/12, 31/12 e 01/01 (cerca de 60 mil viagens removidas e 20 a 28 mil adicionadas por data) e o app usava o dia da semana. | ✅ v0.2.23: `scripts/reduzir_gtfs.py` lê `calendar_dates.txt` e grava `resumo.calendario` (data → grupo) e `sentido.especiais`; a tela mostra a linha "Hoje: horário especial" e a espera usa essa janela. Data com exceção em que a linha não roda: "Sem serviço hoje". |
+| F2 | 🟠 média | Serviços fora da vigência entravam nos horários (941 viagens; linhas 1906, 191 e 195 sem serviço vigente). | ✅ O script só usa serviços vigentes na data de referência (`--data`). 1906, 191 e 195 ficam sem horário (F6). |
+| F3 | 🟠 média | Feed desatualizado sem aviso. | ✅ `resumo.gerado_em` e `feed_fim`; aviso na tela da linha e em Configurações quando o feed venceu ou os dados têm mais de 60 dias. |
+| F4 | 🟠 média | Hora e dia usavam o fuso do aparelho (Tóquio mostrava "Chegando" onde Recife mostrava 7 min). | ✅ `Intl.DateTimeFormat` com `America/Recife` em todo cálculo (`src/lib/schedule.js`). Testado com o aparelho em Recife, Tóquio e Lisboa: mesma tela. |
+| F5 | 🟠 média | Um dado corrompido derrubava o app inteiro (exceção no `useMemo`). | ✅ `cleanSentidos` descarta janelas inválidas ao montar as linhas e o cálculo de cada linha tem `try/catch` (`DataContext.jsx`). Testado com 10 tipos de dado corrompido. |
+| F6 | 🟠 média | Linha sem horário aparecia como "Fora do horário". | ✅ "Sem horário" na lista e no cartão, e mensagem na seção Horários. Caso real: 1906, 191 e 195. |
+| F7 | 🟡 baixa | Espera "exata" inventada com saídas muito espaçadas (ex.: "76 min" na 362); não dizia que era do terminal de origem. | ✅ Intervalo maior que 30 min mostra "a cada ~N min", fica fora de "Mais próximos" e vai depois das esperas confiáveis nas listas. Nota explica que a espera é do terminal de origem. |
+| F8 | 🟡 baixa | `n = 0` deixava a linha "Chegando" o dia todo. | ✅ Janela com `n` inválido ou menor que 1 é descartada; `n = 1` vira janela pontual. |
+| F9 | 🟡 baixa | Ida/Volta vêm de `direction_id`, que não garante ida/volta para o passageiro. | ✅ Cada coluna mostra o destino ("→ Terminal de ..."); a nota explica a origem do rótulo. |
+| S1 | 🟠 média | `vercel.json` sem cabeçalhos de segurança (CSP, `nosniff`, `Referrer-Policy`, `frame-ancestors`). | ⏳ aguarda autorização |
+| S2 | 🟡 baixa | `bus.url` não é validado em tempo de execução (hoje 395 de 395 são https do domínio oficial). | ⏳ aguarda autorização |
+| S3 | 🟡 baixa | O script não valida protocolo e domínio de `route_url`. | ⏳ aguarda autorização |
+
+Limites que continuam: o feed só tem primeira e última saída (a espera nunca é o horário exato); datas especiais futuras além das que o feed já traz usam o horário do dia da semana; é preciso regerar os dados (`scripts/reduzir_gtfs.py`) a cada novo feed, e antes de 27/12/2026 vencem 8 serviços do feed atual (o app só descobre quando os dados forem regerados).

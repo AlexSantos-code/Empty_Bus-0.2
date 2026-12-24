@@ -1,8 +1,13 @@
 import { STATUS_CLASS, useData } from '../lib/DataContext.jsx';
 import { navigate } from '../lib/router.js';
 
-/** Espera para mostrar: "Chegando", "7 min" ou, fora do horário de serviço, "Volta 04:15". */
-export const waitText = (bus) => (bus.minutes === null ? (bus.returnsAt ? `Volta ${bus.returnsAt}` : 'Fora do horário') : bus.minutes <= 0 ? 'Chegando' : `${bus.minutes} min`);
+/** Espera para mostrar: "Chegando", "7 min", "a cada ~45 min" (intervalo longo), "Volta 04:15", "Sem serviço hoje" ou "Sem horário". */
+export const waitText = (bus) => {
+  if (bus.noSchedule) return 'Sem horário';
+  if (bus.minutes === null) return bus.returnsAt ? `Volta ${bus.returnsAt}` : bus.noServiceToday ? 'Sem serviço hoje' : 'Fora do horário';
+  if (!bus.reliable) return `a cada ~${Math.round(bus.headway)} min`;
+  return bus.minutes <= 0 ? 'Chegando' : `${bus.minutes} min`;
+};
 export const formatTime = (bus) => `${waitText(bus)} ›`;
 
 /** Cartão de uma linha. theme: 'dark' (Início, mostra relatos) ou 'light' (Linhas, com botão de favoritar). */

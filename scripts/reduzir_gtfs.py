@@ -3,8 +3,11 @@
 Reduz o GTFS completo do Grande Recife (dezenas de MB) para JSONs pequenos que o app estático consegue carregar.
 
 Uso:
-    python3 scripts/reduzir_gtfs.py <pasta-com-os-.txt-do-gtfs> [pasta-de-saída]
-    (saída padrão: src/data/gtfs)
+    python3 scripts/reduzir_gtfs.py <pasta-com-os-.txt-do-gtfs> [pasta-de-saída] [--data AAAAMMDD]
+    (saída padrão: src/data/gtfs; a data de referência padrão é hoje)
+
+Horários: só entram os serviços (calendar.txt) vigentes na data de referência. As exceções de calendar_dates.txt
+(feriados) das datas de referência em diante viram "calendários especiais" (grupos de datas com os mesmos serviços ativos).
 
 Lê (stdlib apenas, sem dependências): routes, stops, trips, stop_times, shapes, calendar.
 Gera:
@@ -17,6 +20,7 @@ Gera:
     resumo.json    contagens e versão do feed (para conferência)
 """
 import csv
+import datetime
 import json
 import os
 import re
@@ -99,31 +103,58 @@ def simplificar(pts, tol):
     return [p for p, k in zip(pts, manter) if k]
 
 
-def tipos_de_dia(pasta):
-    """service_id -> conjunto de tipos de dia em que roda (util / sab / dom)."""
-    saida = {}
-    for c in ler(pasta, 'calendar.txt'):
-        t = set()
-        if any(c[d] == '1' for d in ('monday', 'tuesday', 'wednesday', 'thursday', 'friday')):
-            t.add('util')
-        if c['saturday'] == '1':
-            t.add('sab')
-        if c['sunday'] == '1':
-            t.add('dom')
-        saida[c['service_id']] = t
-    return saida
+SEMANA = ('monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday')
+
+
+def tipo_do_dia(idx):
+    """0..6 (segunda..domingo) -> util / sab / dom."""
+    return 'util' if idx < 5 else ('sab' if idx == 5 else 'dom')
+
+
+def servicos(pasta):
+    """service_id -> (flags dos 7 dias, início, fim)."""
+    return {c['service_id']: ([c[d] == '1' for d in SEMANA], c['start_date'], c['end_date']) for c in ler(pasta, 'calendar.txt')}
+
+
+def ativos_em(data, srv, excecoes):
+    """Conjunto de service_id que rodam numa data (AAAAMMDD), contando as exceções do calendar_dates."""
+    idx = datetime.date(int(data[:4]), int(data[4:6]), int(data[6:])).weekday()
+    ativos = {sid for sid, (flags, ini, fim) in srv.items() if flags[idx] and ini <= data <= fim}
+    for sid, tipo in excecoes.get(data, ()):
+        (ativos.add if tipo == '1' else ativos.discard)(sid)
+    return ativos
 
 
 def main():
     if len(sys.argv) < 2:
         sys.exit(__doc__)
-    pasta = sys.argv[1]
-    saida = sys.argv[2] if len(sys.argv) > 2 else os.path.join(os.path.dirname(__file__), '..', 'src', 'data', 'gtfs')
+    args = sys.argv[1:]
+    ref = datetime.date.today().strftime('%Y%m%d')
+    if '--data' in args:
+        i = args.index('--data')
+        ref = args[i + 1]
+        del args[i:i + 2]
+    if not args:
+        sys.exit(__doc__)
+    pasta = args[0]
+    saida = args[1] if len(args) > 1 else os.path.join(os.path.dirname(__file__), '..', 'src', 'data', 'gtfs')
     os.makedirs(saida, exist_ok=True)
 
     rotas = {r['route_id']: r for r in ler(pasta, 'routes.txt')}
     paradas = {s['stop_id']: s for s in ler(pasta, 'stops.txt')}
-    dias = tipos_de_dia(pasta)
+    srv = servicos(pasta)
+    excecoes = defaultdict(list)  # data -> [(service_id, tipo)]
+    for c in ler(pasta, 'calendar_dates.txt'):
+        excecoes[c['date']].append((c['service_id'], c['exception_type']))
+    # tipos de dia de cada serviço, só para os vigentes na data de referência
+    vigentes = {sid: ({tipo_do_dia(i) for i, ok in enumerate(f) if ok} if ini <= ref <= fim else set()) for sid, (f, ini, fim) in srv.items()}
+    # calendários especiais: datas (>= referência) com exceção, agrupadas pelo conjunto de serviços ativos
+    grupos, calendario = {}, {}
+    for data in sorted(d for d in excecoes if d >= ref):
+        conj = frozenset(ativos_em(data, srv, excecoes))
+        calendario[data] = grupos.setdefault(conj, f'e{len(grupos) + 1}')
+    por_grupo = {g: conj for conj, g in grupos.items()}
+    print(f'referência {ref}: {sum(1 for v in vigentes.values() if v)} de {len(srv)} serviços vigentes; {len(calendario)} datas especiais em {len(grupos)} grupos')
     viagens = {t['trip_id']: t for t in ler(pasta, 'trips.txt')}
     print(f'{len(rotas)} linhas, {len(paradas)} paradas, {len(viagens)} viagens')
 
@@ -140,7 +171,7 @@ def main():
     # padrão principal (sequência de paradas mais frequente) por linha + sentido
     padroes = defaultdict(Counter)       # (rota, sentido) -> Counter(sequência)
     shapes_do_padrao = defaultdict(Counter)  # (rota, sentido, sequência) -> Counter(shape_id)
-    resumo_viagens = defaultdict(lambda: defaultdict(list))  # (rota, sentido) -> dia -> [segundos]
+    saidas = defaultdict(lambda: defaultdict(list))  # (rota, sentido) -> service_id -> [segundos]
     for tid, t in viagens.items():
         if tid not in seq:
             continue
@@ -149,8 +180,7 @@ def main():
         chave = (t['route_id'], sentido)
         padroes[chave][s] += 1
         shapes_do_padrao[(t['route_id'], sentido, s)][t['shape_id']] += 1
-        for dia in dias.get(t['service_id'], ()):
-            resumo_viagens[chave][dia].append(segundos(primeira_saida[tid]))
+        saidas[chave][t['service_id']].append(segundos(primeira_saida[tid]))
 
     linhas, usadas, trajetos = [], set(), {}
     pontos_antes = pontos_depois = 0
@@ -181,16 +211,22 @@ def main():
                 simp = simplificar(lista, TOL)
                 pontos_depois += len(simp)
                 trajetos[sh] = [[round(la, 5), round(lo, 5)] for la, lo in simp]
-            horarios = {}
-            for dia, lista in resumo_viagens[(rid, sentido)].items():
-                lista.sort()
-                horarios[dia] = {'n': len(lista), 'de': hhmm(lista[0]), 'ate': hhmm(lista[-1])}
+            horarios, especiais = {}, {}
+            for dia in ('util', 'sab', 'dom'):
+                lista = sorted(x for sid, l in saidas[(rid, sentido)].items() if dia in vigentes.get(sid, ()) for x in l)
+                if lista:
+                    horarios[dia] = {'n': len(lista), 'de': hhmm(lista[0]), 'ate': hhmm(lista[-1])}
+            for g, conj in por_grupo.items():
+                lista = sorted(x for sid, l in saidas[(rid, sentido)].items() if sid in conj for x in l)
+                if lista:
+                    especiais[g] = {'n': len(lista), 'de': hhmm(lista[0]), 'ate': hhmm(lista[-1])}
             sentidos.append({
                 'sentido': int(sentido),
                 'paradas': list(s),
                 'trajeto': sh,
                 'viagens': sum(padroes[(rid, sentido)].values()),
                 'horarios': horarios,
+                'especiais': especiais,
             })
         linhas.append({
             'id': rid,
@@ -212,7 +248,7 @@ def main():
     feed = next(ler(pasta, 'feed_info.txt'), {})
     resumo = {
         'feed_versao': feed.get('feed_version'), 'feed_inicio': feed.get('feed_start_date'), 'feed_fim': feed.get('feed_end_date'),
-        'fonte': feed.get('feed_publisher_name'),
+        'fonte': feed.get('feed_publisher_name'), 'gerado_em': ref, 'calendario': calendario,
         'linhas': len(linhas), 'paradas_no_feed': len(paradas), 'paradas_em_itinerarios': len(out_paradas),
         'paradas_com_nome': sum(1 for v in out_paradas.values() if v[2]),
         'empresas': {a['agency_id']: embelezar(a['agency_name']) for a in ler(pasta, 'agency.txt')},

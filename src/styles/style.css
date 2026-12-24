@@ -805,3 +805,7 @@ body { background-color: #6f10ad; min-height: 100dvh; }
 .bd-fine { font-size: 12px; opacity: .75; margin: 8px 0 0; line-height: 1.4; }
 .bd-official { margin-top: 14px; min-height: 44px; border-radius: 12px; border: 1.5px solid rgba(255,255,255,.85); color: #fff; font-size: 14px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; padding: 0 12px; text-align: center; }
 .cf-credit { font-size: 12px; opacity: .75; margin: 8px 4px 0; line-height: 1.4; }
+.bd-stale { display: flex; gap: 8px; align-items: flex-start; margin: 8px 0 0; padding: 10px 12px; border-radius: 10px; background: rgba(255, 193, 7, .2); border: 1px solid rgba(255, 193, 7, .7); font-size: 13px; line-height: 1.4; }
+.cf-stale { opacity: 1; font-weight: 600; }
+.bd-sched thead th small { font-weight: 400; }
+.bd-sched td { white-space: nowrap; }

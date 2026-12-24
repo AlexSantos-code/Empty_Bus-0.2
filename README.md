@@ -4,7 +4,7 @@ Protótipo web/mobile (largura máxima de 430 px) para acompanhar linhas de ôni
 
 > Status: protótipo/demonstração. Linhas, paradas, itinerários e trajetos são **reais** (GTFS do Grande Recife); a lotação é **simulada** e a espera é **estimada** pelos horários do feed. Os dados do usuário ficam no navegador (`localStorage`). Veja [`error.md`](error.md) para os problemas identificados e o andamento das correções.
 >
-> **Versão atual: v0.2.22** · veja o [histórico de versões](#histórico-de-versões).
+> **Versão atual: v0.2.23** · veja o [histórico de versões](#histórico-de-versões).
 >
 > Desde a v0.2.6 o projeto usa **Vite + React (JavaScript)**. A aparência e o comportamento são os mesmos da v0.2.5.
 
@@ -13,7 +13,7 @@ Protótipo web/mobile (largura máxima de 430 px) para acompanhar linhas de ôni
 - **Login e cadastro** com validação, senha com PBKDF2 + salt e opção "Manter conectado".
 - **Início:** saudação por horário, busca e os próximos ônibus com espera estimada e lotação (Vazio / Moderado / Cheio).
 - **Linhas de ônibus:** as 400 linhas reais do Grande Recife (lista de 40 em 40 com "Mostrar mais"), busca por número, nome, destino ou parada, filtros (Todas / Mais próximos / Favoritos) e favoritar linhas.
-- **Detalhe da linha:** ocupação (pessoas a bordo e faixas Vazio/Moderado/Cheio), **reportar lotação** num fluxo só (veja abaixo), itinerário real (Ida/Volta, com as paradas sem nome agrupadas) **horários reais** (primeira e última saída por tipo de dia e sentido), link para o site oficial e atalho para o mapa.
+- **Detalhe da linha:** ocupação (pessoas a bordo e faixas Vazio/Moderado/Cheio), **reportar lotação** num fluxo só (veja abaixo), itinerário real (Ida/Volta, com as paradas sem nome agrupadas) **horários reais** (primeira e última saída por tipo de dia e sentido, com horário especial de feriado quando o feed informa), aviso de horários desatualizados, link para o site oficial e atalho para o mapa.
 - **Mapa** (Leaflet + OpenStreetMap): terminais e paradas com nome (as sem nome aparecem como pontos ao dar zoom), trajeto da linha buscada no mapa, popup, popup, favoritos, geolocalização, camada ruas/satélite e busca por parada, linha **ou endereço** (endereços via Nominatim/OpenStreetMap, só na região do Grande Recife; o texto digitado é enviado a esse serviço de terceiros apenas ao apertar Enter, sem achar parada/linha antes).
 - **Configurações e Perfil:** modo escuro, localização, nome, telefone, endereço padrão e foto.
 - **Modo escuro** em todas as telas (login, início, linhas, linha, mapa, configurações e perfil), lembrado entre visitas e aplicado antes da primeira pintura, sem piscar.
@@ -44,7 +44,9 @@ empty-bus/
 │   │   ├── store.js          # localStorage seguro e tema
 │   │   ├── gtfs.js           # carrega os JSON do GTFS sob demanda (useGtfs)
 │   │   ├── lines.js          # monta as linhas (cores, nomes de paradas, números simulados)
-│   │   ├── schedule.js       # horários reais por tipo de dia e espera estimada (ou "Volta 04:15" fora do horário)
+│   │   ├── hash.js           # hash estável (números simulados)
+│   │   ├── schedule.js       # horários (fuso de Recife, feriados, validação) e espera estimada
+
 │   │   ├── text.js           # normalize (busca sem acento/maiúscula)
 │   │   └── version.js        # APP_VERSION (vem do package.json)
 │   ├── components/       # BusItem, Icon, LoadState, ErrorBoundary
@@ -145,14 +147,17 @@ O arquivo `vercel.json` já indica o framework (Vite), o comando de build e a pa
 
 - A autenticação é apenas client-side e **não oferece segurança real**; para produção é necessário um backend (trocar `register()/login()` em `src/lib/auth.js` por chamadas à API).
 - **Atualizar os dados do GTFS:** baixe o feed (Mobility Database, `mdb-3704`), extraia a pasta e rode `python3 scripts/reduzir_gtfs.py <pasta-do-gtfs>` (só biblioteca padrão do Python, ~10 s). Ele regrava `src/data/gtfs/*.json`. Feed atual: v2026.12.14, Grande Recife Consórcio de Transporte Metropolitano.
-- Só a lotação é simulada. A espera é uma **estimativa**: dentro do horário de serviço usa o intervalo médio entre a primeira e a última saída (com fase fixa por linha); fora dele mostra "Volta HH:MM". Viagens depois da meia-noite (24:10) contam para o dia anterior. Feriados não são tratados (só dia da semana). Para tempo real é preciso um backend/GTFS-realtime.
+- Só a lotação é simulada. A espera é uma **estimativa** para o **terminal de origem** (não para a parada do usuário): dentro do serviço usa o intervalo médio entre a primeira e a última saída (com fase fixa por linha); com intervalo maior que 30 min mostra "a cada ~N min"; fora do serviço, "Volta HH:MM" ou "Sem serviço hoje"; linha sem horário no feed, "Sem horário". Datas e horas usam sempre o fuso de Recife. Viagens depois da meia-noite (24:10) contam para o dia anterior. Para tempo real é preciso um backend/GTFS-realtime.
+- **Feriados e vigência:** o script lê `calendar_dates.txt` e guarda um horário especial para cada data com exceção a partir da data de referência (`resumo.json`: `calendario` e `gerado_em`; por sentido, `especiais`). Só entram serviços vigentes na data de referência (`--data AAAAMMDD`, padrão hoje). Datas sem exceção no feed usam o horário do dia da semana. **Regenere os dados antes do vencimento do feed**: o app avisa na tela quando o feed venceu ou quando os dados têm mais de 60 dias.
+- Os horários do feed são validados ao carregar (`cleanSentidos`): janela inválida é descartada e a linha segue funcionando.
 - As correções estão sendo feitas **uma de cada vez**, na ordem de gravidade do `error.md`, e cada uma só avança depois de testada. O que já foi corrigido está marcado com ✅ no `error.md`.
 
 ## Histórico de versões
 
 | Versão | O que mudou |
 |--------|-------------|
-| **v0.2.22** | Integração GTFS, passos 4 e 5: quadro de horários por tipo de dia e sentido, espera estimada pelo horário real ("Volta 04:15" fora do horário), link "Ver no site oficial" e créditos ao Grande Recife Consórcio em Configurações. Corrige o layout desktop da tela da linha (itinerário fora de lugar na v0.2.21). |
+| **v0.2.23** | Correções da auditoria dos horários (`error.md` F1 a F9): horários especiais de feriado (24/12, 25/12, 31/12, 01/01), só serviços vigentes, aviso de feed desatualizado, fuso fixo de Recife, dados inválidos não derrubam o app, "Sem horário" e "a cada ~N min", destino em cada sentido. |
+| v0.2.22 | Integração GTFS, passos 4 e 5: quadro de horários por tipo de dia e sentido, espera estimada pelo horário real ("Volta 04:15" fora do horário), link "Ver no site oficial" e créditos ao Grande Recife Consórcio em Configurações. Corrige o layout desktop da tela da linha (itinerário fora de lugar na v0.2.21). |
 | v0.2.21 | Dados reais do GTFS do Grande Recife: 400 linhas (lista paginada e busca), itinerário real Ida/Volta na tela da linha, terminais e paradas reais no mapa e trajeto da linha desenhado (`error.md` 7.1, passos 1 a 3). Lotação e espera seguem simuladas. |
 | v0.2.20 | Tela de erro: se uma tela falhar ao ser desenhada, aparece "Algo deu errado" com os botões Recarregar e Sair da conta, em vez de uma página em branco (`error.md` 1.23). |
 | v0.2.19 | Varredura de código e interface: o `error.md` ganhou os itens 1.22 a 1.26 e 5.10 e teve o status de itens antigos atualizado. Nenhuma mudança no comportamento do app. |

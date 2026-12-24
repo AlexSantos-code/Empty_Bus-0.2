@@ -4,7 +4,7 @@ import { STATUS_CLASS, useData } from '../lib/DataContext.jsx';
 import { CAPACITY, METER_LEVEL, METER_SEGMENTS, POSTURES, RANGES } from '../lib/occupancy.js';
 import { stopLabel } from '../lib/lines.js';
 import { waitText } from '../components/BusItem.jsx';
-import { DAY_LABEL, dayType, showTime } from '../lib/schedule.js';
+import { DAY_LABEL, DAY_ORDER, days, feedInfo, showTime, staleInfo } from '../lib/schedule.js';
 import { getCameFromList, redirect, useRoute } from '../lib/router.js';
 
 const NOTES = { full: 'Ainda há espaço para ficar em pé', mid: 'Há assentos e espaço em pé', empty: 'Há muitos assentos disponíveis' };
@@ -104,7 +104,7 @@ function groupStops(ids, paradas) {
   return rows;
 }
 
-const endName = (ids, i, paradas) => stopLabel(ids[i], paradas);
+const endName = (ids, i, paradas) => (ids.length ? stopLabel(ids[i], paradas) : '');
 
 function Itinerary({ bus, paradas }) {
   const [dir, setDir] = useState(0);
@@ -158,31 +158,57 @@ function Itinerary({ bus, paradas }) {
   );
 }
 
-/** Primeira e última saída por tipo de dia (horários reais do feed), por sentido. */
-function Schedule({ bus }) {
-  const today = dayType(new Date());
-  const days = ['util', 'sab', 'dom'].filter((d) => bus.sentidos.some((s) => s.horarios && s.horarios[d]));
-  if (!days.length) return null;
+/** Primeira e última saída por tipo de dia (horários reais do feed), por sentido, com o horário especial de feriado quando houver. */
+function Schedule({ bus, paradas }) {
+  const now = new Date();
+  const { today } = days(now);
+  const stale = staleInfo(now);
+  const cell = (h) => (h ? <>{showTime(h.de)} – {showTime(h.ate)}<small>{h.n} {h.n === 1 ? 'viagem' : 'viagens'}</small></> : '—');
+  const rows = DAY_ORDER.filter((d) => bus.sentidos.some((sn) => sn.horarios[d]));
   return (
     <section className="bd-schedule">
       <h2 className="bd-sched-title">Horários</h2>
-      <table className="bd-sched" id="bd-sched">
-        <thead>
-          <tr><th scope="col">Dia</th>{bus.sentidos.map((s) => <th key={s.sentido} scope="col">{s.sentido === 0 ? 'Ida' : 'Volta'}</th>)}</tr>
-        </thead>
-        <tbody>
-          {days.map((d) => (
-            <tr key={d} data-day={d} className={d === today ? 'today' : ''}>
-              <th scope="row">{DAY_LABEL[d]}{d === today && <small>hoje</small>}</th>
-              {bus.sentidos.map((s) => {
-                const h = s.horarios && s.horarios[d];
-                return <td key={s.sentido}>{h ? <>{showTime(h.de)} – {showTime(h.ate)}<small>{h.n} viagens</small></> : '—'}</td>;
-              })}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <p className="bd-fine" id="bd-sched-note">Primeira e última saída do terminal de origem, segundo o feed oficial. A espera mostrada é uma estimativa feita com esses horários; não há dados em tempo real.</p>
+      {stale && (
+        <p className="bd-stale" id="bd-stale" role="note">
+          <i className="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> Estes horários podem estar desatualizados: {stale.motivo}.
+        </p>
+      )}
+      {!bus.hasSchedule ? (
+        <p className="bd-fine" id="bd-nosched">Horários não disponíveis para esta linha no feed atual (versão {feedInfo.versao}). Veja o site oficial.</p>
+      ) : (
+        <>
+          <table className="bd-sched" id="bd-sched">
+            <thead>
+              <tr>
+                <th scope="col">Dia</th>
+                {bus.sentidos.map((sn) => (
+                  <th key={sn.sentido} scope="col">
+                    {sn.sentido === 0 ? 'Ida' : 'Volta'}
+                    <small>→ {endName(sn.paradas, sn.paradas.length - 1, paradas)}</small>
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {today.group && (
+                <tr data-day="especial" className="today">
+                  <th scope="row">Hoje: horário especial<small>feriado ou data com mudança</small></th>
+                  {bus.sentidos.map((sn) => <td key={sn.sentido}>{sn.especiais[today.group] ? cell(sn.especiais[today.group]) : 'Sem saída'}</td>)}
+                </tr>
+              )}
+              {rows.map((d) => (
+                <tr key={d} data-day={d} className={d === today.type && !today.group ? 'today' : ''}>
+                  <th scope="row">{DAY_LABEL[d]}{d === today.type && !today.group && <small>hoje</small>}</th>
+                  {bus.sentidos.map((sn) => <td key={sn.sentido}>{cell(sn.horarios[d])}</td>)}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="bd-fine" id="bd-sched-note">
+            Primeira e última saída do terminal de origem, segundo o feed oficial. A espera é só uma estimativa para o terminal de origem (não para a sua parada) e não é tempo real; com saídas muito espaçadas aparece só o intervalo. Ida e Volta seguem a classificação do feed; a seta mostra o destino. Horário de feriado só aparece nas datas que o feed já informou.
+          </p>
+        </>
+      )}
     </section>
   );
 }
@@ -251,7 +277,7 @@ export default function Bus() {
 
       <Itinerary key={bus.line} bus={bus} paradas={paradas} />
 
-      <Schedule bus={bus} />
+      <Schedule bus={bus} paradas={paradas} />
 
       {bus.url && (
         <a className="bd-official" id="bd-official" href={bus.url} target="_blank" rel="noopener noreferrer">

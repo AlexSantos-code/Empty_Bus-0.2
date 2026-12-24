@@ -1,4 +1,8 @@
+import { hash01 } from './hash.js';
+import { cleanSentidos, hasSchedule } from './schedule.js';
 import { normalize } from './text.js';
+
+export { hash01 };
 
 /**
  * Transforma o GTFS reduzido nas "linhas" que o app mostra, e gera os números simulados
@@ -10,17 +14,6 @@ export const LINE_COLORS = {
 };
 const FALLBACK_COLOR = '#4527A0';
 
-/** Hash estável (0..1) de um texto: o mesmo id dá sempre o mesmo número simulado. */
-export function hash01(text, salt = '') {
-  let h = 2166136261;
-  const s = `${salt}|${text}`;
-  for (let i = 0; i < s.length; i++) {
-    h ^= s.charCodeAt(i);
-    h = Math.imul(h, 16777619);
-  }
-  return ((h >>> 0) % 10007) / 10007;
-}
-
 /** Nome para mostrar de uma parada: o do GTFS ou "Parada 010001". */
 export const stopLabel = (id, paradas) => (paradas[id] && paradas[id][2]) || `Parada ${id}`;
 export const stopHasName = (id, paradas) => !!(paradas[id] && paradas[id][2]);
@@ -28,7 +21,9 @@ export const stopHasName = (id, paradas) => !!(paradas[id] && paradas[id][2]);
 const lastSegment = (name) => name.split(' / ').pop();
 
 export function buildBuses(linhas, paradas) {
-  return linhas.map((l) => {
+  return linhas.map((raw) => {
+    // dados do feed são validados aqui: uma janela de horário inválida é descartada, sem derrubar o app
+    const l = { ...raw, sentidos: cleanSentidos(raw.sentidos) };
     const named = [];
     const seen = new Set();
     l.sentidos.forEach((s) => s.paradas.forEach((id) => {
@@ -52,6 +47,7 @@ export function buildBuses(linhas, paradas) {
       standing,
       via: named,
       sentidos: l.sentidos,
+      hasSchedule: hasSchedule(l.sentidos),
       // texto da busca: número, nome e paradas com nome do itinerário (normalizado uma vez só)
       haystack: [l.id, l.nome, direction, ...named].map(normalize).join('\n'),
     };

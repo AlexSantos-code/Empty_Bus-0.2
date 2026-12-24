@@ -25,6 +25,15 @@ export function matches(bus, q) {
   return !n || bus.haystack.includes(n);
 }
 
+/** Um erro no cálculo de uma linha não pode derrubar as outras. */
+const safeWait = (bus, now) => {
+  try {
+    return estimateWait(bus, now);
+  } catch {
+    return { minutes: null, returnsAt: null, noSchedule: true, reliable: false };
+  }
+};
+
 const DataContext = createContext(null);
 export const useData = () => useContext(DataContext);
 
@@ -65,8 +74,10 @@ export function DataProvider({ children }) {
         const seated = b.seated + (mine === 'seated' ? 1 : 0);
         const standing = b.standing + (mine === 'standing' ? 1 : 0);
         const people = seated + standing;
-        const wait = estimateWait(b, now);
-        return { ...b, minutes: wait.minutes, returnsAt: wait.returnsAt, seated, standing, people, status: statusFor(people) };
+        const wait = safeWait(b, now);
+        // ordem nas listas: espera confiável, depois intervalo longo, por último fora do serviço
+        const order = wait.minutes === null ? Infinity : wait.reliable ? wait.minutes : 1000 + wait.minutes;
+        return { ...b, ...wait, order, seated, standing, people, status: statusFor(people) };
       }),
     [base, now, ride]
   );

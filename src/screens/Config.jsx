@@ -5,6 +5,7 @@ import { applyTheme, LOC_KEY, store, THEME_KEY } from '../lib/store.js';
 import { useToast } from '../lib/ToastContext.jsx';
 import { APP_VERSION } from '../lib/version.js';
 import resumo from '../data/gtfs/resumo.json';
+import { feedInfo, staleInfo } from '../lib/schedule.js';
 
 function Row({ icon, title, sub, toast, href, external }) {
   const { showToast } = useToast();
@@ -79,9 +80,10 @@ export default function Config() {
 
         <h3 className="cf-s">Dados e créditos</h3>
         <div className="cf-grp">
-          <Row icon="info" title="Linhas, paradas e horários" sub={`${resumo.fonte} · feed ${resumo.feed_versao}`} href="https://virtual.granderecife.pe.gov.br/" external />
+          <Row icon="info" title="Linhas, paradas e horários" sub={`${resumo.fonte} · feed ${feedInfo.versao}, gerado em ${feedInfo.geradoEm}, válido até ${feedInfo.validoAte}`} href="https://virtual.granderecife.pe.gov.br/" external />
           <Row icon="info" title="Mapa e endereços" sub="© colaboradores do OpenStreetMap" href="https://www.openstreetmap.org/copyright" external />
         </div>
+        {staleInfo(new Date()) && <p className="cf-credit cf-stale" id="cf-stale" role="note">Atenção: os horários podem estar desatualizados ({staleInfo(new Date()).motivo}).</p>}
         <p className="cf-credit" id="cf-credit">A lotação e a espera exibidas são estimativas do protótipo: o feed não tem dados em tempo real.</p>
 
         <button type="button" className="cf-wide" id="logout-btn" onClick={logout}><Icon id="out" /> Sair da conta</button>
