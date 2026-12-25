@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import L from 'leaflet';
 import * as Auth from '../lib/auth.js';
+import { useAuth } from '../lib/AuthContext.jsx';
+import * as Cloud from '../lib/cloud.js';
+import { makeQueue, syncSet } from '../lib/favSync.js';
 import { useData } from '../lib/DataContext.jsx';
 import { loadGtfs } from '../lib/gtfs.js';
 import { stopLabel } from '../lib/lines.js';
@@ -127,6 +130,7 @@ const POPUP_BTN = 'padding:6px 10px;border:0;border-radius:8px;background:#1e6ff
 export default function MapScreen() {
   const { params, query } = useRoute();
   const { showToast, hideToast } = useToast();
+  const { user } = useAuth();
   const toast = (msg) => showToast(msg, 'map');
   const { buses, paradas, status } = useData();
   const ready = status === 'ready';
@@ -138,6 +142,9 @@ export default function MapScreen() {
 
   const [text, setText] = useState('');
   const [favorites, setFavorites] = useState(readFavorites);
+  const favQueue = useRef(makeQueue());
+  const favSynced = useRef(false); // a primeira leitura da conta já chegou?
+  const favDirty = useRef(new Map()); // paradas mexidas antes disso: id -> desejado
   const [panelMode, setPanelMode] = useState(null); // 'favoritos' | 'paradas' | 'enderecos' | 'linhas' | null
   const [addressResults, setAddressResults] = useState([]);
   const [lineResults, setLineResults] = useState([]);
@@ -172,6 +179,7 @@ export default function MapScreen() {
   const geo = useRef({ cache: new Map(), token: 0, abort: null, lastCall: 0 });
   const live = useRef({});
   live.current.favorites = favorites;
+  live.current.userId = user.id;
   live.current.panelMode = panelMode;
   live.current.toast = toast;
   live.current.hideToast = hideToast;
@@ -188,15 +196,30 @@ export default function MapScreen() {
   };
 
   // ---------- Ações (usadas por popups e por eventos; só mexem em refs e setters) ----------
-  const toggleFavorite = (id) => {
+  // Paradas favoritas: o servidor (conta) é a fonte da verdade; o armazenamento local abre rápido e vale sem rede.
+  const setFav = (id, value) => {
     const next = new Set(live.current.favorites);
-    const wasFav = next.has(id);
-    wasFav ? next.delete(id) : next.add(id);
+    value ? next.add(id) : next.delete(id);
     live.current.favorites = next;
     Auth.writeUserData(FAV_KEY, [...next]);
     setFavorites(next);
-    setFavMarker(id, !wasFav);
-    live.current.toast(wasFav ? 'Removido dos favoritos' : 'Adicionado aos favoritos');
+    setFavMarker(id, value);
+    live.current.popupLabels?.get(id)?.(); // o botão do popup acompanha (inclusive quando uma gravação falha e desfaz)
+  };
+
+  const toggleFavorite = (id) => {
+    const wasFav = live.current.favorites.has(id);
+    setFav(id, !wasFav);
+    live.current.toast(wasFav ? 'Parada removida das favoritas' : 'Parada adicionada às favoritas');
+    if (!favSynced.current) favDirty.current.set(id, !wasFav);
+    if (Cloud.CLOUD) {
+      favQueue.current(() => (wasFav ? Cloud.removeFromSet('stops', live.current.userId, id) : Cloud.addToSet('stops', live.current.userId, [id]))).then((r) => {
+        if (r.ok) return;
+        favDirty.current.delete(id);
+        setFav(id, wasFav); // não salvou: desfaz para o mapa não mentir
+        live.current.toast('Não foi possível salvar. Verifique a conexão e tente de novo.');
+      });
+    }
     return !wasFav;
   };
 
@@ -231,8 +254,9 @@ export default function MapScreen() {
       const shown = sorted.slice(0, 8).join(', ');
       box.append(el('span', '', `Linhas: ${shown}${sorted.length > 8 ? ` e mais ${sorted.length - 8}` : ''}`), el('br'));
     }
-    const label = () => (live.current.favorites.has(stop.id) ? '★ Remover dos favoritos' : '☆ Favoritar');
+    const label = () => (live.current.favorites.has(stop.id) ? '★ Remover das favoritas' : '☆ Favoritar parada');
     const btn = el('button', '', label());
+    (live.current.popupLabels ||= new Map()).set(stop.id, () => { btn.textContent = label(); });
     btn.style.cssText = `margin-top:8px;${POPUP_BTN}`;
     btn.addEventListener('click', () => {
       toggleFavorite(stop.id);
@@ -524,6 +548,29 @@ export default function MapScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, stops]);
 
+  // Lê a conta ao abrir o mapa (e sobe o que já estava só neste navegador, uma vez)
+  useEffect(() => {
+    if (!Cloud.CLOUD) return undefined;
+    let alive = true;
+    syncSet({ kind: 'stops', userId: user.id, base: FAV_KEY }).then((set) => {
+      if (!alive) return;
+      if (set) {
+        favDirty.current.forEach((want, id) => (want ? set.add(id) : set.delete(id)));
+        Auth.writeUserData(FAV_KEY, [...set]);
+        live.current.favorites = set;
+        setFavorites(new Set(set));
+        favSynced.current = true;
+      }
+      favDirty.current.clear();
+    });
+    return () => { alive = false; };
+  }, [user.id]);
+
+  // #mapa?painel=favoritas abre direto a lista de paradas favoritas (atalho do Perfil)
+  useEffect(() => {
+    if (new URLSearchParams(query).get('painel') === 'favoritas') setPanelMode('favoritos');
+  }, [query]);
+
   // ---------- Entrada na tela (#mapa?parada= / ?linha= / ?q=) ----------
   const fromLine = params.get('linha');
   const stopParam = stopById.get(params.get('parada'));
@@ -661,8 +708,8 @@ export default function MapScreen() {
       <div className="bottom-sheet" ref={sheetRef} style={{ zIndex: 1000 }}>
         <div className="drag-handle" style={{ cursor: 'pointer' }} onClick={closePanel}></div>
         <div className="bottom-actions-grid">
-          <button type="button" className={`sheet-button${panelMode === 'favoritos' ? ' active' : ''}`} onClick={() => togglePanel('favoritos')}>
-            <i className="fa-regular fa-star"></i> favoritos
+          <button type="button" className={`sheet-button${panelMode === 'favoritos' ? ' active' : ''}`} aria-label="Paradas favoritas" onClick={() => togglePanel('favoritos')}>
+            <i className="fa-regular fa-star"></i> Favoritas
           </button>
           <button type="button" className={`sheet-button${panelMode === 'paradas' ? ' active' : ''}`} onClick={() => togglePanel('paradas')}>
             <i className="fa-solid fa-bus"></i> Paradas
@@ -702,7 +749,7 @@ export default function MapScreen() {
                   <span>{favorites.has(stop.id) ? '★' : ''}</span>
                 </button>
               ))
-              : <p style={{ textAlign: 'center', color: '#fff', opacity: 0.85, padding: '12px' }}>Você ainda não tem favoritos. Toque em uma parada no mapa para favoritar.</p>
+              : <p style={{ textAlign: 'center', color: '#fff', opacity: 0.85, padding: '12px' }}>Você ainda não tem paradas favoritas. Toque em uma parada no mapa para favoritar.</p>
           )}
         </div>
       </div>

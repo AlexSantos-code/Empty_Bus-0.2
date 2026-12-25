@@ -1,7 +1,7 @@
-# Backend (Supabase) — entregas 1 e 2 de 4
+# Backend (Supabase) — entregas 1 a 3 de 4
 
 Esta pasta guarda o banco de dados do Empty-Bus: tabelas, regras de acesso (RLS) e testes.
-Desde a v0.2.27 o app usa o **Supabase Auth** para cadastro, login e recuperação de senha. Favoritos, viagem e foto ainda ficam no navegador (entrega 3).
+Desde a v0.2.27 o app usa o **Supabase Auth** para cadastro, login e recuperação de senha. Desde a v0.2.28, linhas favoritas, paradas favoritas, viagem atual e foto também ficam na conta (o navegador guarda só uma cópia).
 
 ## O que a migração cria (`migrations/20261224120000_base.sql`)
 
@@ -9,6 +9,7 @@ Desde a v0.2.27 o app usa o **Supabase Auth** para cadastro, login e recuperaç�
 |---|---|---|
 | `profiles` | nome e caminho da foto (telefone e endereço saíram na migração 2) | só o dono (ler; editar só nome e foto) |
 | `favorites` | linhas favoritas (máx. 400 por usuário) | só o dono |
+| `favorite_stops` | paradas favoritas do mapa (máx. 500 por usuário) | só o dono |
 | `rides` | viagem em andamento (vale 3 h; horário do servidor) | leitura e remoção só pelo dono; gravação só pelas funções `board_ride` e `change_ride_posture` |
 | bucket `avatars` | foto de perfil (privada, até 500 KB, só JPEG) | só o dono, em `<id>/foto.jpg` |
 
@@ -21,8 +22,9 @@ Cada arquivo de `migrations/` roda **uma vez, na ordem do nome**:
 
 1. `20261224120000_base.sql` (tabelas, regras de acesso e bucket de fotos)
 2. `20261224180000_perfil_so_nome.sql` (remove telefone e endereço do perfil)
+3. `20261224230000_paradas_favoritas.sql` (tabela das paradas favoritas; códigos de linha de até 20 caracteres)
 
-Para cada um: no Supabase, projeto **dev** → *SQL Editor* → *New query* → cole o arquivo → *Run*. Depois confira no *Table Editor* que `profiles`, `favorites` e `rides` têm o cadeado (RLS) ligado e que `profiles` só tem `id`, `name`, `photo_path`, `created_at` e `updated_at`; em *Storage*, o bucket `avatars` privado. Só depois de validar no dev, repita no projeto de produção.
+Para cada um: no Supabase, projeto **dev** → *SQL Editor* → *New query* → cole o arquivo → *Run*. Depois confira no *Table Editor* que `profiles`, `favorites`, `favorite_stops` e `rides` têm o cadeado (RLS) ligado e que `profiles` só tem `id`, `name`, `photo_path`, `created_at` e `updated_at`; em *Storage*, o bucket `avatars` privado. Só depois de validar no dev, repita no projeto de produção.
 
 ## Configuração do Auth (painel do Supabase)
 
@@ -41,4 +43,4 @@ PGHOST=127.0.0.1 PGPORT=5432 PGUSER=postgres python3 supabase/tests/run_rls_test
 ```
 
 `tests/shim.sql` imita só o necessário do Supabase (papéis, `auth.users`, `auth.uid()`, `storage`). **Nunca rode o shim num projeto Supabase real.**
-São 68 verificações: dois usuários e um anônimo, limites, erros esperados e auditorias gerais (RLS em todas as tabelas, nenhuma função executável pelo anônimo).
+São 85 verificações: dois usuários e um anônimo, limites, erros esperados e auditorias gerais (RLS em todas as tabelas, nenhuma função executável pelo anônimo).

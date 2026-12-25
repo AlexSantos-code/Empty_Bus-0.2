@@ -4,18 +4,19 @@ Protótipo web/mobile (largura máxima de 430 px) para acompanhar linhas de ôni
 
 > Status: protótipo/demonstração. Linhas, paradas, itinerários e trajetos são **reais** (GTFS do Grande Recife); a lotação é **simulada** e a espera é **estimada** pelos horários do feed. Os dados do usuário ficam no navegador (`localStorage`). Veja [`error.md`](error.md) para os problemas identificados e o andamento das correções.
 >
-> **Versão atual: v0.2.27** · veja o [histórico de versões](#histórico-de-versões).
+> **Versão atual: v0.2.28** · veja o [histórico de versões](#histórico-de-versões).
 >
 > Desde a v0.2.6 o projeto usa **Vite + React (JavaScript)**. A aparência e o comportamento são os mesmos da v0.2.5.
 
 ## Funcionalidades
 
-- **Login e cadastro** com validação, senha com PBKDF2 + salt e opção "Manter conectado".
+- **Conta (Supabase):** cadastro com confirmação de e-mail, login, "Esqueci minha senha" e opção "Manter conectado". As senhas ficam só no servidor.
+- **Dados na conta:** linhas favoritas, paradas favoritas, viagem atual e foto de perfil são salvos na conta e aparecem em qualquer aparelho. Sem internet o app abre com a última cópia e avisa que não consegue salvar.
 - **Início:** saudação por horário, busca e os próximos ônibus com espera estimada e lotação (Vazio / Moderado / Cheio).
 - **Linhas de ônibus:** as 400 linhas reais do Grande Recife (lista de 40 em 40 com "Mostrar mais"), busca por número, nome, destino ou parada, filtros (Todas / Mais próximos / Favoritos) e favoritar linhas.
 - **Detalhe da linha:** ocupação (pessoas a bordo e faixas Vazio/Moderado/Cheio), **reportar lotação** num fluxo só (veja abaixo), itinerário real (Ida/Volta, com as paradas sem nome agrupadas), **horários reais** (primeira e última saída por tipo de dia e sentido, com horário especial de feriado quando o feed informa), aviso de horários desatualizados, link para o site oficial e atalho para o mapa.
-- **Mapa** (Leaflet + OpenStreetMap): terminais e paradas com nome (as sem nome aparecem como pontos ao dar zoom), trajeto da linha buscada no mapa, popup, favoritos, geolocalização, camada ruas/satélite e busca por parada, linha **ou endereço** (endereços via Nominatim/OpenStreetMap, só na região do Grande Recife; o texto digitado é enviado a esse serviço de terceiros apenas ao apertar Enter, sem achar parada/linha antes).
-- **Configurações e Perfil:** modo escuro, localização, nome, telefone, endereço padrão e foto.
+- **Mapa** (Leaflet + OpenStreetMap): terminais e paradas com nome (as sem nome aparecem como pontos ao dar zoom), trajeto da linha buscada no mapa, popup, paradas favoritas, geolocalização, camada ruas/satélite e busca por parada, linha **ou endereço** (endereços via Nominatim/OpenStreetMap, só na região do Grande Recife; o texto digitado é enviado a esse serviço de terceiros apenas ao apertar Enter, sem achar parada/linha antes).
+- **Configurações e Perfil:** modo escuro, localização, nome e foto (as linhas e as paradas favoritas têm atalhos no Perfil).
 - **Modo escuro** em todas as telas (login, início, linhas, linha, mapa, configurações e perfil), lembrado entre visitas e aplicado antes da primeira pintura, sem piscar.
 - **Créditos** (Configurações > Dados e créditos): Grande Recife Consórcio de Transporte Metropolitano (feed e versão) e OpenStreetMap, com links.
 - **Links oficiais protegidos:** o gerador GTFS e o app aceitam links externos somente em HTTPS para `virtual.granderecife.pe.gov.br`; entradas fora da regra são descartadas e o botão não é exibido.
@@ -39,6 +40,8 @@ empty-bus/
 │   ├── data/             # stops.js (centro do mapa) e gtfs/ (JSON gerados do feed: linhas, paradas, trajetos, resumo)
 │   ├── lib/
 │   │   ├── supabase.js       # cliente Supabase (URL e chave pública vindas de variáveis do Vite; sessão em local/sessionStorage)
+│   │   ├── cloud.js          # dados da conta: favoritos, viagem, foto (sempre devolve {ok, data|error}, nunca lança erro)
+│   │   ├── favSync.js        # sincroniza favoritos entre o navegador e a conta; fila de gravações
 │   │   ├── auth.js           # cadastro, login, recuperação de senha, sessão (Supabase Auth) e dados por usuário (localStorage)
 │   │   ├── AuthContext.jsx   # usuário logado para a interface (login/logout/atualizar nome)
 │   │   ├── DataContext.jsx   # linhas: favoritos, viagem atual, tempo de espera, buscas e filtro
@@ -57,7 +60,7 @@ empty-bus/
 ├── scripts/reduzir_gtfs.py  # reduz o feed GTFS e valida route_url antes de gerar os JSON
 ├── tests/                   # testes automatizados das validações de URL (Node e Python)
 ├── .env.example             # nomes das variáveis do Supabase (copie para .env.local)
-├── supabase/                # banco do backend: migrations/ (aplicadas à mão no SQL Editor), tests/ (68 testes de RLS) e README próprio
+├── supabase/                # banco do backend: migrations/ (aplicadas à mão no SQL Editor), tests/ (85 testes de RLS) e README próprio
 ├── error.md              # erros e problemas encontrados na revisão
 └── README.md
 ```
@@ -95,7 +98,7 @@ Tudo na mesma tela, sem trocar de página:
 2. **Sentado(a)** ou **Em pé**.
 3. Aparece na hora um **aviso** (região `role="status"`, lido por leitores de tela) com a lotação atual da linha: status, pessoas a bordo (de 70), quantas sentadas e quantas em pé. Dali dá para mudar de lugar (sentado/em pé) ou tocar em **Desembarquei**.
 
-O usuário soma 1 pessoa na linha em que está. Só existe uma viagem por vez: entrar em outra linha encerra a anterior, e uma viagem esquecida termina sozinha depois de 3 h. O status vem do total de pessoas a bordo: Vazio 0 a 15, Moderado 16 a 40, Cheio 41 a 70. Os números de pessoas a bordo de cada linha são simulados (fixos por linha, calculados a partir do número). Quando houver backend, os relatos de todos os passageiros devem alimentar essa contagem.
+O usuário soma 1 pessoa na linha em que está. Só existe uma viagem por vez: entrar em outra linha encerra a anterior, e uma viagem esquecida termina sozinha depois de 3 h. O status vem do total de pessoas a bordo: Vazio 0 a 15, Moderado 16 a 40, Cheio 41 a 70. Os números de pessoas a bordo de cada linha são simulados (fixos por linha, calculados a partir do número). A viagem do usuário é salva na conta (hora do servidor). Os relatos de todos os passageiros ainda não alimentam essa contagem (próxima etapa, fora do escopo do backend atual).
 
 ## Como publicar uma versão nova
 
@@ -154,10 +157,13 @@ O `vercel.json` envia, em todas as páginas: **Content-Security-Policy** (script
 |-------|----------|
 | `painel:supabase` | sessão do Supabase (tokens; `sessionStorage` ou, com "Manter conectado", `localStorage`). As contas e senhas ficam no servidor: o navegador não guarda mais hash de senha |
 | `painel:supabase-*` | verificadores temporários dos links de e-mail (apagados ao sair) |
-| `painel:perfil:<id>` | foto do usuário (por enquanto só neste navegador; vai para a conta na entrega 3) |
-| `painel:linhas-favoritas:<id>` | linhas favoritas do usuário |
-| `painel:favoritos:<id>` | paradas favoritas do usuário |
-| `painel:relatos:<id>` | viagem atual do usuário: linha, sentado(a)/em pé e horário (termina sozinha em 3 h) |
+| `painel:perfil:<id>` | cópia da foto do usuário (a original fica na conta) |
+| `painel:linhas-favoritas:<id>` | cópia das linhas favoritas (a original fica na conta) |
+| `painel:favoritos:<id>` | cópia das paradas favoritas (a original fica na conta) |
+| `painel:relatos:<id>` | cópia da viagem atual: linha, sentado(a)/em pé e horário (termina sozinha em 3 h) |
+| `painel:*:sync:<id>` | marca de que os favoritos deste navegador já subiram para a conta |
+
+As cópias servem para abrir rápido e funcionar sem rede; quando há conexão, a conta (servidor) prevalece. Favoritos que só existiam neste navegador (da v0.2.27) sobem para a conta uma única vez. Dados de contas locais antigas (versões até a v0.2.26) não são importados.
 | `painel:tema` / `painel:localizacao` | preferências de tema e localização (são do aparelho: valem para todas as contas deste navegador) |
 
 ## Observações
@@ -173,6 +179,7 @@ O `vercel.json` envia, em todas as páginas: **Content-Security-Policy** (script
 
 | Versão | O que mudou |
 |--------|-------------|
+| **v0.2.28** | Backend, entrega 3 de 4 (`error.md` 3.1): linhas favoritas, **paradas favoritas**, viagem atual e foto de perfil passam a ficar na conta (valem em qualquer aparelho; sem rede o app usa a última cópia e avisa que não salvou). Perfil ganha "Paradas favoritas" (atalho para a lista no mapa) e o botão do mapa passa a se chamar "Favoritas". Migração `20261224230000_paradas_favoritas.sql`: tabela `favorite_stops` e códigos de linha de até 20 caracteres (as linhas `METRO_CENTRO1/2` têm 13). |
 | **v0.2.27** | Backend, entrega 2 de 4 (`error.md` 3.1, 1.24, 1.25, 3.2 parcial, 3.5): cadastro e login pelo Supabase com confirmação de e-mail, "esqueci minha senha" e tela de nova senha; sessão validada no servidor; contas locais antigas deixam de existir; perfil só com nome (telefone e endereço removidos, migração `20261224180000_perfil_so_nome.sql`); CSP libera `*.supabase.co`. Exige as variáveis `VITE_SUPABASE_URL` e `VITE_SUPABASE_KEY` no Vercel. |
 | **v0.2.26** | Backend, entrega 1 de 4 (`error.md` 3.1): `supabase/` com migração SQL (perfil, favoritos, viagem atual, bucket privado de fotos), regras de acesso por usuário (RLS) e 65 testes. **O app não mudou:** o login continua local até a entrega 2. A migração é aplicada à mão no SQL Editor do Supabase (projeto de desenvolvimento primeiro). |
 | **v0.2.25** | Segurança (`error.md` S2 e S3): validação estrita de `route_url` no gerador GTFS e de `bus.url` no app; somente HTTPS do host oficial `virtual.granderecife.pe.gov.br`; testes automatizados JS/Python. |

@@ -36,6 +36,7 @@ Gravidade: 🔴 alta · 🟠 média · 🟡 baixa
 | v0.2.24 | ✅ S1 e 3.6: cabeçalhos de segurança e Content-Security-Policy no `vercel.json` |
 | v0.2.25 | ✅ S2 e S3: validação do link oficial no app e no gerador GTFS; somente HTTPS do host oficial |
 | v0.2.26 | 🔄 3.1 backend, entrega 1 de 4: banco Supabase + RLS + 65 testes (`supabase/`); app sem mudança |
+| v0.2.28 | 🔄 3.1 backend, entrega 3 de 4: favoritos (linhas e paradas), viagem e foto na conta; "Paradas favoritas" no Perfil; limite de código de linha corrigido (METRO_CENTRO1/2) |
 | v0.2.27 | 🔄 3.1 backend, entrega 2 de 4: login, cadastro e recuperação de senha pelo Supabase; ✅ 1.24 e 1.25; 3.2 e 3.5 parciais; perfil só com nome |
 
 **Onde ficou cada arquivo desde a v0.2.6** (as colunas "Arquivo" abaixo guardam os nomes da v0.2.x):
@@ -52,7 +53,7 @@ Gravidade: 🔴 alta · 🟠 média · 🟡 baixa
 | `js/versao.js` | `"version"` do `package.json` (`src/lib/version.js`) |
 | `css/style.css` | `src/styles/style.css` |
 
-Pendentes de gravidade 🔴: **3.1** (autenticação só no navegador; só se resolve de verdade com um backend; **em andamento: entregas 1 (v0.2.26) e 2 (v0.2.27) de 4 feitas**; faltam dados na conta e LGPD). S2 e S3 foram corrigidos na v0.2.25. Próximos pela ordem: os 🟠 restantes (a partir do 1.18).
+Pendentes de gravidade 🔴: **3.1** (autenticação só no navegador; só se resolve de verdade com um backend; **em andamento: entregas 1 a 3 de 4 feitas (v0.2.26 a v0.2.28)**; falta a LGPD: política de privacidade, exportar e excluir conta). S2 e S3 foram corrigidos na v0.2.25. Próximos pela ordem: os 🟠 restantes (a partir do 1.18).
 
 Achados novos na varredura da v0.2.19 (código e interface, 7 telas em 320, 390 e 1280 px, tema claro e escuro, rotas inválidas, armazenamento corrompido): **1.22** a **1.26** e **5.10**; também há atualização de status nos itens 2.2, 2.4, 2.5, 3.3, 3.4, 5.2, 5.7, 5.8 (marcados "varredura v0.2.19"). Ainda abertos de antes: **1.18** e **5.9**.
 
@@ -114,7 +115,7 @@ Observação: o próprio código avisa que é protótipo 100% client-side. Os po
 
 | # | Gravidade | Arquivo | Problema |
 |---|-----------|---------|----------|
-| 3.1 | 🔴 (em andamento) | `src/lib/auth.js` | **Autenticação só no navegador.** *Andamento: entrega 1/4 (v0.2.26) criou o banco e as regras de acesso; **entrega 2/4 (v0.2.27) trocou o login local pelo Supabase Auth** (a sessão agora é validada pelo servidor e o navegador não guarda mais hash de senha). Falta: 3 dados na conta (favoritos, viagem, foto) e 4 LGPD (política, exportar e excluir conta). O item só vira ✅ ao fim da entrega 4.* Usuários, hashes e sessão ficam em `localStorage`/`sessionStorage`; qualquer pessoa pode editar a sessão no DevTools e entrar como qualquer usuário, ou ler/copiar hash e salt. |
+| 3.1 | 🔴 (em andamento) | `src/lib/auth.js` | **Autenticação só no navegador.** *Andamento: entrega 1/4 (v0.2.26) criou o banco e as regras de acesso; **entrega 2/4 (v0.2.27) trocou o login local pelo Supabase Auth** (a sessão agora é validada pelo servidor e o navegador não guarda mais hash de senha). **Entrega 3/4 (v0.2.28):** linhas favoritas, paradas favoritas, viagem atual e foto de perfil ficam na conta (RLS: cada usuário só acessa o que é seu). Falta: 4 LGPD (política de privacidade, exportar e excluir conta, limpeza). O item só vira ✅ ao fim da entrega 4.* Problema original: usuários, hashes e sessão ficavam em `localStorage`/`sessionStorage`; qualquer pessoa podia editar a sessão no DevTools e entrar como qualquer usuário, ou ler/copiar hash e salt. |
 | 3.2 | 🟠 (parcial) | `src/lib/auth.js` | Sessão sem expiração; sem limite de tentativas ou bloqueio no login. **v0.2.27 (parcial):** o limite de tentativas e de envio de e-mails passa a ser do servidor (Supabase) e o app mostra a mensagem "Muitas tentativas"; o token de acesso vale 1 h e é renovado. Sem expiração absoluta da sessão (recurso de plano pago do Supabase) e sem bloqueio de conta por tentativas. |
 | 3.3 | ✅ 🟠 | `js/linhas.js` | **XSS latente em `renderBus()`:** monta HTML com `innerHTML` interpolando `bus.name`, `bus.via`, `bus.color` e `bus.line`. Hoje os dados são constantes locais, mas ao trocar `BUSES` por uma API isso vira injeção de HTML/JS. Usar `textContent`/`el()`. **✅ Já resolvido pela migração (v0.2.6):** o React escapa todo texto; não há mais `innerHTML` com dados (os popups do mapa usam `textContent`). Testado com `<img onerror>` em `#mapa?q=`. |
 | 3.4 | 🟠 (parcial) | `index.html` | Scripts e estilos de CDN (Font Awesome 6.4.0, Leaflet 1.9.4) e Google Fonts **sem SRI** (`integrity`) e sem `crossorigin`. **Varredura v0.2.19:** Font Awesome e Leaflet agora vêm do npm (sem CDN). Resta só a fonte Inter do Google Fonts, que não aceita SRI. |
@@ -199,6 +200,15 @@ Análise dos arquivos `routes.txt` (400 linhas) e `stops.txt` (7.245 paradas), f
 **Status da 7.1 (v0.2.21)**: ✅ passos 1 (400 linhas reais, lista paginada e busca), 2 (itinerário Ida/Volta real) e 3 (482 terminais/paradas com nome + pontos das sem nome a partir do zoom 15 + trajeto da linha no mapa). Dados gerados por `scripts/reduzir_gtfs.py` a partir do feed v2026.12.14 (1,6 MB, 325 KB comprimidos, carregados sob demanda). Limites conhecidos: 6.3 mil paradas não têm nome no feed e aparecem como "Parada <código>"; as linhas 307 e 518 do mock não existem mais (favoritos e viagens antigas dessas linhas são ignorados). Sugestão 7 (viewbox do Nominatim) não autorizada.
 
 **Status da 7.1 (v0.2.22)**: ✅ passo 4 (quadro de horários por tipo de dia e sentido; espera estimada pelo horário real, "Volta HH:MM" fora do serviço) e ✅ passo 5 (link "Ver no site oficial" por linha, crédito ao Grande Recife Consórcio de Transporte Metropolitano e ao OpenStreetMap em Configurações > Dados e créditos). Limites: o feed só traz a 1ª e a última saída e o número de viagens (a espera é estimada pelo intervalo médio, não é o horário exato de cada ônibus); feriados usam o horário de dia útil/domingo conforme o dia da semana; `stop_url` das paradas não foi incluído. Corrigido junto: na v0.2.21 a tela da linha em desktop (≥ 900 px) deixava as abas Ida/Volta e o botão das paradas sem nome fora do bloco do itinerário.
+
+### 7.2 Sugestões de melhoria (backend) — aguardam autorização
+
+| # | Sugestão |
+|---|----------|
+| 1 | Atualizar favoritos e viagem quando a aba volta ao primeiro plano (hoje a conta é lida ao abrir cada tela; mudanças feitas em outro aparelho aparecem ao recarregar). |
+| 2 | Contar os relatos de todos os passageiros na lotação das linhas (hoje o número de pessoas a bordo é simulado, mais a viagem do próprio usuário). Precisa de nova tabela, agregação segura e proteção contra abuso. |
+| 3 | Importar os dados de contas locais antigas (até a v0.2.26): hoje não são importados, porque as contas locais deixaram de existir. |
+| 4 | Remover a foto de perfil (hoje só dá para trocar). |
 
 ## 8. Auditoria da v0.2.22 (horários GTFS)
 

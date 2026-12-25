@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Icon from '../components/Icon.jsx';
 import { useAuth } from '../lib/AuthContext.jsx';
+import * as Cloud from '../lib/cloud.js';
 import { getPreviousName } from '../lib/router.js';
 import { readProfile, writeProfile } from '../lib/profile.js';
 import { useToast } from '../lib/ToastContext.jsx';
@@ -27,6 +28,25 @@ export default function Profile() {
   const [saving, setSaving] = useState(false);
   const fileRef = useRef();
   const backHref = getPreviousName() === 'config' ? '#config' : '#inicio';
+
+  // A foto da conta (se tiver) vale mais do que a cópia deste navegador; sem rede, fica a cópia.
+  useEffect(() => {
+    if (!Cloud.CLOUD) return undefined;
+    let alive = true;
+    Cloud.downloadPhoto(user.id).then((r) => {
+      if (!alive || !r.ok || !r.data) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        if (!alive || typeof reader.result !== 'string') return;
+        const p = { ...readProfile(user), photo: reader.result };
+        writeProfile(user, p);
+        setProfile(p);
+      };
+      reader.readAsDataURL(r.data);
+    });
+    return () => { alive = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user.id]);
 
   // foca o campo escolhido ao abrir o formulário
   useEffect(() => {
@@ -82,9 +102,17 @@ export default function Profile() {
       const side = Math.min(img.width, img.height);
       canvas.getContext('2d').drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, SIZE, SIZE);
 
-      const p = { ...readProfile(user), photo: canvas.toDataURL('image/jpeg', 0.85) };
-      if (writeProfile(user, p)) { setProfile(p); showToast('Foto atualizada'); }
-      else showToast('Não foi possível salvar a foto.');
+      const photo = canvas.toDataURL('image/jpeg', 0.85);
+      canvas.toBlob(async (blob) => {
+        if (!blob) { showToast('Não foi possível salvar a foto.'); return; }
+        if (Cloud.CLOUD) {
+          const sent = await Cloud.uploadPhoto(user.id, blob);
+          if (!sent.ok) { showToast('Não foi possível salvar a foto. Verifique a conexão.'); return; }
+        }
+        const p = { ...readProfile(user), photo };
+        if (writeProfile(user, p)) { setProfile(p); showToast('Foto atualizada'); }
+        else showToast('Foto salva na conta, mas não neste navegador.');
+      }, 'image/jpeg', 0.85);
     };
     img.onerror = () => { URL.revokeObjectURL(url); showToast('Não foi possível ler a imagem.'); };
     img.src = url;
@@ -120,7 +148,8 @@ export default function Profile() {
 
           <h3 className="cf-s">Preferências</h3>
           <div className="cf-grp">
-            <a className="cf-row" href="#linhas?filtro=fav"><span className="cf-ic"><Icon id="star" /></span><span className="cf-tx"><b>Linhas favoritas</b><small>Gerencie suas linhas preferidas</small></span><Icon id="chev" /></a>
+            <a className="cf-row" id="pv-fav-linhas" href="#linhas?filtro=fav"><span className="cf-ic"><Icon id="star" /></span><span className="cf-tx"><b>Linhas favoritas</b><small>Gerencie suas linhas preferidas</small></span><Icon id="chev" /></a>
+            <a className="cf-row" id="pv-fav-paradas" href="#mapa?painel=favoritas"><span className="cf-ic"><Icon id="pin" /></span><span className="cf-tx"><b>Paradas favoritas</b><small>As paradas que você favoritou no mapa</small></span><Icon id="chev" /></a>
           </div>
 
           <button type="button" className="cf-wide" id="perfil-edit" onClick={() => startEdit('name')}><Icon id="edit" /> Editar perfil</button>

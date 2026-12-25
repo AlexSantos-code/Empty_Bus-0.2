@@ -17,6 +17,7 @@ from pathlib import Path
 AQUI = Path(__file__).resolve().parent
 MIGRACAO = AQUI.parent / 'migrations' / '20261224120000_base.sql'
 MIGRACAO2 = AQUI.parent / 'migrations' / '20261224180000_perfil_so_nome.sql'
+MIGRACAO3 = AQUI.parent / 'migrations' / '20261224230000_paradas_favoritas.sql'
 SHIM = AQUI / 'shim.sql'
 DB = 'emptybus_test'
 ENV = {**os.environ, 'PGHOST': os.environ.get('PGHOST', '127.0.0.1'), 'PGUSER': os.environ.get('PGUSER', 'postgres')}
@@ -74,6 +75,10 @@ def main():
     ck(f'aplica {MIGRACAO2.name}', r.returncode == 0, r.stderr[:300])
     r = aplica(MIGRACAO2)
     ck('a migração do perfil pode rodar de novo (idempotente)', r.returncode == 0, r.stderr[:300])
+    r = aplica(MIGRACAO3)
+    ck(f'aplica {MIGRACAO3.name}', r.returncode == 0, r.stderr[:300])
+    r = aplica(MIGRACAO3)
+    ck('a migração das paradas pode rodar de novo (idempotente)', r.returncode == 0, r.stderr[:300])
 
     # ------------------------------------------------ cadastro -> perfil
     adm(f"insert into auth.users (id,email,raw_user_meta_data) values ('{A}','ana@teste.com','{{\"name\":\"Ana Souza\"}}'), ('{B}','bia@teste.com','{{\"name\":\"Bia Lima\"}}');", DB)
@@ -120,6 +125,23 @@ def main():
     adm(f"insert into public.favorites (user_id,line_id) select '{B}', 'L' || g from generate_series(1,400) g", DB)
     ck('limite de 400 favoritos por usuário', como(B, f"insert into public.favorites (user_id,line_id) values ('{B}','EXTRA')")[0] == '54000')
     ck('A apaga o próprio favorito', como(A, "delete from public.favorites where line_id='201' returning line_id")[1] == ['201'])
+    ck('código de linha com 13 caracteres (METRO_CENTRO1) é aceito', como(A, f"insert into public.favorites (user_id,line_id) values ('{A}','METRO_CENTRO1')")[0] is None)
+    ck('código com mais de 20 caracteres é recusado', como(A, f"insert into public.favorites (user_id,line_id) values ('{A}','{'X' * 21}')")[0] == '23514')
+
+    # ------------------------------------------------ favorite_stops
+    ck('A favorita a parada 010001', como(A, f"insert into public.favorite_stops (user_id,stop_id) values ('{A}','010001')")[0] is None)
+    ck('parada repetida é recusada', como(A, f"insert into public.favorite_stops (user_id,stop_id) values ('{A}','010001')")[0] == '23505')
+    ck('A não favorita parada em nome de B', como(A, f"insert into public.favorite_stops (user_id,stop_id) values ('{B}','010001')")[0] == '42501')
+    ck('A lista só as próprias paradas', como(A, 'select stop_id from public.favorite_stops')[1] == ['010001'])
+    ck('B não vê as paradas de A', como(B, 'select stop_id from public.favorite_stops')[1] == [])
+    ck('B não apaga a parada de A', como(B, f"delete from public.favorite_stops where user_id='{A}' returning stop_id")[1] == [] and adm('select count(*) from public.favorite_stops', DB)[1] == ['1'])
+    ck('parada com HTML é recusada', como(A, f"insert into public.favorite_stops (user_id,stop_id) values ('{A}','<img>')")[0] == '23514')
+    ck('A não edita a parada favoritada (sem privilégio)', como(A, "update public.favorite_stops set stop_id='999'")[0] == '42501')
+    ck('anônimo não lê nem grava paradas favoritas', negado(anonimo('select * from public.favorite_stops')) and negado(anonimo(f"insert into public.favorite_stops (user_id,stop_id) values ('{A}','1')")))
+    adm(f"insert into public.favorite_stops (user_id,stop_id) select '{B}', 'P' || g from generate_series(1,500) g", DB)
+    ck('limite de 500 paradas favoritas por usuário', como(B, f"insert into public.favorite_stops (user_id,stop_id) values ('{B}','EXTRA')")[0] == '54000')
+    ck('A apaga a própria parada favorita', como(A, "delete from public.favorite_stops where stop_id='010001' returning stop_id")[1] == ['010001'])
+    ck('upsert que ignora repetidas (usado na sincronização)', como(A, f"insert into public.favorite_stops (user_id,stop_id) values ('{A}','010002'),('{A}','010003') on conflict do nothing")[0] is None and como(A, f"insert into public.favorite_stops (user_id,stop_id) values ('{A}','010002') on conflict do nothing")[0] is None)
 
     # ------------------------------------------------ rides
     ck('A embarca (função): linha e postura gravadas', como(A, "select line_id, posture from public.board_ride('201','seated')")[1] == ['201|seated'])
@@ -130,6 +152,7 @@ def main():
     ck('update direto em rides é negado', como(A, "update public.rides set started_at = now() + interval '9 hours'")[0] == '42501')
     ck('postura inválida é recusada', como(A, "select * from public.board_ride('201','deitado')")[0] == '23514')
     ck('linha inválida é recusada', como(A, "select * from public.board_ride('<img>','seated')")[0] == '23514')
+    ck('viagem em linha de 13 caracteres (METRO_CENTRO1) é aceita', como(A, "select line_id from public.board_ride('METRO_CENTRO1','standing')")[1] == ['METRO_CENTRO1'])
     ck('troca de postura', como(A, "select posture from public.change_ride_posture('standing')")[1] == ['standing'])
     ck('hora de início é a do servidor', adm(f"select abs(extract(epoch from now() - started_at)) < 60 from public.rides where user_id='{A}'", DB)[1] == ['t'])
     adm(f"update public.rides set started_at = now() - interval '4 hours' where user_id='{A}'", DB)
@@ -163,7 +186,7 @@ def main():
 
     # ------------------------------------------------ exclusão de conta
     adm(f"delete from auth.users where id='{A}'", DB)
-    ck('excluir a conta apaga perfil, favoritos e viagem (cascade)', adm(f"select (select count(*) from public.profiles where id='{A}') + (select count(*) from public.favorites where user_id='{A}') + (select count(*) from public.rides where user_id='{A}')", DB)[1] == ['0'])
+    ck('excluir a conta apaga perfil, favoritos e viagem (cascade)', adm(f"select (select count(*) from public.profiles where id='{A}') + (select count(*) from public.favorites where user_id='{A}') + (select count(*) from public.rides where user_id='{A}') + (select count(*) from public.favorite_stops where user_id='{A}')", DB)[1] == ['0'])
 
     subprocess.run(['psql', '-X', '-q', '-d', 'postgres', '-c', f'drop database if exists {DB}'], capture_output=True, env=ENV)
     print(f'\nTOTAL {sum(resultados)} / {len(resultados)}')
