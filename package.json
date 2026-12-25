@@ -1,7 +1,7 @@
 {
   "name": "empty-bus",
   "private": true,
-  "version": "0.2.26",
+  "version": "0.2.27",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@fortawesome/fontawesome-free": "6.4.0",
+    "@supabase/supabase-js": "^2.121.0",
     "leaflet": "1.9.4",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"

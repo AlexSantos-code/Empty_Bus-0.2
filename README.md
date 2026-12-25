@@ -4,7 +4,7 @@ Protótipo web/mobile (largura máxima de 430 px) para acompanhar linhas de ôni
 
 > Status: protótipo/demonstração. Linhas, paradas, itinerários e trajetos são **reais** (GTFS do Grande Recife); a lotação é **simulada** e a espera é **estimada** pelos horários do feed. Os dados do usuário ficam no navegador (`localStorage`). Veja [`error.md`](error.md) para os problemas identificados e o andamento das correções.
 >
-> **Versão atual: v0.2.26** · veja o [histórico de versões](#histórico-de-versões).
+> **Versão atual: v0.2.27** · veja o [histórico de versões](#histórico-de-versões).
 >
 > Desde a v0.2.6 o projeto usa **Vite + React (JavaScript)**. A aparência e o comportamento são os mesmos da v0.2.5.
 
@@ -38,7 +38,8 @@ empty-bus/
 │   ├── styles/style.css  # estilos (o mesmo CSS da v0.2.5)
 │   ├── data/             # stops.js (centro do mapa) e gtfs/ (JSON gerados do feed: linhas, paradas, trajetos, resumo)
 │   ├── lib/
-│   │   ├── auth.js           # cadastro, login, sessão e dados por usuário (localStorage)
+│   │   ├── supabase.js       # cliente Supabase (URL e chave pública vindas de variáveis do Vite; sessão em local/sessionStorage)
+│   │   ├── auth.js           # cadastro, login, recuperação de senha, sessão (Supabase Auth) e dados por usuário (localStorage)
 │   │   ├── AuthContext.jsx   # usuário logado para a interface (login/logout/atualizar nome)
 │   │   ├── DataContext.jsx   # linhas: favoritos, viagem atual, tempo de espera, buscas e filtro
 │   │   ├── ToastContext.jsx  # avisos curtos
@@ -51,11 +52,12 @@ empty-bus/
 │   │   ├── schedule.js       # horários (fuso de Recife, feriados, validação) e espera estimada
 │   │   ├── text.js           # normalize (busca sem acento/maiúscula)
 │   │   └── version.js        # APP_VERSION (vem do package.json)
-│   ├── components/       # BusItem, Icon, LoadState, ErrorBoundary
-│   └── screens/          # Login, Main (início e linhas), Bus, MapScreen, Config, Profile, Report
+│   ├── components/       # BusItem, Icon, LoadState, ErrorBoundary, Fields (campos de formulário)
+│   └── screens/          # Login, ResetPassword, Main (início e linhas), Bus, MapScreen, Config, Profile, Report
 ├── scripts/reduzir_gtfs.py  # reduz o feed GTFS e valida route_url antes de gerar os JSON
 ├── tests/                   # testes automatizados das validações de URL (Node e Python)
-├── supabase/                # banco do backend (entrega 1 de 4, ainda não usado pelo app): migrations/, tests/ (65 testes de RLS) e README próprio
+├── .env.example             # nomes das variáveis do Supabase (copie para .env.local)
+├── supabase/                # banco do backend: migrations/ (aplicadas à mão no SQL Editor), tests/ (68 testes de RLS) e README próprio
 ├── error.md              # erros e problemas encontrados na revisão
 └── README.md
 ```
@@ -130,15 +132,17 @@ npm run build      # gera a pasta dist/ (é o que o Vercel publica)
 npm run preview    # abre o resultado do build para conferir
 ```
 
+**Contas (Supabase).** Crie `.env.local` a partir de `.env.example` com a URL e a chave *publishable/anon* do projeto Supabase de **desenvolvimento**. Sem essas duas variáveis o app abre, mas o login fica desativado com o aviso "O servidor de contas não está configurado neste ambiente". Nunca coloque a chave `service_role` no app nem no repositório.
+
 Requer internet para o Google Fonts e os tiles do mapa (OpenStreetMap/Esri). Leaflet e Font Awesome agora vêm junto do build (npm), sem CDN.
 
 ### Publicando no Vercel
 
-O arquivo `vercel.json` já indica o framework (Vite), o comando de build e a pasta de saída. Se o projeto no Vercel foi criado antes (como site estático), confira em **Settings > Build & Development Settings** que o *Framework Preset* é **Vite** (ou deixe os campos em "Override" vazios para valer o `vercel.json`). Os dados do `localStorage` são separados por endereço: cada URL (produção e cada preview) tem os próprios usuários, favoritos e tema.
+O arquivo `vercel.json` já indica o framework (Vite), o comando de build e a pasta de saída. Se o projeto no Vercel foi criado antes (como site estático), confira em **Settings > Build & Development Settings** que o *Framework Preset* é **Vite** (ou deixe os campos em "Override" vazios para valer o `vercel.json`). Cadastre em **Settings > Environment Variables** as variáveis `VITE_SUPABASE_URL` e `VITE_SUPABASE_KEY` (valores públicos) e faça um novo deploy: elas entram no build. Produção usa o projeto de produção; previews, o de desenvolvimento. Os dados do `localStorage` são separados por endereço: cada URL (produção e cada preview) tem os próprios favoritos, viagem e tema; as **contas** ficam no Supabase e valem em qualquer endereço do mesmo projeto.
 
 ## Segurança (cabeçalhos HTTP)
 
-O `vercel.json` envia, em todas as páginas: **Content-Security-Policy** (scripts só do próprio site, sem inline e sem `eval`; imagens só do próprio site, `data:`/`blob:`, tiles do OpenStreetMap e da Esri; `fetch` só ao próprio site e ao Nominatim; sem `<object>`; `frame-ancestors 'none'`), `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` (só geolocalização, e só do próprio site) e `Cross-Origin-Opener-Policy: same-origin`. O HTTPS e o HSTS já vêm do Vercel.
+O `vercel.json` envia, em todas as páginas: **Content-Security-Policy** (scripts só do próprio site, sem inline e sem `eval`; imagens só do próprio site, `data:`/`blob:`, tiles do OpenStreetMap e da Esri; `fetch` só ao próprio site, ao Nominatim e ao Supabase (`*.supabase.co`); sem `<object>`; `frame-ancestors 'none'`), `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` (só geolocalização, e só do próprio site) e `Cross-Origin-Opener-Policy: same-origin`. O HTTPS e o HSTS já vêm do Vercel.
 
 - A CSP mantém `style-src 'unsafe-inline'` porque React e Leaflet usam atributos `style`; scripts continuam sem inline.
 - **Ao trocar de provedor de mapa, fonte ou serviço de busca, atualize a CSP no `vercel.json`**; senão o navegador bloqueia o novo domínio (aparece como erro "Refused to ..." no console).
@@ -148,9 +152,9 @@ O `vercel.json` envia, em todas as páginas: **Content-Security-Policy** (script
 
 | Chave | Conteúdo |
 |-------|----------|
-| `painel:usuarios` | usuários cadastrados (com hash da senha) |
-| `painel:sessao` | sessão atual (`sessionStorage` ou `localStorage`) |
-| `painel:perfil:<id>` | telefone, endereço e foto do usuário |
+| `painel:supabase` | sessão do Supabase (tokens; `sessionStorage` ou, com "Manter conectado", `localStorage`). As contas e senhas ficam no servidor: o navegador não guarda mais hash de senha |
+| `painel:supabase-*` | verificadores temporários dos links de e-mail (apagados ao sair) |
+| `painel:perfil:<id>` | foto do usuário (por enquanto só neste navegador; vai para a conta na entrega 3) |
 | `painel:linhas-favoritas:<id>` | linhas favoritas do usuário |
 | `painel:favoritos:<id>` | paradas favoritas do usuário |
 | `painel:relatos:<id>` | viagem atual do usuário: linha, sentado(a)/em pé e horário (termina sozinha em 3 h) |
@@ -169,6 +173,7 @@ O `vercel.json` envia, em todas as páginas: **Content-Security-Policy** (script
 
 | Versão | O que mudou |
 |--------|-------------|
+| **v0.2.27** | Backend, entrega 2 de 4 (`error.md` 3.1, 1.24, 1.25, 3.2 parcial, 3.5): cadastro e login pelo Supabase com confirmação de e-mail, "esqueci minha senha" e tela de nova senha; sessão validada no servidor; contas locais antigas deixam de existir; perfil só com nome (telefone e endereço removidos, migração `20261224180000_perfil_so_nome.sql`); CSP libera `*.supabase.co`. Exige as variáveis `VITE_SUPABASE_URL` e `VITE_SUPABASE_KEY` no Vercel. |
 | **v0.2.26** | Backend, entrega 1 de 4 (`error.md` 3.1): `supabase/` com migração SQL (perfil, favoritos, viagem atual, bucket privado de fotos), regras de acesso por usuário (RLS) e 65 testes. **O app não mudou:** o login continua local até a entrega 2. A migração é aplicada à mão no SQL Editor do Supabase (projeto de desenvolvimento primeiro). |
 | **v0.2.25** | Segurança (`error.md` S2 e S3): validação estrita de `route_url` no gerador GTFS e de `bus.url` no app; somente HTTPS do host oficial `virtual.granderecife.pe.gov.br`; testes automatizados JS/Python. |
 | v0.2.24 | Segurança (`error.md` S1 e 3.6): cabeçalhos HTTP no `vercel.json` (Content-Security-Policy, nosniff, anti-iframe, Referrer-Policy, Permissions-Policy, COOP); o script do tema saiu do `index.html` para `public/tema.js` (CSP sem script inline). |
@@ -199,6 +204,7 @@ O `vercel.json` envia, em todas as páginas: **Content-Security-Policy** (script
 
 ## Dependências externas
 
+- [Supabase](https://supabase.com/) (contas e banco; `@supabase/supabase-js`)
 - [React 18](https://react.dev/), [Vite](https://vite.dev/) e [Leaflet 1.9.4](https://leafletjs.com/) (npm); tiles do OpenStreetMap / Esri
 - [Font Awesome 6.4.0](https://fontawesome.com/) (npm)
 - [Google Fonts — Inter](https://fonts.google.com/specimen/Inter) (link no `index.html`)

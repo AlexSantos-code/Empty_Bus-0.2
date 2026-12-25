@@ -1,194 +1,253 @@
 /**
- * Empty-Bus - autenticação (cadastro, login, sessão)
+ * Empty-Bus - autenticação (cadastro, login, recuperação de senha, sessão) pelo Supabase Auth.
  *
- * ATENÇÃO: esta é uma implementação 100% no navegador (localStorage), útil para
- * protótipo/demonstração. Não existe segurança real sem um servidor: quando houver
- * backend, troque register()/login() por chamadas fetch() à sua API.
- * As senhas nunca são guardadas em texto puro (PBKDF2 + salt aleatório).
- *
+ * As senhas nunca passam por aqui além do envio HTTPS ao Supabase, que guarda só o hash.
+ * A interface continua usando uma leitura síncrona (currentUser): o usuário fica numa variável do módulo,
+ * preenchida por init() antes da primeira tela e mantida por onAuthStateChange.
  * Quem usa na interface é o AuthProvider (src/lib/AuthContext.jsx).
  */
-const USERS_KEY = 'painel:usuarios';
-const SESSION_KEY = 'painel:sessao';
+import { BACKEND_OK, clearAuthLeftovers, clearStoredSession, setRemember, supabase } from './supabase.js';
+
 export const HOME_PAGE = '#inicio';
+export { BACKEND_OK };
 
-// ---------- Armazenamento seguro (try/catch) ----------
-const read = (key, fallback) => {
-  try {
-    const raw = localStorage.getItem(key);
-    return raw ? JSON.parse(raw) : fallback;
-  } catch {
-    return fallback;
-  }
-};
-const write = (key, value) => {
-  try {
-    localStorage.setItem(key, JSON.stringify(value));
-    return true;
-  } catch {
-    return false;
-  }
-};
-
-// ---------- Utilitários ----------
-const normalizeEmail = (email) => String(email || '').trim().toLowerCase();
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const normalizeEmail = (email) => String(email || '').trim().toLowerCase();
 
-const toHex = (buf) =>
-  [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
-const fromHex = (hex) =>
-  new Uint8Array(hex.match(/.{2}/g).map((h) => parseInt(h, 16)));
+// ---------- Estado em memória ----------
+let user = null;
+let recovery = false; // true enquanto o usuário veio de um link "esqueci a senha" e ainda não definiu a nova senha
+let notice = ''; // aviso único para a tela de login (ex.: link inválido)
+const listeners = new Set();
+const emit = () => listeners.forEach((fn) => fn());
 
-async function hashPassword(password, saltHex) {
-  const salt = saltHex
-    ? fromHex(saltHex)
-    : crypto.getRandomValues(new Uint8Array(16));
-  const key = await crypto.subtle.importKey(
-    'raw',
-    new TextEncoder().encode(password),
-    'PBKDF2',
-    false,
-    ['deriveBits']
-  );
-  const bits = await crypto.subtle.deriveBits(
-    { name: 'PBKDF2', salt, iterations: 100000, hash: 'SHA-256' },
-    key,
-    256
-  );
-  return { hash: toHex(bits), salt: toHex(salt) };
+/** Só aceita um usuário com id/e-mail em texto; o nome vem do cadastro (ou do começo do e-mail). */
+function toUser(raw) {
+  if (!raw || typeof raw.id !== 'string' || typeof raw.email !== 'string' || !raw.id || !raw.email) return null;
+  const name = typeof raw.user_metadata?.name === 'string' ? raw.user_metadata.name.trim() : '';
+  return { id: raw.id, name: name || raw.email.split('@')[0], email: raw.email };
+}
+function setUser(raw) {
+  const next = toUser(raw);
+  const same = (!next && !user) || (next && user && next.id === user.id && next.name === user.name && next.email === user.email);
+  if (same) return;
+  user = next;
+  emit();
+}
+function setRecovery(value) {
+  if (recovery === value) return;
+  recovery = value;
+  emit();
+}
+
+export const currentUser = () => user;
+export const isRecovery = () => recovery;
+export const subscribe = (fn) => {
+  listeners.add(fn);
+  return () => listeners.delete(fn);
+};
+/** Devolve o aviso pendente (uma vez só). */
+export function takeNotice() {
+  const n = notice;
+  notice = '';
+  return n;
+}
+
+// ---------- Mensagens de erro (sem revelar se um e-mail existe) ----------
+const NET_MSG = 'Sem conexão com o servidor. Verifique a internet e tente de novo.';
+const RATE_MSG = 'Muitas tentativas. Aguarde alguns minutos e tente de novo.';
+const GENERIC_MSG = 'Não foi possível concluir agora. Tente novamente em instantes.';
+const isNetwork = (e) => !e?.status || e.name === 'AuthRetryableFetchError';
+const isRate = (e) => e?.status === 429 || /rate_limit/.test(e?.code || '');
+
+function formError(e) {
+  if (isNetwork(e)) return NET_MSG;
+  if (isRate(e)) return RATE_MSG;
+  return GENERIC_MSG;
 }
 
 // ---------- Validação ----------
+export function validatePassword(password) {
+  if (!password || password.length < 8) return 'A senha deve ter pelo menos 8 caracteres.';
+  if (!/[A-Za-z]/.test(password) || !/\d/.test(password)) return 'Use letras e números na senha.';
+  return '';
+}
+
 function validateRegistration({ name, email, password, confirm }) {
   const errors = {};
   if (!String(name || '').trim() || String(name).trim().length < 2)
     errors.name = 'Informe seu nome (mínimo 2 letras).';
+  else if (String(name).trim().length > 80) errors.name = 'O nome pode ter no máximo 80 letras.';
   if (!EMAIL_RE.test(normalizeEmail(email))) errors.email = 'Informe um e-mail válido.';
-  if (!password || password.length < 8)
-    errors.password = 'A senha deve ter pelo menos 8 caracteres.';
-  else if (!/[A-Za-z]/.test(password) || !/\d/.test(password))
-    errors.password = 'Use letras e números na senha.';
+  const pw = validatePassword(password);
+  if (pw) errors.password = pw;
   if (password !== confirm) errors.confirm = 'As senhas não coincidem.';
   return errors;
+}
+
+const noBackend = { ok: false, errors: { form: 'O servidor de contas não está configurado neste ambiente.' } };
+const redirectTo = () => `${window.location.origin}/`;
+
+// ---------- Início ----------
+const LEGACY_KEYS = ['painel:usuarios', 'painel:sessao']; // contas e sessão locais da versão anterior (sem servidor)
+
+/**
+ * Prepara a sessão antes da primeira tela: apaga o cadastro local antigo, conclui links de e-mail (?code=)
+ * e carrega o usuário. Nunca lança erro.
+ */
+export async function init() {
+  try {
+    LEGACY_KEYS.forEach((k) => { localStorage.removeItem(k); sessionStorage.removeItem(k); });
+  } catch { /* ignora */ }
+  if (!supabase) return;
+
+  const params = new URLSearchParams(window.location.search);
+  const fromLink = params.has('code') || params.has('error') || params.has('error_code');
+  const linkError = params.get('error_description');
+
+  supabase.auth.onAuthStateChange((event, session) => {
+    // sem chamadas ao supabase aqui dentro (podem travar); só atualiza o estado
+    if (event === 'PASSWORD_RECOVERY') setRecovery(true);
+    if (event === 'SIGNED_OUT') setRecovery(false);
+    setUser(session?.user ?? null);
+  });
+
+  try {
+    const { data } = await supabase.auth.getSession();
+    setUser(data?.session?.user ?? null);
+  } catch (e) {
+    console.error(e);
+  }
+
+  if (fromLink) {
+    // tira ?code=... e erros da barra de endereço, mantendo a rota (#...)
+    try { window.history.replaceState(null, '', window.location.pathname + window.location.hash); } catch { /* ignora */ }
+    if (!user) {
+      notice = linkError
+        ? 'Link inválido ou vencido. Peça um novo e-mail.'
+        : 'Não foi possível concluir pelo link. Abra-o no mesmo navegador em que fez o pedido. Se você já confirmou o e-mail, é só entrar.';
+    }
+  }
+
+  // confere em segundo plano se a conta ainda existe no servidor (sem travar a primeira tela nem deslogar offline)
+  if (user) {
+    supabase.auth.getUser().then(({ error }) => {
+      if (error && [401, 403, 404].includes(error.status)) logout();
+    }).catch(() => {});
+  }
 }
 
 // ---------- Operações ----------
 export async function register({ name, email, password, confirm }) {
   const errors = validateRegistration({ name, email, password, confirm });
   if (Object.keys(errors).length) return { ok: false, errors };
+  if (!supabase) return noBackend;
 
-  const users = read(USERS_KEY, []);
-  const mail = normalizeEmail(email);
-  if (users.some((u) => u.email === mail))
-    return { ok: false, errors: { email: 'Este e-mail já está cadastrado.' } };
-
-  const { hash, salt } = await hashPassword(password);
-  users.push({
-    id: crypto.randomUUID(),
-    name: String(name).trim(),
-    email: mail,
-    hash,
-    salt,
-    createdAt: Date.now(),
+  const { data, error } = await supabase.auth.signUp({
+    email: normalizeEmail(email),
+    password,
+    options: { data: { name: String(name).trim() }, emailRedirectTo: redirectTo() },
   });
-  if (!write(USERS_KEY, users))
-    return { ok: false, errors: { form: 'Não foi possível salvar o cadastro neste navegador.' } };
-
-  return { ok: true };
+  if (error) {
+    if (error.code === 'weak_password') return { ok: false, errors: { password: 'Senha fraca demais. Use mais caracteres, letras e números.' } };
+    if (error.code === 'validate_failed' || error.code === 'email_address_invalid')
+      return { ok: false, errors: { email: 'Informe um e-mail válido.' } };
+    return { ok: false, errors: { form: formError(error) } };
+  }
+  // Com confirmação de e-mail ligada, não vem sessão: a conta só vale depois do link enviado por e-mail.
+  // (E-mail já cadastrado devolve a mesma resposta, para não revelar quem tem conta.)
+  return { ok: true, signedIn: !!data.session };
 }
 
 export async function login({ email, password, remember }) {
   const mail = normalizeEmail(email);
   if (!EMAIL_RE.test(mail) || !password)
     return { ok: false, errors: { form: 'Informe e-mail e senha.' } };
+  if (!supabase) return noBackend;
 
-  const user = read(USERS_KEY, []).find((u) => u.email === mail);
-  // Mesma mensagem para e-mail inexistente ou senha errada (não revela qual existe)
-  const invalid = { ok: false, errors: { form: 'E-mail ou senha incorretos.' } };
-  if (!user) {
-    await hashPassword(password); // equaliza o tempo de resposta
-    return invalid;
+  setRemember(remember);
+  clearStoredSession(); // evita herdar o lugar de uma sessão antiga ("manter conectado" diferente)
+  const { data, error } = await supabase.auth.signInWithPassword({ email: mail, password });
+  if (error) {
+    if (error.code === 'email_not_confirmed')
+      return { ok: false, errors: { form: 'Confirme seu e-mail antes de entrar. Procure a mensagem que enviamos (e a caixa de spam).' } };
+    if (error.code === 'invalid_credentials' || error.status === 400)
+      return { ok: false, errors: { form: 'E-mail ou senha incorretos.' } };
+    return { ok: false, errors: { form: formError(error) } };
   }
-  const { hash } = await hashPassword(password, user.salt);
-  if (hash !== user.hash) return invalid;
-
-  const session = { id: user.id, name: user.name, email: user.email, at: Date.now() };
-  // "Lembrar de mim" -> localStorage; caso contrário -> sessionStorage
-  try {
-    localStorage.removeItem(SESSION_KEY);
-    sessionStorage.removeItem(SESSION_KEY);
-    (remember ? localStorage : sessionStorage).setItem(SESSION_KEY, JSON.stringify(session));
-  } catch {
-    return { ok: false, errors: { form: 'Não foi possível iniciar a sessão neste navegador.' } };
-  }
-  return { ok: true, user: session };
+  setUser(data.user);
+  if (!user) return { ok: false, errors: { form: GENERIC_MSG } };
+  return { ok: true, user };
 }
 
-export function currentUser() {
-  try {
-    const raw = sessionStorage.getItem(SESSION_KEY) || localStorage.getItem(SESSION_KEY);
-    return raw ? JSON.parse(raw) : null;
-  } catch {
-    return null;
-  }
+/** Pede o e-mail de "esqueci a senha". Responde igual exista a conta ou não. */
+export async function requestPasswordReset(email) {
+  const mail = normalizeEmail(email);
+  if (!EMAIL_RE.test(mail)) return { ok: false, error: 'Informe um e-mail válido.' };
+  if (!supabase) return { ok: false, error: noBackend.errors.form };
+  const { error } = await supabase.auth.resetPasswordForEmail(mail, { redirectTo: redirectTo() });
+  if (error && (isNetwork(error) || isRate(error))) return { ok: false, error: formError(error) };
+  return { ok: true };
 }
 
-/** Encerra a sessão guardada no navegador (a navegação para o login fica com o AuthProvider). */
-export function logout() {
-  try {
-    sessionStorage.removeItem(SESSION_KEY);
-    localStorage.removeItem(SESSION_KEY);
-  } catch {
-    /* ignora */
+/** Define a nova senha depois do link de recuperação. */
+export async function setNewPassword({ password, confirm }) {
+  const pw = validatePassword(password);
+  if (pw) return { ok: false, field: 'password', error: pw };
+  if (password !== confirm) return { ok: false, field: 'confirm', error: 'As senhas não coincidem.' };
+  if (!supabase) return { ok: false, error: noBackend.errors.form };
+  const { error } = await supabase.auth.updateUser({ password });
+  if (error) {
+    if (error.code === 'same_password') return { ok: false, field: 'password', error: 'Escolha uma senha diferente da atual.' };
+    if (error.code === 'weak_password') return { ok: false, field: 'password', error: 'Senha fraca demais. Use mais caracteres, letras e números.' };
+    return { ok: false, error: formError(error) };
   }
+  setRecovery(false);
+  return { ok: true };
 }
 
-/** Atualiza o nome do usuário logado (cadastro + sessão). */
-export function updateName(name) {
+/** Encerra a sessão neste aparelho. A navegação para o login fica com o AuthProvider. */
+export async function logout() {
+  setRecovery(false);
+  setUser(null);
+  try {
+    if (supabase) await supabase.auth.signOut({ scope: 'local' });
+  } catch (e) {
+    console.error(e);
+  }
+  clearAuthLeftovers();
+}
+
+/** Atualiza o nome (perfil no banco + dados da conta). */
+export async function updateName(name) {
   const clean = String(name || '').trim();
   if (clean.length < 2) return { ok: false, error: 'Informe seu nome (mínimo 2 letras).' };
-  const user = currentUser();
-  if (!user) return { ok: false, error: 'Sessão expirada. Entre novamente.' };
+  if (clean.length > 80) return { ok: false, error: 'O nome pode ter no máximo 80 letras.' };
+  if (!user || !supabase) return { ok: false, error: 'Sessão expirada. Entre novamente.' };
 
-  const users = read(USERS_KEY, []);
-  const record = users.find((u) => u.id === user.id);
-  if (record) {
-    record.name = clean;
-    if (!write(USERS_KEY, users)) return { ok: false, error: 'Não foi possível salvar neste navegador.' };
+  const previous = user.name;
+  const saved = await supabase.from('profiles').update({ name: clean }).eq('id', user.id);
+  if (saved.error) return { ok: false, error: saved.status === 0 ? NET_MSG : 'Não foi possível salvar o nome. Nada foi alterado.' }; // status 0 = sem rede
+
+  const { data, error } = await supabase.auth.updateUser({ data: { name: clean } });
+  if (error) {
+    await supabase.from('profiles').update({ name: previous }).eq('id', user.id); // desfaz: nada fica pela metade
+    return { ok: false, error: isNetwork(error) ? NET_MSG : 'Não foi possível salvar o nome. Nada foi alterado.' };
   }
-  try {
-    const store = sessionStorage.getItem(SESSION_KEY) ? sessionStorage : localStorage;
-    store.setItem(SESSION_KEY, JSON.stringify({ ...user, name: clean }));
-  } catch {
-    return { ok: false, error: 'Não foi possível atualizar a sessão.' };
-  }
+  setUser(data.user);
   return { ok: true };
 }
 
 // ---------- Dados por usuário ----------
-// Favoritos, relatos de lotação e paradas favoritas pertencem a cada conta: a chave vira
-// "<base>:<id do usuário>". Sem usuário logado não há o que ler nem gravar.
-// Migração: antes da v0.2.2 essas chaves eram globais (sem id). Os dados antigos passam para o
-// primeiro usuário que ler cada chave depois da atualização e a chave antiga é removida,
-// para que ninguém perca o que já tinha e nenhuma outra conta herde esses dados.
-const userKey = (base) => {
-  const user = currentUser();
-  return user ? `${base}:${user.id}` : null;
-};
+// Favoritos, viagem atual e paradas favoritas ainda ficam neste navegador (entrega 3 leva para a conta):
+// a chave vira "<base>:<id do usuário>". Sem usuário logado não há o que ler nem gravar.
+const userKey = (base) => (user ? `${base}:${user.id}` : null);
 
 export function readUserData(base, fallback) {
   const key = userKey(base);
   if (!key) return fallback;
   try {
-    let raw = localStorage.getItem(key);
-    if (raw === null) {
-      const legacy = localStorage.getItem(base);
-      if (legacy !== null) {
-        localStorage.setItem(key, legacy);
-        localStorage.removeItem(base);
-        raw = legacy;
-      }
-    }
+    const raw = localStorage.getItem(key);
     return raw === null ? fallback : JSON.parse(raw);
   } catch {
     return fallback;

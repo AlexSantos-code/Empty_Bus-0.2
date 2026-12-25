@@ -19,9 +19,10 @@ export default class ErrorBoundary extends Component {
   reload = () => window.location.reload();
 
   signOut = () => {
-    logout();
-    window.location.hash = '#login';
-    window.location.reload();
+    logout().finally(() => {
+      window.location.hash = '#login';
+      window.location.reload();
+    });
   };
 
   render() {

@@ -1,41 +1,18 @@
 import { useRef, useState } from 'react';
+import { PasswordField, TextField } from '../components/Fields.jsx';
+import { BACKEND_OK, takeNotice } from '../lib/auth.js';
 import { useAuth } from '../lib/AuthContext.jsx';
 
-const NO_CRYPTO_MSG = 'Este navegador/contexto não suporta criptografia. Abra a página via localhost ou HTTPS.';
-const CRYPTO_OK = typeof window !== 'undefined' && !!(window.crypto && crypto.subtle && crypto.randomUUID);
-
-function PasswordField({ id, name, autoComplete, placeholder, label, error, invalid }) {
-  const [show, setShow] = useState(false);
-  return (
-    <div className={`field${invalid ? ' invalid' : ''}`}>
-      <label htmlFor={id}>{label}</label>
-      <div className="password-wrap">
-        <input type={show ? 'text' : 'password'} id={id} name={name} autoComplete={autoComplete} placeholder={placeholder} required />
-        <button type="button" className="toggle-pass" aria-label={show ? 'Ocultar senha' : 'Mostrar senha'} onClick={() => setShow((s) => !s)}>
-          <i className={show ? 'fa-regular fa-eye-slash' : 'fa-regular fa-eye'}></i>
-        </button>
-      </div>
-      <small className="error">{error}</small>
-    </div>
-  );
-}
-
-function TextField({ id, name, type, autoComplete, placeholder, label, error, invalid, inputRef }) {
-  return (
-    <div className={`field${invalid ? ' invalid' : ''}`}>
-      <label htmlFor={id}>{label}</label>
-      <input ref={inputRef} type={type} id={id} name={name} autoComplete={autoComplete} placeholder={placeholder} required />
-      <small className="error">{error}</small>
-    </div>
-  );
-}
+const NO_BACKEND_MSG = 'O servidor de contas não está configurado neste ambiente.';
 
 /** Tela de login e cadastro (#login) */
 export default function Login() {
-  const { login, register } = useAuth();
-  const [tab, setTab] = useState('login');
-  const [message, setMessage] = useState(CRYPTO_OK ? '' : NO_CRYPTO_MSG);
-  const [busy, setBusy] = useState(null); // 'login' | 'register' | null
+  const { login, register, requestPasswordReset } = useAuth();
+  const [tab, setTab] = useState('login'); // 'login' | 'register' | 'forgot'
+  const [message, setMessage] = useState(() => (BACKEND_OK ? takeNotice() : NO_BACKEND_MSG));
+  const [busy, setBusy] = useState(null); // 'login' | 'register' | 'forgot' | null
+  const [forgotError, setForgotError] = useState('');
+  const forgotForm = useRef();
   const [loginErrors, setLoginErrors] = useState({});
   const [regErrors, setRegErrors] = useState({});
   const loginForm = useRef();
@@ -47,7 +24,8 @@ export default function Login() {
     setTab(which);
     setLoginErrors({});
     setRegErrors({});
-    if (which === 'register') setMessage(CRYPTO_OK ? '' : NO_CRYPTO_MSG);
+    setForgotError('');
+    setMessage(BACKEND_OK ? '' : NO_BACKEND_MSG);
   };
 
   const focusFirstInvalid = (form, errors) => {
@@ -69,7 +47,7 @@ export default function Login() {
 
   const onLogin = (e) => {
     e.preventDefault();
-    if (!CRYPTO_OK) return;
+    if (!BACKEND_OK) return;
     const form = loginForm.current;
     run('login', form, setLoginErrors, async () => {
       const data = new FormData(form);
@@ -90,7 +68,7 @@ export default function Login() {
 
   const onRegister = (e) => {
     e.preventDefault();
-    if (!CRYPTO_OK) return;
+    if (!BACKEND_OK) return;
     const form = regForm.current;
     run('register', form, setRegErrors, async () => {
       const data = new FormData(form);
@@ -107,14 +85,33 @@ export default function Login() {
       }
       const email = String(data.get('email')).trim();
       form.reset();
+      if (result.signedIn) return; // confirmação de e-mail desligada no servidor: o AuthProvider já abriu o app
       showTab('login');
       loginEmail.current.value = email;
-      setMessage('Conta criada com sucesso! Entre com seu e-mail e senha.');
+      setMessage(`Enviamos um e-mail de confirmação para ${email}. Abra o link e depois entre aqui (veja também a caixa de spam).`);
       document.getElementById('login-password')?.focus();
     });
   };
 
-  const warn = !CRYPTO_OK ? { background: '#FDECEA', color: '#B3261E' } : undefined;
+  const onForgot = (e) => {
+    e.preventDefault();
+    if (!BACKEND_OK) return;
+    run('forgot', forgotForm, () => {}, async () => {
+      const email = String(new FormData(forgotForm.current).get('email')).trim();
+      const result = await requestPasswordReset(email);
+      if (!result.ok) {
+        setForgotError(result.error);
+        return;
+      }
+      setForgotError('');
+      forgotForm.current.reset();
+      showTab('login');
+      loginEmail.current.value = email;
+      setMessage('Se este e-mail tiver conta, enviamos um link para criar uma nova senha. Veja também a caixa de spam.');
+    });
+  };
+
+  const warn = !BACKEND_OK ? { background: '#FDECEA', color: '#B3261E' } : undefined;
 
   return (
     <main id="screen-login" className="app-container auth-screen">
@@ -127,7 +124,7 @@ export default function Login() {
       <div className="auth-card">
         <div className="tabs" role="tablist">
           <button type="button" className={`tab${isLogin ? ' active' : ''}`} role="tab" id="tab-login" aria-selected={isLogin} aria-controls="form-login" onClick={() => showTab('login')}>Entrar</button>
-          <button type="button" className={`tab${isLogin ? '' : ' active'}`} role="tab" id="tab-register" aria-selected={!isLogin} aria-controls="form-register" onClick={() => showTab('register')}>Cadastrar</button>
+          <button type="button" className={`tab${tab === 'register' ? ' active' : ''}`} role="tab" id="tab-register" aria-selected={tab === 'register'} aria-controls="form-register" onClick={() => showTab('register')}>Cadastrar</button>
         </div>
 
         <p id="auth-message" className="auth-message" role="status" aria-live="polite" style={warn} hidden={!message}>{message}</p>
@@ -136,21 +133,30 @@ export default function Login() {
         <form id="form-login" ref={loginForm} className="auth-form" role="tabpanel" aria-labelledby="tab-login" noValidate hidden={!isLogin} onSubmit={onLogin}>
           <TextField id="login-email" name="email" type="email" autoComplete="email" placeholder="voce@email.com" label="E-mail" error={loginErrors.email} invalid={!!loginErrors.email} inputRef={loginEmail} />
           <PasswordField id="login-password" name="password" autoComplete="current-password" placeholder="Sua senha" label="Senha" error={loginErrors.password} invalid={!!loginErrors.password} />
+          <button type="button" className="link-btn" id="esqueci-senha" onClick={() => showTab('forgot')}>Esqueci minha senha</button>
           <label className="remember">
             <input type="checkbox" name="remember" /> Manter conectado
           </label>
           <small className="error form-error">{loginErrors.form}</small>
-          <button type="submit" className="submit-btn" disabled={!CRYPTO_OK || busy === 'login'}>{busy === 'login' ? 'Aguarde...' : 'Entrar'}</button>
+          <button type="submit" className="submit-btn" disabled={!BACKEND_OK || busy === 'login'}>{busy === 'login' ? 'Aguarde...' : 'Entrar'}</button>
         </form>
 
         {/* CADASTRO */}
-        <form id="form-register" ref={regForm} className="auth-form" role="tabpanel" aria-labelledby="tab-register" noValidate hidden={isLogin} onSubmit={onRegister}>
+        <form id="form-register" ref={regForm} className="auth-form" role="tabpanel" aria-labelledby="tab-register" noValidate hidden={tab !== 'register'} onSubmit={onRegister}>
           <TextField id="reg-name" name="name" type="text" autoComplete="name" placeholder="Seu nome" label="Nome" error={regErrors.name} invalid={!!regErrors.name} />
           <TextField id="reg-email" name="email" type="email" autoComplete="email" placeholder="voce@email.com" label="E-mail" error={regErrors.email} invalid={!!regErrors.email} />
           <PasswordField id="reg-password" name="password" autoComplete="new-password" placeholder="Mínimo 8 caracteres, letras e números" label="Senha" error={regErrors.password} invalid={!!regErrors.password} />
           <TextField id="reg-confirm" name="confirm" type="password" autoComplete="new-password" placeholder="Repita a senha" label="Confirmar senha" error={regErrors.confirm} invalid={!!regErrors.confirm} />
           <small className="error form-error">{regErrors.form}</small>
-          <button type="submit" className="submit-btn" disabled={!CRYPTO_OK || busy === 'register'}>{busy === 'register' ? 'Aguarde...' : 'Criar conta'}</button>
+          <button type="submit" className="submit-btn" disabled={!BACKEND_OK || busy === 'register'}>{busy === 'register' ? 'Aguarde...' : 'Criar conta'}</button>
+        </form>
+
+        {/* ESQUECI A SENHA */}
+        <form id="form-forgot" ref={forgotForm} className="auth-form" noValidate hidden={tab !== 'forgot'} onSubmit={onForgot}>
+          <p className="auth-hint">Informe o e-mail da conta. Enviaremos um link para criar uma nova senha.</p>
+          <TextField id="forgot-email" name="email" type="email" autoComplete="email" placeholder="voce@email.com" label="E-mail" error={forgotError} invalid={!!forgotError} />
+          <button type="submit" className="submit-btn" disabled={!BACKEND_OK || busy === 'forgot'}>{busy === 'forgot' ? 'Aguarde...' : 'Enviar link'}</button>
+          <button type="button" className="link-btn" id="forgot-voltar" onClick={() => showTab('login')}>Voltar para entrar</button>
         </form>
       </div>
     </main>

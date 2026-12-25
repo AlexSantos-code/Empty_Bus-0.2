@@ -1,13 +1,13 @@
-# Backend (Supabase) — entrega 1 de 4
+# Backend (Supabase) — entregas 1 e 2 de 4
 
 Esta pasta guarda o banco de dados do Empty-Bus: tabelas, regras de acesso (RLS) e testes.
-**Nesta versão o app ainda não usa o backend**: nada muda para quem usa o site.
+Desde a v0.2.27 o app usa o **Supabase Auth** para cadastro, login e recuperação de senha. Favoritos, viagem e foto ainda ficam no navegador (entrega 3).
 
 ## O que a migração cria (`migrations/20261224120000_base.sql`)
 
 | Objeto | Para quê | Quem acessa |
 |---|---|---|
-| `profiles` | nome, telefone, endereço e caminho da foto | só o dono (ler e editar) |
+| `profiles` | nome e caminho da foto (telefone e endereço saíram na migração 2) | só o dono (ler; editar só nome e foto) |
 | `favorites` | linhas favoritas (máx. 400 por usuário) | só o dono |
 | `rides` | viagem em andamento (vale 3 h; horário do servidor) | leitura e remoção só pelo dono; gravação só pelas funções `board_ride` e `change_ride_posture` |
 | bucket `avatars` | foto de perfil (privada, até 500 KB, só JPEG) | só o dono, em `<id>/foto.jpg` |
@@ -17,10 +17,20 @@ O papel `anon` não tem acesso a nenhuma tabela. **Nunca** coloque a chave `serv
 
 ## Como aplicar (projeto de desenvolvimento primeiro)
 
-1. No Supabase, abra o projeto **dev** → *SQL Editor* → *New query*.
-2. Cole o conteúdo de `migrations/20261224120000_base.sql` e clique em *Run*. Pode rodar de novo sem problema (é idempotente).
-3. Confira em *Table Editor* que `profiles`, `favorites` e `rides` aparecem com o cadeado (RLS) ligado, e em *Storage* o bucket `avatars` privado.
-4. Só depois de validar no dev, repita no projeto de produção.
+Cada arquivo de `migrations/` roda **uma vez, na ordem do nome**:
+
+1. `20261224120000_base.sql` (tabelas, regras de acesso e bucket de fotos)
+2. `20261224180000_perfil_so_nome.sql` (remove telefone e endereço do perfil)
+
+Para cada um: no Supabase, projeto **dev** → *SQL Editor* → *New query* → cole o arquivo → *Run*. Depois confira no *Table Editor* que `profiles`, `favorites` e `rides` têm o cadeado (RLS) ligado e que `profiles` só tem `id`, `name`, `photo_path`, `created_at` e `updated_at`; em *Storage*, o bucket `avatars` privado. Só depois de validar no dev, repita no projeto de produção.
+
+## Configuração do Auth (painel do Supabase)
+
+Em **Authentication**:
+
+- **Sign In / Providers > Email**: *Confirm email* ligado; senha mínima **8** e exigir letras e números.
+- **URL Configuration**: *Site URL* = endereço do Vercel; em *Redirect URLs*, adicione `https://SEU-SITE.vercel.app/**`, o endereço dos previews (`https://*-SEU-USUARIO.vercel.app/**`) e `http://localhost:5173/**`. O app usa `redirect_to = <endereço>/` (sem `#`), e os links dos e-mails voltam com `?code=...`.
+- **Emails**: o envio embutido do Supabase é só para testes (poucos e-mails por hora). Para uso real, configure um SMTP próprio. O texto dos e-mails (*Confirm signup*, *Reset password*) pode ser traduzido ali.
 
 ## Como rodar os testes (opcional, local)
 
@@ -31,4 +41,4 @@ PGHOST=127.0.0.1 PGPORT=5432 PGUSER=postgres python3 supabase/tests/run_rls_test
 ```
 
 `tests/shim.sql` imita só o necessário do Supabase (papéis, `auth.users`, `auth.uid()`, `storage`). **Nunca rode o shim num projeto Supabase real.**
-São 65 verificações: dois usuários e um anônimo, limites, erros esperados e auditorias gerais (RLS em todas as tabelas, nenhuma função executável pelo anônimo).
+São 68 verificações: dois usuários e um anônimo, limites, erros esperados e auditorias gerais (RLS em todas as tabelas, nenhuma função executável pelo anônimo).

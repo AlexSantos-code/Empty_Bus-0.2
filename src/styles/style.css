@@ -212,6 +212,21 @@ body { background-color: #6f10ad; min-height: 100dvh; }
     cursor: pointer;
 }
 
+.link-btn {
+    background: none;
+    border: none;
+    padding: 4px 0;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    color: #7B2CBF;
+    text-align: left;
+    cursor: pointer;
+    text-decoration: underline;
+}
+.link-btn:focus-visible { outline: 2px solid #7B2CBF; outline-offset: 2px; border-radius: 4px; }
+.auth-hint { margin: 0; font-size: 13px; line-height: 1.4; color: #444; }
+
 .submit-btn {
     height: 48px;
     border: none;
@@ -698,6 +713,9 @@ body { background-color: #6f10ad; min-height: 100dvh; }
 [data-tema="escuro"] .field.invalid input { border-color: #ff8a80; }
 [data-tema="escuro"] .toggle-pass { color: #c58bff; }
 [data-tema="escuro"] .remember { color: #b9aed0; }
+[data-tema="escuro"] .link-btn { color: #c58bff; }
+[data-tema="escuro"] .link-btn:focus-visible { outline-color: #c58bff; }
+[data-tema="escuro"] .auth-hint { color: #b9aed0; }
 [data-tema="escuro"] .error { color: #ff8a80; }
 
 /* detalhe da linha */

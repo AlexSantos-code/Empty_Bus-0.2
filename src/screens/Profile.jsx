@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import Icon from '../components/Icon.jsx';
 import { useAuth } from '../lib/AuthContext.jsx';
 import { getPreviousName } from '../lib/router.js';
-import { readProfile, saveProfile, writeProfile } from '../lib/profile.js';
+import { readProfile, writeProfile } from '../lib/profile.js';
 import { useToast } from '../lib/ToastContext.jsx';
 
 function InfoRow({ icon, title, value, onClick, id }) {
@@ -22,8 +22,9 @@ export default function Profile() {
   const [profile, setProfile] = useState(() => readProfile(user));
   const [editing, setEditing] = useState(false);
   const [focusId, setFocusId] = useState('pf-name');
-  const [form, setForm] = useState({ name: '', phone: '', address: '' });
+  const [form, setForm] = useState({ name: '' });
   const [err, setErr] = useState('');
+  const [saving, setSaving] = useState(false);
   const fileRef = useRef();
   const backHref = getPreviousName() === 'config' ? '#config' : '#inicio';
 
@@ -33,7 +34,7 @@ export default function Profile() {
   }, [editing, focusId]);
 
   const startEdit = (field = 'name') => {
-    setForm({ name: user.name, phone: profile.phone || '', address: profile.address || '' });
+    setForm({ name: user.name });
     setErr('');
     setFocusId(`pf-${field}`);
     setEditing(true);
@@ -45,25 +46,24 @@ export default function Profile() {
     if (id) document.getElementById(id)?.focus();
   };
 
-  const onSubmit = (e) => {
+  const onSubmit = async (e) => {
     e.preventDefault();
     const name = form.name.trim();
-    const phone = form.phone.trim();
-    const address = form.address.trim();
-    const digits = phone.replace(/\D/g, '');
-
     if (name.length < 2) return fail('Informe seu nome (mínimo 2 letras).', 'pf-name');
-    if (phone && !/^[\d\s()+-]+$/.test(phone)) return fail('Telefone inválido. Use só números, espaços, ( ) e -.', 'pf-phone');
-    if (phone && (digits.length < 10 || digits.length > 11)) return fail('Telefone inválido. Use DDD + número.', 'pf-phone');
 
-    const saved = saveProfile(user, { name, phone, address }, updateName);
-    if (!saved.ok) return fail(saved.error, saved.field);
-    const next = saved.profile;
-
-    setProfile(next);
-    setEditing(false);
-    setErr('');
-    showToast('Perfil atualizado');
+    setSaving(true);
+    try {
+      const saved = await updateName(name);
+      if (!saved.ok) return fail(saved.error, 'pf-name');
+      setEditing(false);
+      setErr('');
+      showToast('Perfil atualizado');
+    } catch (error) {
+      console.error(error);
+      fail('Ocorreu um erro inesperado. Tente novamente.');
+    } finally {
+      setSaving(false);
+    }
   };
 
   // Foto reduzida para 256x256 e guardada no navegador
@@ -116,13 +116,11 @@ export default function Profile() {
           <div className="cf-grp">
             <InfoRow icon="user" title="Nome" id="pv-name" value={user.name} onClick={() => startEdit('name')} />
             <InfoRow icon="mail" title="E-mail" id="pv-email" value={user.email} onClick={() => showToast('O e-mail da conta não pode ser alterado por aqui')} />
-            <InfoRow icon="phone" title="Telefone" id="pv-phone" value={profile.phone || 'Adicionar telefone'} onClick={() => startEdit('phone')} />
           </div>
 
           <h3 className="cf-s">Preferências</h3>
           <div className="cf-grp">
             <a className="cf-row" href="#linhas?filtro=fav"><span className="cf-ic"><Icon id="star" /></span><span className="cf-tx"><b>Linhas favoritas</b><small>Gerencie suas linhas preferidas</small></span><Icon id="chev" /></a>
-            <InfoRow icon="pin" title="Endereço padrão" id="pv-address" value={profile.address || 'Defina um endereço padrão'} onClick={() => startEdit('address')} />
           </div>
 
           <button type="button" className="cf-wide" id="perfil-edit" onClick={() => startEdit('name')}><Icon id="edit" /> Editar perfil</button>
@@ -130,14 +128,12 @@ export default function Profile() {
 
         <form id="perfil-form" className="cf-form" noValidate hidden={!editing} onSubmit={onSubmit}>
           <h3 className="cf-s">Editar perfil</h3>
-          <div className="cf-field"><label htmlFor="pf-name">Nome</label><input id="pf-name" type="text" autoComplete="name" maxLength={60} value={form.name} onChange={set('name')} /></div>
+          <div className="cf-field"><label htmlFor="pf-name">Nome</label><input id="pf-name" type="text" autoComplete="name" maxLength={80} value={form.name} onChange={set('name')} /></div>
           <div className="cf-field"><label htmlFor="pf-email">E-mail</label><input id="pf-email" type="email" disabled value={user.email} readOnly /></div>
-          <div className="cf-field"><label htmlFor="pf-phone">Telefone</label><input id="pf-phone" type="tel" autoComplete="tel" inputMode="tel" placeholder="(81) 91234-5678" maxLength={20} value={form.phone} onChange={set('phone')} /></div>
-          <div className="cf-field"><label htmlFor="pf-address">Endereço padrão</label><input id="pf-address" type="text" autoComplete="street-address" placeholder="Rua, número, bairro" maxLength={120} value={form.address} onChange={set('address')} /></div>
           <small className="cf-err" id="pf-err" role="alert">{err}</small>
           <div className="cf-actions">
             <button type="button" className="cf-wide ghost" id="pf-cancel" onClick={() => { setEditing(false); setErr(''); }}>Cancelar</button>
-            <button type="submit" className="cf-wide solid">Salvar</button>
+            <button type="submit" className="cf-wide solid" disabled={saving}>{saving ? 'Salvando...' : 'Salvar'}</button>
           </div>
         </form>
       </section>

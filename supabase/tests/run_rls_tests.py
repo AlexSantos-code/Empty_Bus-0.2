@@ -16,6 +16,7 @@ from pathlib import Path
 
 AQUI = Path(__file__).resolve().parent
 MIGRACAO = AQUI.parent / 'migrations' / '20261224120000_base.sql'
+MIGRACAO2 = AQUI.parent / 'migrations' / '20261224180000_perfil_so_nome.sql'
 SHIM = AQUI / 'shim.sql'
 DB = 'emptybus_test'
 ENV = {**os.environ, 'PGHOST': os.environ.get('PGHOST', '127.0.0.1'), 'PGUSER': os.environ.get('PGUSER', 'postgres')}
@@ -62,11 +63,17 @@ def main():
         r = subprocess.run(['psql', '-X', '-q', '-v', 'ON_ERROR_STOP=1', '-d', 'postgres', '-c', cmd], capture_output=True, text=True, env=ENV)
         if r.returncode:
             sys.exit('não consegui preparar o banco de teste: confira PGHOST/PGPORT/PGUSER\n' + r.stderr)
+    def aplica(arq):
+        return subprocess.run(['psql', '-X', '-q', '-v', 'ON_ERROR_STOP=1', '-d', DB, '-f', str(arq)], capture_output=True, text=True, env=ENV)
     for arq in (SHIM, MIGRACAO):
-        r = subprocess.run(['psql', '-X', '-q', '-v', 'ON_ERROR_STOP=1', '-d', DB, '-f', str(arq)], capture_output=True, text=True, env=ENV)
+        r = aplica(arq)
         ck(f'aplica {arq.name}', r.returncode == 0, r.stderr[:300])
-    r = subprocess.run(['psql', '-X', '-q', '-v', 'ON_ERROR_STOP=1', '-d', DB, '-f', str(MIGRACAO)], capture_output=True, text=True, env=ENV)
-    ck('a migração pode rodar de novo (idempotente)', r.returncode == 0, r.stderr[:300])
+    r = aplica(MIGRACAO)
+    ck('a migração base pode rodar de novo (idempotente)', r.returncode == 0, r.stderr[:300])
+    r = aplica(MIGRACAO2)
+    ck(f'aplica {MIGRACAO2.name}', r.returncode == 0, r.stderr[:300])
+    r = aplica(MIGRACAO2)
+    ck('a migração do perfil pode rodar de novo (idempotente)', r.returncode == 0, r.stderr[:300])
 
     # ------------------------------------------------ cadastro -> perfil
     adm(f"insert into auth.users (id,email,raw_user_meta_data) values ('{A}','ana@teste.com','{{\"name\":\"Ana Souza\"}}'), ('{B}','bia@teste.com','{{\"name\":\"Bia Lima\"}}');", DB)
@@ -92,9 +99,10 @@ def main():
     ck('A não cria perfil à mão', como(A, f"insert into public.profiles (id,name) values ('{uuid.uuid4()}','Fantasma')")[0] == '42501')
     ck('A não apaga perfil', como(A, 'delete from public.profiles')[0] == '42501')
     ck('nome de 1 letra é recusado', como(A, "update public.profiles set name='x'")[0] == '23514')
-    ck('telefone inválido é recusado', como(A, "update public.profiles set phone='abc<script>'")[0] == '23514')
-    ck('telefone com DDD é aceito', como(A, "update public.profiles set phone='(81) 98888-7777'")[0] is None)
-    ck('endereço acima de 200 caracteres é recusado', como(A, f"update public.profiles set address='{'x' * 201}'")[0] == '23514')
+    ck('telefone e endereço não existem mais no perfil', adm("select count(*) from information_schema.columns where table_schema='public' and table_name='profiles' and column_name in ('phone','address')", DB)[1] == ['0'])
+    ck('gravar telefone é recusado (coluna inexistente)', como(A, "update public.profiles set phone='(81) 98888-7777'")[0] == '42703')
+    ck('A troca o próprio nome', como(A, "update public.profiles set name='Ana S.' where id='" + A + "'")[0] is None)
+    ck('A só pode editar nome e foto (privilégios de coluna)', adm("select string_agg(column_name, ',' order by column_name) from information_schema.column_privileges where table_schema='public' and table_name='profiles' and grantee='authenticated' and privilege_type='UPDATE'", DB)[1] == ['name,photo_path'])
     ck('foto só no caminho do próprio usuário', como(A, f"update public.profiles set photo_path='{B}/foto.jpg'")[0] == '23514')
     ck('foto no caminho certo é aceita', como(A, f"update public.profiles set photo_path='{A}/foto.jpg'")[0] is None)
     ck('updated_at muda ao atualizar', adm(f"select updated_at > created_at from public.profiles where id='{A}'", DB)[1] == ['t'])
