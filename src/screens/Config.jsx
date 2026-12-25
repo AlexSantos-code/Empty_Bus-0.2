@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import Icon from '../components/Icon.jsx';
 import { useAuth } from '../lib/AuthContext.jsx';
 import { applyTheme, LOC_KEY, store, THEME_KEY } from '../lib/store.js';
@@ -33,10 +33,53 @@ function Switch({ icon, title, sub, id, checked, onChange }) {
 
 /** Configurações (#config) */
 export default function Config() {
-  const { logout } = useAuth();
+  const { logout, exportMyData, deleteAccount } = useAuth();
   const { showToast } = useToast();
   const [dark, setDark] = useState(() => store.get(THEME_KEY) === 'escuro');
   const [loc, setLoc] = useState(() => store.get(LOC_KEY) !== '0');
+
+  const [busy, setBusy] = useState(null); // 'export' | 'delete' | null
+  const [askDelete, setAskDelete] = useState(false);
+  const [delError, setDelError] = useState('');
+  const delForm = useRef();
+
+  const onExport = async () => {
+    setBusy('export');
+    try {
+      const r = await exportMyData();
+      if (!r.ok) { showToast(r.error); return; }
+      const blob = new Blob([JSON.stringify(r.data, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `empty-bus-meus-dados-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast('Arquivo com os seus dados gerado');
+    } catch (e) {
+      console.error(e);
+      showToast('Não foi possível gerar o arquivo agora.');
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const onDelete = async (e) => {
+    e.preventDefault();
+    setBusy('delete');
+    setDelError('');
+    try {
+      const r = await deleteAccount(String(new FormData(delForm.current).get('password') || ''));
+      if (!r.ok) setDelError(r.error);
+    } catch (err) {
+      console.error(err);
+      setDelError('Ocorreu um erro inesperado. Tente novamente.');
+    } finally {
+      setBusy(null);
+    }
+  };
 
   const onDark = (on) => {
     setDark(on);
@@ -59,9 +102,34 @@ export default function Config() {
         <h3 className="cf-s">Conta</h3>
         <div className="cf-grp">
           <Row icon="user" title="Perfil" sub="Veja e edite suas informações" href="#perfil" />
-          <Row icon="lock" title="Privacidade" sub="Gerencie seus dados" toast="Privacidade: em breve" />
           <Row icon="bell" title="Notificações" sub="Escolha o que receber" toast="Notificações: em breve" />
         </div>
+
+        <h3 className="cf-s">Privacidade e dados</h3>
+        <div className="cf-grp">
+          <Row icon="lock" title="Política de Privacidade" sub="Quais dados guardamos e por quê" href="#privacidade" />
+          <button className="cf-row" type="button" id="cf-export" disabled={busy === 'export'} onClick={onExport}>
+            <span className="cf-ic"><Icon id="info" /></span>
+            <span className="cf-tx"><b>Exportar meus dados</b><small>{busy === 'export' ? 'Gerando o arquivo...' : 'Baixe uma cópia (arquivo JSON)'}</small></span>
+            <Icon id="chev" />
+          </button>
+          <button className="cf-row cf-danger" type="button" id="cf-excluir" aria-expanded={askDelete} onClick={() => { setAskDelete((v) => !v); setDelError(''); }}>
+            <span className="cf-ic"><Icon id="flag" /></span>
+            <span className="cf-tx"><b>Excluir minha conta</b><small>Apaga tudo, sem volta</small></span>
+            <Icon id="chev" />
+          </button>
+        </div>
+        {askDelete && (
+          <form id="form-excluir" ref={delForm} className="cf-del" noValidate onSubmit={onDelete}>
+            <p><b>Esta ação não pode ser desfeita.</b> Serão apagados a conta, o perfil, a foto, as linhas e paradas favoritas e a viagem atual. Para confirmar, digite a sua senha.</p>
+            <div className="cf-field"><label htmlFor="del-password">Senha</label><input type="password" id="del-password" name="password" autoComplete="current-password" required /></div>
+            <small className="error" id="del-error" role="alert">{delError}</small>
+            <div className="cf-actions">
+              <button type="submit" className="cf-wide danger" disabled={busy === 'delete'}>{busy === 'delete' ? 'Excluindo...' : 'Excluir definitivamente'}</button>
+              <button type="button" className="cf-wide ghost" onClick={() => { setAskDelete(false); setDelError(''); }}>Cancelar</button>
+            </div>
+          </form>
+        )}
 
         <h3 className="cf-s">Aplicativo</h3>
         <div className="cf-grp">

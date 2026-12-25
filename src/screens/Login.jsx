@@ -149,7 +149,10 @@ export default function Login() {
           <TextField id="reg-confirm" name="confirm" type="password" autoComplete="new-password" placeholder="Repita a senha" label="Confirmar senha" error={regErrors.confirm} invalid={!!regErrors.confirm} />
           <small className="error form-error">{regErrors.form}</small>
           <button type="submit" className="submit-btn" disabled={!BACKEND_OK || busy === 'register'}>{busy === 'register' ? 'Aguarde...' : 'Criar conta'}</button>
+          <p className="auth-hint">Ao criar a conta você concorda com a <a href="#privacidade">Política de Privacidade</a>.</p>
         </form>
+
+        <p className="auth-hint auth-legal"><a href="#privacidade">Política de Privacidade</a></p>
 
         {/* ESQUECI A SENHA */}
         <form id="form-forgot" ref={forgotForm} className="auth-form" noValidate hidden={tab !== 'forgot'} onSubmit={onForgot}>

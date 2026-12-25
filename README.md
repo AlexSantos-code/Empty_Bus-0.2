@@ -4,13 +4,14 @@ Protótipo web/mobile (largura máxima de 430 px) para acompanhar linhas de ôni
 
 > Status: protótipo/demonstração. Linhas, paradas, itinerários e trajetos são **reais** (GTFS do Grande Recife); a lotação é **simulada** e a espera é **estimada** pelos horários do feed. Os dados do usuário ficam no navegador (`localStorage`). Veja [`error.md`](error.md) para os problemas identificados e o andamento das correções.
 >
-> **Versão atual: v0.2.28** · veja o [histórico de versões](#histórico-de-versões).
+> **Versão atual: v0.2.29** · veja o [histórico de versões](#histórico-de-versões).
 >
 > Desde a v0.2.6 o projeto usa **Vite + React (JavaScript)**. A aparência e o comportamento são os mesmos da v0.2.5.
 
 ## Funcionalidades
 
 - **Conta (Supabase):** cadastro com confirmação de e-mail, login, "Esqueci minha senha" e opção "Manter conectado". As senhas ficam só no servidor.
+- **Privacidade (LGPD):** Política de Privacidade (`#privacidade`, aberta também sem login), **Exportar meus dados** (arquivo JSON) e **Excluir minha conta** (pede a senha; apaga conta, perfil, foto, favoritos e viagem). Ao sair, as cópias locais dos dados saem do aparelho.
 - **Dados na conta:** linhas favoritas, paradas favoritas, viagem atual e foto de perfil são salvos na conta e aparecem em qualquer aparelho. Sem internet o app abre com a última cópia e avisa que não consegue salvar.
 - **Início:** saudação por horário, busca e os próximos ônibus com espera estimada e lotação (Vazio / Moderado / Cheio).
 - **Linhas de ônibus:** as 400 linhas reais do Grande Recife (lista de 40 em 40 com "Mostrar mais"), busca por número, nome, destino ou parada, filtros (Todas / Mais próximos / Favoritos) e favoritar linhas.
@@ -56,11 +57,11 @@ empty-bus/
 │   │   ├── text.js           # normalize (busca sem acento/maiúscula)
 │   │   └── version.js        # APP_VERSION (vem do package.json)
 │   ├── components/       # BusItem, Icon, LoadState, ErrorBoundary, Fields (campos de formulário)
-│   └── screens/          # Login, ResetPassword, Main (início e linhas), Bus, MapScreen, Config, Profile, Report
+│   └── screens/          # Login, ResetPassword, Privacy, Main (início e linhas), Bus, MapScreen, Config, Profile, Report
 ├── scripts/reduzir_gtfs.py  # reduz o feed GTFS e valida route_url antes de gerar os JSON
 ├── tests/                   # testes automatizados das validações de URL (Node e Python)
 ├── .env.example             # nomes das variáveis do Supabase (copie para .env.local)
-├── supabase/                # banco do backend: migrations/ (aplicadas à mão no SQL Editor), tests/ (85 testes de RLS) e README próprio
+├── supabase/                # banco do backend: migrations/ (aplicadas à mão no SQL Editor), tests/ (94 testes de RLS) e README próprio
 ├── error.md              # erros e problemas encontrados na revisão
 └── README.md
 ```
@@ -163,6 +164,8 @@ O `vercel.json` envia, em todas as páginas: **Content-Security-Policy** (script
 | `painel:relatos:<id>` | cópia da viagem atual: linha, sentado(a)/em pé e horário (termina sozinha em 3 h) |
 | `painel:*:sync:<id>` | marca de que os favoritos deste navegador já subiram para a conta |
 
+Ao **sair da conta** todas essas cópias (as terminadas em `:<id>`) são apagadas do aparelho; ao abrir o app, cópias de outras contas também são apagadas. Tema e localização (preferências do aparelho) ficam.
+
 As cópias servem para abrir rápido e funcionar sem rede; quando há conexão, a conta (servidor) prevalece. Favoritos que só existiam neste navegador (da v0.2.27) sobem para a conta uma única vez. Dados de contas locais antigas (versões até a v0.2.26) não são importados.
 | `painel:tema` / `painel:localizacao` | preferências de tema e localização (são do aparelho: valem para todas as contas deste navegador) |
 
@@ -179,6 +182,7 @@ As cópias servem para abrir rápido e funcionar sem rede; quando há conexão, 
 
 | Versão | O que mudou |
 |--------|-------------|
+| **v0.2.29** | Backend, entrega 4 de 4 (`error.md` 3.1 ✅): Política de Privacidade, **exportar meus dados** e **excluir minha conta** (confirmação por senha; função `delete_my_account` no banco, sem chave secreta nem Edge Function); sair da conta apaga as cópias locais e o app limpa cópias de contas antigas ao abrir. Mapa: o cartão da linha buscada tem a mesma largura e posição da barra de busca, o nome da linha aparece inteiro e os botões flutuantes descem para não cobrir o "Detalhes" (`error.md` 1.27). Migração `20261225100000_excluir_conta.sql`. |
 | **v0.2.28** | Backend, entrega 3 de 4 (`error.md` 3.1): linhas favoritas, **paradas favoritas**, viagem atual e foto de perfil passam a ficar na conta (valem em qualquer aparelho; sem rede o app usa a última cópia e avisa que não salvou). Perfil ganha "Paradas favoritas" (atalho para a lista no mapa) e o botão do mapa passa a se chamar "Favoritas". Migração `20261224230000_paradas_favoritas.sql`: tabela `favorite_stops` e códigos de linha de até 20 caracteres (as linhas `METRO_CENTRO1/2` têm 13). |
 | **v0.2.27** | Backend, entrega 2 de 4 (`error.md` 3.1, 1.24, 1.25, 3.2 parcial, 3.5): cadastro e login pelo Supabase com confirmação de e-mail, "esqueci minha senha" e tela de nova senha; sessão validada no servidor; contas locais antigas deixam de existir; perfil só com nome (telefone e endereço removidos, migração `20261224180000_perfil_so_nome.sql`); CSP libera `*.supabase.co`. Exige as variáveis `VITE_SUPABASE_URL` e `VITE_SUPABASE_KEY` no Vercel. |
 | **v0.2.26** | Backend, entrega 1 de 4 (`error.md` 3.1): `supabase/` com migração SQL (perfil, favoritos, viagem atual, bucket privado de fotos), regras de acesso por usuário (RLS) e 65 testes. **O app não mudou:** o login continua local até a entrega 2. A migração é aplicada à mão no SQL Editor do Supabase (projeto de desenvolvimento primeiro). |

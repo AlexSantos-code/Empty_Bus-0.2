@@ -6,6 +6,7 @@
  * preenchida por init() antes da primeira tela e mantida por onAuthStateChange.
  * Quem usa na interface é o AuthProvider (src/lib/AuthContext.jsx).
  */
+import * as Cloud from './cloud.js';
 import { BACKEND_OK, clearAuthLeftovers, clearStoredSession, setRemember, supabase } from './supabase.js';
 
 export const HOME_PAGE = '#inicio';
@@ -57,6 +58,7 @@ export function takeNotice() {
 const NET_MSG = 'Sem conexão com o servidor. Verifique a internet e tente de novo.';
 const RATE_MSG = 'Muitas tentativas. Aguarde alguns minutos e tente de novo.';
 const GENERIC_MSG = 'Não foi possível concluir agora. Tente novamente em instantes.';
+const looksOffline = (e) => e instanceof TypeError || /fetch|network|failed to/i.test(e?.message || ''); // erros do banco/storage não trazem status
 const isNetwork = (e) => !e?.status || e.name === 'AuthRetryableFetchError';
 const isRate = (e) => e?.status === 429 || /rate_limit/.test(e?.code || '');
 
@@ -99,6 +101,7 @@ export async function init() {
   try {
     LEGACY_KEYS.forEach((k) => { localStorage.removeItem(k); sessionStorage.removeItem(k); });
   } catch { /* ignora */ }
+  // (a limpeza das cópias locais roda depois de carregar a sessão: veja o fim de init)
   if (!supabase) return;
 
   const params = new URLSearchParams(window.location.search);
@@ -129,12 +132,27 @@ export async function init() {
     }
   }
 
+  purgeLocalData(user?.id ?? null); // cópias de contas antigas ou de quem saiu não ficam no aparelho
+
   // confere em segundo plano se a conta ainda existe no servidor (sem travar a primeira tela nem deslogar offline)
   if (user) {
     supabase.auth.getUser().then(({ error }) => {
       if (error && [401, 403, 404].includes(error.status)) logout();
     }).catch(() => {});
   }
+}
+
+// ---------- Cópias locais dos dados da conta ----------
+// Favoritos, viagem e foto ficam na conta; este navegador guarda só cópias (painel:<tipo>:<id>), apagadas ao sair.
+const LOCAL_COPY_RE = /^painel:[a-z-]+(?::sync)?:[0-9a-fA-F-]{36}$/;
+
+/** Apaga as cópias locais de todas as contas (ou de todas menos a indicada). Também limpa as de contas locais antigas. */
+export function purgeLocalData(exceptId = null) {
+  try {
+    Object.keys(localStorage)
+      .filter((k) => LOCAL_COPY_RE.test(k) && !(exceptId && k.endsWith(`:${exceptId}`)))
+      .forEach((k) => localStorage.removeItem(k));
+  } catch { /* ignora */ }
 }
 
 // ---------- Operações ----------
@@ -216,6 +234,7 @@ export async function logout() {
     console.error(e);
   }
   clearAuthLeftovers();
+  purgeLocalData(); // sai da conta = as cópias dos dados dela saem do aparelho (voltam ao entrar de novo)
 }
 
 /** Atualiza o nome (perfil no banco + dados da conta). */
@@ -235,6 +254,30 @@ export async function updateName(name) {
     return { ok: false, error: isNetwork(error) ? NET_MSG : 'Não foi possível salvar o nome. Nada foi alterado.' };
   }
   setUser(data.user);
+  return { ok: true };
+}
+
+/** Baixa tudo o que a conta guarda sobre o usuário (direito de acesso, LGPD art. 18). */
+export async function exportMyData() {
+  if (!user || !supabase) return { ok: false, error: 'Sessão expirada. Entre novamente.' };
+  const r = await Cloud.exportAll(user.id);
+  if (!r.ok) return { ok: false, error: looksOffline(r.error) ? NET_MSG : 'Não foi possível reunir seus dados agora. Tente novamente.' };
+  return { ok: true, data: r.data };
+}
+
+/** Exclui a conta e todos os dados dela. Pede a senha de novo para confirmar que é o próprio dono. */
+export async function deleteAccount(password) {
+  if (!user || !supabase) return { ok: false, error: 'Sessão expirada. Entre novamente.' };
+  if (!password) return { ok: false, error: 'Digite sua senha para confirmar.' };
+  const check = await supabase.auth.signInWithPassword({ email: user.email, password });
+  if (check.error) {
+    if (check.error.code === 'invalid_credentials' || check.error.status === 400) return { ok: false, error: 'Senha incorreta.' };
+    return { ok: false, error: formError(check.error) };
+  }
+  const gone = await Cloud.deleteAccount(user.id);
+  if (!gone.ok) return { ok: false, error: looksOffline(gone.error) ? NET_MSG : 'Não foi possível excluir a conta agora. Tente de novo em instantes.' };
+  notice = 'Sua conta e seus dados foram excluídos.';
+  await logout();
   return { ok: true };
 }
 

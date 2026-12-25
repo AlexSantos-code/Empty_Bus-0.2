@@ -142,6 +142,7 @@ export default function MapScreen() {
 
   const [text, setText] = useState('');
   const [favorites, setFavorites] = useState(readFavorites);
+  const chipRef = useRef(null);
   const favQueue = useRef(makeQueue());
   const favSynced = useRef(false); // a primeira leitura da conta já chegou?
   const favDirty = useRef(new Map()); // paradas mexidas antes disso: id -> desejado
@@ -566,6 +567,19 @@ export default function MapScreen() {
     return () => { alive = false; };
   }, [user.id]);
 
+  // O cartão da linha cresce conforme o nome; os botões flutuantes descem junto (celular) para não ficarem por cima dele
+  useEffect(() => {
+    const chip = chipRef.current;
+    if (!activeLine || !chip) return undefined;
+    const box = chip.parentElement;
+    const update = () => box.style.setProperty('--chip-bottom', `${chip.offsetTop + chip.offsetHeight}px`);
+    update();
+    if (typeof ResizeObserver === 'undefined') return undefined;
+    const ro = new ResizeObserver(update);
+    ro.observe(chip);
+    return () => ro.disconnect();
+  }, [activeLine]);
+
   // #mapa?painel=favoritas abre direto a lista de paradas favoritas (atalho do Perfil)
   useEffect(() => {
     if (new URLSearchParams(query).get('painel') === 'favoritas') setPanelMode('favoritos');
@@ -672,7 +686,7 @@ export default function MapScreen() {
 
   return (
     <div id="screen-map" ref={screenRef} className="app-container map-screen">
-      <div className="map-view">
+      <div className={`map-view${activeLine ? ' has-chip' : ''}`}>
         <div className="map-placeholder" id="map" ref={mapElRef} style={{ position: 'absolute', inset: 0 }}></div>
         <div className="floating-search-bar" style={{ zIndex: 1000 }}>
           <a href={backHref} className="back-btn" aria-label="Voltar">
@@ -691,7 +705,7 @@ export default function MapScreen() {
         </div>
         {!ready && <p className="map-loading" role="status" aria-live="polite"><i className="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> Carregando paradas…</p>}
         {activeLine && (
-          <div className="line-chip" id="line-chip" style={{ zIndex: 1000 }}>
+          <div className="line-chip" id="line-chip" ref={chipRef} style={{ zIndex: 1000 }}>
             <span className="line-chip-badge" style={{ background: activeLine.color }}>{activeLine.line}</span>
             <span className="line-chip-text">
               <strong>{activeLine.name}</strong>

@@ -96,3 +96,45 @@ export const uploadPhoto = (userId, blob) => guard(async () => {
   const { error } = await supabase.from('profiles').update({ photo_path: path }).eq('id', userId);
   return error ? fail(error) : done();
 });
+
+// ---------- LGPD: exportar e excluir ----------
+const blobToDataUrl = (blob) => new Promise((resolve) => {
+  const reader = new FileReader();
+  reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : null);
+  reader.onerror = () => resolve(null);
+  reader.readAsDataURL(blob);
+});
+
+/** Tudo o que a conta guarda sobre o usuário, num objeto pronto para virar um arquivo. */
+export const exportAll = (userId) => guard(async () => {
+  const [lines, stops, ride, photo, who, prof] = await Promise.all([
+    listSet('lines'),
+    listSet('stops'),
+    getRide(),
+    downloadPhoto(userId),
+    supabase.auth.getUser(),
+    supabase.from('profiles').select('name, created_at').eq('id', userId).maybeSingle(),
+  ]);
+  const bad = [lines, stops, ride, photo].find((r) => !r.ok) || who.error || prof.error;
+  if (bad) return fail(bad.error || bad);
+  const u = who.data.user;
+  return done({
+    gerado_em: new Date().toISOString(),
+    conta: { id: userId, email: u?.email ?? null, nome: prof.data?.name ?? null, criada_em: u?.created_at ?? prof.data?.created_at ?? null },
+    linhas_favoritas: [...lines.data].sort(),
+    paradas_favoritas: [...stops.data].sort(),
+    viagem_atual: ride.data ? { linha: ride.data.line, postura: ride.data.posture === 'seated' ? 'sentado(a)' : 'em pé', desde: new Date(ride.data.at).toISOString() } : null,
+    foto_de_perfil: photo.data ? await blobToDataUrl(photo.data) : null,
+  });
+});
+
+/**
+ * Exclui a conta: primeiro o arquivo da foto (pela API do Storage, para não deixar arquivo órfão),
+ * depois a função delete_my_account do banco, que apaga o usuário e, em cascata, todo o resto.
+ */
+export const deleteAccount = (userId) => guard(async () => {
+  const removed = await supabase.storage.from('avatars').remove([photoPath(userId)]);
+  if (removed.error) return fail(removed.error);
+  const { error } = await supabase.rpc('delete_my_account');
+  return error ? fail(error) : done();
+});

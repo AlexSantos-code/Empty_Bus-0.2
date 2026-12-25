@@ -9,13 +9,16 @@ import Config from './screens/Config.jsx';
 import Login from './screens/Login.jsx';
 import Main from './screens/Main.jsx';
 import MapScreen from './screens/MapScreen.jsx';
+import Privacy from './screens/Privacy.jsx';
 import Profile from './screens/Profile.jsx';
 import Report from './screens/Report.jsx';
 import ResetPassword from './screens/ResetPassword.jsx';
 
 const PRIVATE = ['inicio', 'linhas', 'linha', 'mapa', 'config', 'perfil', 'reportar'];
+const PUBLIC = ['privacidade']; // abertas também sem login
 const TITLES = {
   login: 'Entrar - Empty-Bus',
+  privacidade: 'Política de Privacidade - Empty-Bus',
   mapa: 'Mapa de Linhas - Empty-Bus',
   linha: 'Linha - Empty-Bus',
   config: 'Configurações - Empty-Bus',
@@ -28,7 +31,8 @@ function Screens() {
   const { name } = useRoute();
 
   // Sem sessão só existe o login; com sessão, rota desconhecida (inclusive #login) vai para o início.
-  const target = recovery ? null : !user ? (name !== 'login' ? '#login' : null) : !PRIVATE.includes(name) ? '#inicio' : null;
+  const open = PUBLIC.includes(name);
+  const target = recovery || open ? null : !user ? (name !== 'login' ? '#login' : null) : !PRIVATE.includes(name) ? '#inicio' : null;
   useEffect(() => { if (target) redirect(target); }, [target]);
 
   useEffect(() => { document.title = TITLES[name] || 'Empty-Bus'; }, [name]);
@@ -36,6 +40,7 @@ function Screens() {
 
   if (target) return null;
   if (recovery && user) return <ResetPassword />; // veio do link "esqueci a senha": define a nova senha antes de tudo
+  if (open) return <Privacy />;
   if (!user) return <Login />;
 
   // key = id da conta: ao trocar de usuário tudo (dados, buscas, rascunhos) recomeça do zero

@@ -26,6 +26,12 @@ export function AuthProvider({ children }) {
     redirect('#login');
   }, []);
 
+  const deleteAccount = useCallback(async (password) => {
+    const result = await Auth.deleteAccount(password);
+    if (result.ok) redirect('#login');
+    return result;
+  }, []);
+
   const setNewPassword = useCallback(async (data) => {
     const result = await Auth.setNewPassword(data);
     if (result.ok) redirect(Auth.HOME_PAGE);
@@ -40,10 +46,12 @@ export function AuthProvider({ children }) {
       logout,
       register,
       setNewPassword,
+      deleteAccount,
+      exportMyData: Auth.exportMyData,
       updateName: Auth.updateName,
       requestPasswordReset: Auth.requestPasswordReset,
     }),
-    [user, recovery, login, logout, register, setNewPassword]
+    [user, recovery, login, logout, register, setNewPassword, deleteAccount]
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

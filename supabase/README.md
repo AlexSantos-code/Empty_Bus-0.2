@@ -1,4 +1,4 @@
-# Backend (Supabase) — entregas 1 a 3 de 4
+# Backend (Supabase) — entregas 1 a 4 de 4
 
 Esta pasta guarda o banco de dados do Empty-Bus: tabelas, regras de acesso (RLS) e testes.
 Desde a v0.2.27 o app usa o **Supabase Auth** para cadastro, login e recuperação de senha. Desde a v0.2.28, linhas favoritas, paradas favoritas, viagem atual e foto também ficam na conta (o navegador guarda só uma cópia).
@@ -23,6 +23,7 @@ Cada arquivo de `migrations/` roda **uma vez, na ordem do nome**:
 1. `20261224120000_base.sql` (tabelas, regras de acesso e bucket de fotos)
 2. `20261224180000_perfil_so_nome.sql` (remove telefone e endereço do perfil)
 3. `20261224230000_paradas_favoritas.sql` (tabela das paradas favoritas; códigos de linha de até 20 caracteres)
+4. `20261225100000_excluir_conta.sql` (função `delete_my_account`: o usuário exclui a própria conta; não precisa de chave `service_role` nem de Edge Function)
 
 Para cada um: no Supabase, projeto **dev** → *SQL Editor* → *New query* → cole o arquivo → *Run*. Depois confira no *Table Editor* que `profiles`, `favorites`, `favorite_stops` e `rides` têm o cadeado (RLS) ligado e que `profiles` só tem `id`, `name`, `photo_path`, `created_at` e `updated_at`; em *Storage*, o bucket `avatars` privado. Só depois de validar no dev, repita no projeto de produção.
 
@@ -43,4 +44,4 @@ PGHOST=127.0.0.1 PGPORT=5432 PGUSER=postgres python3 supabase/tests/run_rls_test
 ```
 
 `tests/shim.sql` imita só o necessário do Supabase (papéis, `auth.users`, `auth.uid()`, `storage`). **Nunca rode o shim num projeto Supabase real.**
-São 85 verificações: dois usuários e um anônimo, limites, erros esperados e auditorias gerais (RLS em todas as tabelas, nenhuma função executável pelo anônimo).
+São 94 verificações: dois usuários e um anônimo, limites, erros esperados e auditorias gerais (RLS em todas as tabelas, nenhuma função executável pelo anônimo).

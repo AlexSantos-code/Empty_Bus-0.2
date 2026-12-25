@@ -18,6 +18,7 @@ AQUI = Path(__file__).resolve().parent
 MIGRACAO = AQUI.parent / 'migrations' / '20261224120000_base.sql'
 MIGRACAO2 = AQUI.parent / 'migrations' / '20261224180000_perfil_so_nome.sql'
 MIGRACAO3 = AQUI.parent / 'migrations' / '20261224230000_paradas_favoritas.sql'
+MIGRACAO4 = AQUI.parent / 'migrations' / '20261225100000_excluir_conta.sql'
 SHIM = AQUI / 'shim.sql'
 DB = 'emptybus_test'
 ENV = {**os.environ, 'PGHOST': os.environ.get('PGHOST', '127.0.0.1'), 'PGUSER': os.environ.get('PGUSER', 'postgres')}
@@ -79,6 +80,10 @@ def main():
     ck(f'aplica {MIGRACAO3.name}', r.returncode == 0, r.stderr[:300])
     r = aplica(MIGRACAO3)
     ck('a migração das paradas pode rodar de novo (idempotente)', r.returncode == 0, r.stderr[:300])
+    r = aplica(MIGRACAO4)
+    ck(f'aplica {MIGRACAO4.name}', r.returncode == 0, r.stderr[:300])
+    r = aplica(MIGRACAO4)
+    ck('a migração de excluir conta pode rodar de novo (idempotente)', r.returncode == 0, r.stderr[:300])
 
     # ------------------------------------------------ cadastro -> perfil
     adm(f"insert into auth.users (id,email,raw_user_meta_data) values ('{A}','ana@teste.com','{{\"name\":\"Ana Souza\"}}'), ('{B}','bia@teste.com','{{\"name\":\"Bia Lima\"}}');", DB)
@@ -180,11 +185,23 @@ def main():
     fn_aberta = adm("select p.proname from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and (has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('public', p.oid, 'execute'))", DB)[1]
     ck('nenhuma função pública executável por anon/PUBLIC', fn_aberta == [], str(fn_aberta))
     fn_auth = sorted(adm("select p.proname from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and has_function_privilege('authenticated', p.oid, 'execute')", DB)[1])
-    ck('authenticated executa só board_ride e change_ride_posture', fn_auth == ['board_ride', 'change_ride_posture'], str(fn_auth))
+    ck('authenticated executa só board_ride, change_ride_posture e delete_my_account', fn_auth == ['board_ride', 'change_ride_posture', 'delete_my_account'], str(fn_auth))
     definer = adm("select p.proname from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.prosecdef and not coalesce(p.proconfig::text,'') like '%search_path=%'", DB)[1]
     ck('toda função security definer fixa o search_path', definer == [], str(definer))
 
-    # ------------------------------------------------ exclusão de conta
+    # ------------------------------------------------ exclusão de conta (delete_my_account)
+    C = str(uuid.uuid4())
+    adm(f"insert into auth.users (id,email,raw_user_meta_data) values ('{C}','c@teste.com','{{\"name\":\"Cris\"}}')", DB)
+    adm(f"insert into public.favorites (user_id,line_id) values ('{C}','201'); insert into public.favorite_stops (user_id,stop_id) values ('{C}','010001')", DB)
+    antes_b = adm(f"select (select count(*) from public.profiles where id='{B}') || '/' || (select count(*) from public.favorites where user_id='{B}')", DB)[1]
+    ck('anônimo não executa delete_my_account', negado(anonimo('select public.delete_my_account()')))
+    ck('sem usuário (auth.uid nulo) delete_my_account recusa', psql('select public.delete_my_account()', DB, 'authenticated', '')[0] in ('28000', None) and adm(f"select count(*) from auth.users where id='{C}'", DB)[1] == ['1'])
+    ck('C exclui a própria conta', como(C, 'select public.delete_my_account()')[0] is None)
+    ck('a conta de C sumiu com perfil, favoritos e paradas (cascade)', adm(f"select (select count(*) from auth.users where id='{C}') + (select count(*) from public.profiles where id='{C}') + (select count(*) from public.favorites where user_id='{C}') + (select count(*) from public.favorite_stops where user_id='{C}')", DB)[1] == ['0'])
+    ck('a conta de B continua intacta', adm(f"select (select count(*) from public.profiles where id='{B}') || '/' || (select count(*) from public.favorites where user_id='{B}')", DB)[1] == antes_b)
+    ck('não existe jeito de apagar a conta de outra pessoa (a função não recebe id)', adm("select pronargs from pg_proc where proname='delete_my_account'", DB)[1] == ['0'])
+    ck('o app não consegue apagar direto em auth.users', como(B, f"delete from auth.users where id='{B}'")[0] == '42501' and adm(f"select count(*) from auth.users where id='{B}'", DB)[1] == ['1'])
+
     adm(f"delete from auth.users where id='{A}'", DB)
     ck('excluir a conta apaga perfil, favoritos e viagem (cascade)', adm(f"select (select count(*) from public.profiles where id='{A}') + (select count(*) from public.favorites where user_id='{A}') + (select count(*) from public.rides where user_id='{A}') + (select count(*) from public.favorite_stops where user_id='{A}')", DB)[1] == ['0'])
 
