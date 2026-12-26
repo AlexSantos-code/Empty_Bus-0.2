@@ -719,13 +719,13 @@ export default function MapScreen() {
           <button type="button" className="control-btn" aria-label="Trocar camada do mapa" onClick={onLayer}><i className="fa-solid fa-layer-group"></i></button>
         </div>
       </div>
-      <div className="bottom-sheet" ref={sheetRef} style={{ zIndex: 1000 }}>
-        <div className="drag-handle" style={{ cursor: 'pointer' }} onClick={closePanel}></div>
+      <div className="bottom-sheet" ref={sheetRef} style={{ zIndex: 1000 }} onKeyDown={(e) => { if (e.key === 'Escape' && panelMode !== null) { e.stopPropagation(); closePanel(); } }}>
+        <button type="button" className="drag-handle" id="sheet-fechar" aria-label="Fechar painel" disabled={panelMode === null} onClick={closePanel}></button>
         <div className="bottom-actions-grid">
-          <button type="button" className={`sheet-button${panelMode === 'favoritos' ? ' active' : ''}`} aria-label="Paradas favoritas" onClick={() => togglePanel('favoritos')}>
+          <button type="button" className={`sheet-button${panelMode === 'favoritos' ? ' active' : ''}`} aria-label="Paradas favoritas" aria-pressed={panelMode === 'favoritos'} onClick={() => togglePanel('favoritos')}>
             <i className="fa-regular fa-star"></i> Favoritas
           </button>
-          <button type="button" className={`sheet-button${panelMode === 'paradas' ? ' active' : ''}`} onClick={() => togglePanel('paradas')}>
+          <button type="button" className={`sheet-button${panelMode === 'paradas' ? ' active' : ''}`} aria-pressed={panelMode === 'paradas'} onClick={() => togglePanel('paradas')}>
             <i className="fa-solid fa-bus"></i> Paradas
           </button>
         </div>

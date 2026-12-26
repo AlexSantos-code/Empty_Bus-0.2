@@ -45,6 +45,7 @@ Gravidade: 🔴 alta · 🟠 média · 🟡 baixa
 | v0.2.x | v0.2.6 |
 | v0.2.30 | novo recurso pedido: **Planeje sua viagem** (`#planejar`, seção 7.3); nenhum item do `error.md` corrigido nesta versão |
 | v0.2.31 | ✅ 5.3 cartão de linha acessível (link + botão separados) |
+| v0.2.32 | ✅ 5.4 alça do painel do mapa acessível e `aria-pressed` nos botões do painel |
 |--------|--------|
 | `js/auth.js` | `src/lib/auth.js` (+ `AuthContext.jsx`) |
 | `js/login.js` | `src/screens/Login.jsx` |
@@ -56,7 +57,7 @@ Gravidade: 🔴 alta · 🟠 média · 🟡 baixa
 | `js/versao.js` | `"version"` do `package.json` (`src/lib/version.js`) |
 | `css/style.css` | `src/styles/style.css` |
 
-Pendentes de gravidade 🔴: nenhum (o **3.1** foi resolvido com o backend Supabase em 4 entregas, v0.2.26 a v0.2.29). S2 e S3 foram corrigidos na v0.2.25. Próximos pela ordem: 🟠 5.4 (alça do painel do mapa) e os de ambiente 4.1 a 4.3; depois os 🟡 (a partir do 1.18).
+Pendentes de gravidade 🔴: nenhum (o **3.1** foi resolvido com o backend Supabase em 4 entregas, v0.2.26 a v0.2.29). S2 e S3 foram corrigidos na v0.2.25. Próximos pela ordem: os 🟠 de ambiente/licença 4.1 a 4.3 (não são de código) e depois os 🟡 (a partir do 1.18).
 
 Achados novos na varredura da v0.2.19 (código e interface, 7 telas em 320, 390 e 1280 px, tema claro e escuro, rotas inválidas, armazenamento corrompido): **1.22** a **1.26** e **5.10**; também há atualização de status nos itens 2.2, 2.4, 2.5, 3.3, 3.4, 5.2, 5.7, 5.8 (marcados "varredura v0.2.19"). Ainda abertos de antes: **1.18** e **5.9**.
 
@@ -146,7 +147,7 @@ Observação: o próprio código avisa que é protótipo 100% client-side. Os po
 | 5.1 | ✅ 🔴 | `css/style.css` | **Foco invisível em áreas brancas:** `:focus-visible` usa outline branco, que some sobre o cartão branco do login (abas, mostrar senha, botão Entrar) e é pouco visível sobre o mapa. **✅ Corrigido na v0.2.1:** o contorno usa a variável `--focus` (branco sobre o roxo, roxo escuro no cartão do login, no mapa e nos botões flutuantes; lilás no modo escuro). Também corrigido: o campo de busca do mapa não tinha nenhum indicador de foco e agora a barra toda ganha contorno. Contraste medido ao percorrer as telas com Tab: 3:1 ou mais em todos os elementos. |
 | 5.2 | ✅ 🟠 | `index.html` (mapa) | Botões só com ícone sem nome acessível: localizar, camadas e limpar busca. O campo de busca do mapa e o link voltar também não têm `aria-label`. **✅ Já resolvido (varredura v0.2.19):** auditoria nas 7 telas em 3 larguras não achou botão, link ou campo sem nome acessível. |
 | 5.3 | ✅ 🟠 | `js/linhas.js` | Card com `role="link"` contém um `<button>` de favoritar (interativo dentro de interativo), e o `aria-label` do card sobrescreve o conteúdo, escondendo o botão do leitor de tela. O texto "3 min ›" também é lido de forma estranha. **Varredura v0.2.19:** continua; na tela Linhas há 5 botões de favoritar dentro do cartão `role="link"`. | **✅ v0.2.31:** `BusItem.jsx` agora é um `div` comum com um `<a href>` no nome da linha (a área do link cobre o cartão por `::after`) e o botão de favoritar como irmão do link, sem `role="link"` nem `aria-label` por cima; o nome do link traz "Linha N: …" e a seta "›" é `aria-hidden`. O contorno de foco envolve o cartão todo. Testado (54 verificações: 320/390/1280 px, claro e escuro) e conferido em imagem.
-| 5.4 | 🟠 (confirmado) | `js/mapa.js` | Alça do bottom sheet (`.drag-handle`) é um `div` clicável sem teclado/role; não há arrastar de fato. Botões Favoritos/Paradas sem `aria-pressed`. **Varredura v0.2.19:** a alça do painel do mapa ainda é um `div` com clique, sem papel nem teclado. |
+| 5.4 | ✅ 🟠 | `js/mapa.js` | Alça do bottom sheet (`.drag-handle`) é um `div` clicável sem teclado/role; não há arrastar de fato. Botões Favoritos/Paradas sem `aria-pressed`. **Varredura v0.2.19:** a alça do painel do mapa ainda é um `div` com clique, sem papel nem teclado. | **✅ v0.2.32:** a alça virou `<button id="sheet-fechar" aria-label="Fechar painel">` (desabilitado quando não há painel aberto, alvo de 25 px de altura por toda a largura, com a barrinha desenhada por `::before`); Esc fecha o painel; Favoritas e Paradas têm `aria-pressed`. "Arrastar de verdade" não foi implementado (não é necessário: o painel abre e fecha pelos botões). Testado (72 verificações: 320/390/1280/844×390, claro e escuro) e conferido em imagem.
 | 5.5 | 🟡 | `js/login.js` | Abas sem navegação por setas (padrão ARIA tabs). |
 | 5.6 | 🟡 | `js/rotas.js` | Troca de tela não move o foco nem anuncia a nova tela. |
 | 5.7 | 🟡 (ampliado) | `css/style.css` | Contraste estimado abaixo de 4.5:1: `.see-all` (#5cf1ff sobre #9900FF, ~4:1) e título `.cf-hd h2` (#1b0b33 sobre #9900FF, ~3,4:1); `.bus-item.dark` com texto pequeno fica no limite. **Medido na varredura v0.2.19 (tema claro):** `.see-all` "Ver todos" 4,08:1; título `h2` de Configurações/Perfil/Reportar 3,33:1; selo da linha 623 (branco sobre a cor da linha) 3,28:1, também no tema escuro; textos pequenos dos cartões escuros do Início (nome, direção, "A bordo", tempo) 4,46:1, quase no limite. O tema escuro passou nas demais telas. |

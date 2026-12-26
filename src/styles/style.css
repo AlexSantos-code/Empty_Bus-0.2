@@ -343,11 +343,26 @@ body { background-color: #6f10ad; min-height: 100dvh; }
 }
 
 .drag-handle {
+    display: block;
+    position: relative;
+    width: 100%;
+    height: 25px;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+}
+.drag-handle:disabled { cursor: default; }
+.drag-handle::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 50%;
     width: 45px;
     height: 5px;
+    margin-left: -22.5px;
     background-color: rgba(255, 255, 255, 0.35);
     border-radius: 3px;
-    margin: 0 auto 20px auto;
 }
 
 .bottom-actions-grid { display: flex; gap: 16px; }
