@@ -8,7 +8,7 @@ import { waitText } from '../components/BusItem.jsx';
 import { DAY_LABEL, DAY_ORDER, days, feedInfo, showTime, staleInfo } from '../lib/schedule.js';
 import { getCameFromList, redirect, useRoute } from '../lib/router.js';
 
-const NOTES = { full: 'Ainda há espaço para ficar em pé', mid: 'Há assentos e espaço em pé', empty: 'Há muitos assentos disponíveis' };
+const NOTES = { full: 'Ônibus cheio: assentos ocupados e pouco espaço em pé', mid: 'Há assentos e espaço em pé', empty: 'Há muitos assentos disponíveis' };
 const peopleText = (n) => `${n} ${n === 1 ? 'pessoa' : 'pessoas'}`;
 
 /**

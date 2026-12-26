@@ -4,7 +4,7 @@ Protótipo web/mobile (largura máxima de 430 px) para acompanhar linhas de ôni
 
 > Status: protótipo/demonstração. Linhas, paradas, itinerários e trajetos são **reais** (GTFS do Grande Recife); a lotação é **simulada** e a espera é **estimada** pelos horários do feed. Os dados do usuário ficam no navegador (`localStorage`). Veja [`error.md`](error.md) para os problemas identificados e o andamento das correções.
 >
-> **Versão atual: v0.2.32** · veja o [histórico de versões](#histórico-de-versões).
+> **Versão atual: v0.2.33** · veja o [histórico de versões](#histórico-de-versões).
 >
 > Desde a v0.2.6 o projeto usa **Vite + React (JavaScript)**. A aparência e o comportamento são os mesmos da v0.2.5.
 
@@ -184,7 +184,8 @@ As cópias servem para abrir rápido e funcionar sem rede; quando há conexão, 
 
 | Versão | O que mudou |
 |--------|-------------|
-| **v0.2.32** | ✅ `error.md` 5.4 (acessibilidade do mapa): a alça do painel inferior vira um botão "Fechar painel" (teclado, leitor de tela, alvo de toque de 25 px; desabilitado com o painel fechado), a tecla Esc fecha o painel e os botões Favoritas/Paradas informam `aria-pressed`. Visual igual ao anterior. |
+| **v0.2.33** | ✅ `error.md` 1.18: a nota abaixo do medidor de lotação não contradiz mais o nível "Cheio" (antes dizia "Ainda há espaço para ficar em pé"; agora "Ônibus cheio: assentos ocupados e pouco espaço em pé"). |
+| v0.2.32 | ✅ `error.md` 5.4 (acessibilidade do mapa): a alça do painel inferior vira um botão "Fechar painel" (teclado, leitor de tela, alvo de toque de 25 px; desabilitado com o painel fechado), a tecla Esc fecha o painel e os botões Favoritas/Paradas informam `aria-pressed`. Visual igual ao anterior. |
 | v0.2.31 | ✅ `error.md` 5.3 (acessibilidade): o cartão de linha deixa de ser um `role="link"` com botão dentro; agora o nome da linha é um link de verdade que cobre o cartão e o botão de favoritar é separado (leitor de tela e teclado: Tab vai do link ao botão, Enter abre a linha). A seta "›" da espera não é mais lida. |
 | v0.2.30 | **Planeje sua viagem** (`#planejar`): rota entre partida e chegada com a pé, 1 linha ou 1 baldeação (ônibus e metrô), sair agora / sair às / chegar até, passo a passo, mapa da opção e trecho a pé pelas ruas (OpenStreetMap, com estimativa em linha reta se o serviço falhar). Motor em `src/lib/planner.js` (25 testes em `tests/planner.test.js`). CSP libera `routing.openstreetmap.de`; Política de Privacidade atualizada (26/12/2026). |
 | v0.2.29 | Backend, entrega 4 de 4 (`error.md` 3.1 ✅): Política de Privacidade, **exportar meus dados** e **excluir minha conta** (confirmação por senha; função `delete_my_account` no banco, sem chave secreta nem Edge Function); sair da conta apaga as cópias locais e o app limpa cópias de contas antigas ao abrir. Mapa: o cartão da linha buscada tem a mesma largura e posição da barra de busca, o nome da linha aparece inteiro e os botões flutuantes descem para não cobrir o "Detalhes" (`error.md` 1.27). Migração `20261225100000_excluir_conta.sql`. |
