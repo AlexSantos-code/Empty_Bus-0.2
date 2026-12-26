@@ -50,7 +50,7 @@ body { background-color: #6f10ad; min-height: 100dvh; }
 .section-header h2 { font-size: 1.05rem; }
 .see-all { color: #5cf1ff; font-size: .85rem; text-decoration: none; }
 .bus-list { display: grid; gap: 14px; }
-.bus-item { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; border-radius: 12px; padding: 14px; cursor: pointer; }
+.bus-item { position: relative; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; border-radius: 12px; padding: 14px; cursor: pointer; }
 .bus-item.dark { background: rgba(255, 255, 255, .2); padding-block: 22px; }
 .bus-item.light { background: #eaf3f1; color: #1b1630; }
 .bus-number { min-width: 52px; text-align: center; padding: 9px 6px; border-radius: 8px; color: #FFFFFF; font-weight: 700; font-size: 1.05rem; }
@@ -918,3 +918,12 @@ body { background-color: #6f10ad; min-height: 100dvh; }
 .pl-note { margin-top: 14px; }
 .pl .cf-wide { margin-top: 6px; }
 @media (min-width: 900px) { .pl-map { height: 360px; } .pl-form { gap: 12px; } }
+
+/* Cartão de linha: o link do nome cobre o cartão todo (5.3); o botão de favoritar fica por cima, separado */
+.bus-link { color: inherit; text-decoration: none; }
+.bus-link::after { content: ""; position: absolute; inset: 0; border-radius: 12px; }
+.bus-link:focus-visible { outline: none; }
+.bus-link:focus-visible::after { outline: 3px solid var(--focus, #fff); outline-offset: 2px; }
+.light .bus-link:focus-visible::after { outline-color: #1b1630; }
+[data-tema="escuro"] .bus-link:focus-visible::after, [data-tema="escuro"] .light .bus-link:focus-visible::after { outline-color: #c58bff; }
+.bus-item .fav { position: relative; z-index: 1; }

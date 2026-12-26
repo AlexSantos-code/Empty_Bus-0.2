@@ -4,7 +4,7 @@ Protótipo web/mobile (largura máxima de 430 px) para acompanhar linhas de ôni
 
 > Status: protótipo/demonstração. Linhas, paradas, itinerários e trajetos são **reais** (GTFS do Grande Recife); a lotação é **simulada** e a espera é **estimada** pelos horários do feed. Os dados do usuário ficam no navegador (`localStorage`). Veja [`error.md`](error.md) para os problemas identificados e o andamento das correções.
 >
-> **Versão atual: v0.2.30** · veja o [histórico de versões](#histórico-de-versões).
+> **Versão atual: v0.2.31** · veja o [histórico de versões](#histórico-de-versões).
 >
 > Desde a v0.2.6 o projeto usa **Vite + React (JavaScript)**. A aparência e o comportamento são os mesmos da v0.2.5.
 
@@ -184,7 +184,8 @@ As cópias servem para abrir rápido e funcionar sem rede; quando há conexão, 
 
 | Versão | O que mudou |
 |--------|-------------|
-| **v0.2.30** | **Planeje sua viagem** (`#planejar`): rota entre partida e chegada com a pé, 1 linha ou 1 baldeação (ônibus e metrô), sair agora / sair às / chegar até, passo a passo, mapa da opção e trecho a pé pelas ruas (OpenStreetMap, com estimativa em linha reta se o serviço falhar). Motor em `src/lib/planner.js` (25 testes em `tests/planner.test.js`). CSP libera `routing.openstreetmap.de`; Política de Privacidade atualizada (26/12/2026). |
+| **v0.2.31** | ✅ `error.md` 5.3 (acessibilidade): o cartão de linha deixa de ser um `role="link"` com botão dentro; agora o nome da linha é um link de verdade que cobre o cartão e o botão de favoritar é separado (leitor de tela e teclado: Tab vai do link ao botão, Enter abre a linha). A seta "›" da espera não é mais lida. |
+| v0.2.30 | **Planeje sua viagem** (`#planejar`): rota entre partida e chegada com a pé, 1 linha ou 1 baldeação (ônibus e metrô), sair agora / sair às / chegar até, passo a passo, mapa da opção e trecho a pé pelas ruas (OpenStreetMap, com estimativa em linha reta se o serviço falhar). Motor em `src/lib/planner.js` (25 testes em `tests/planner.test.js`). CSP libera `routing.openstreetmap.de`; Política de Privacidade atualizada (26/12/2026). |
 | v0.2.29 | Backend, entrega 4 de 4 (`error.md` 3.1 ✅): Política de Privacidade, **exportar meus dados** e **excluir minha conta** (confirmação por senha; função `delete_my_account` no banco, sem chave secreta nem Edge Function); sair da conta apaga as cópias locais e o app limpa cópias de contas antigas ao abrir. Mapa: o cartão da linha buscada tem a mesma largura e posição da barra de busca, o nome da linha aparece inteiro e os botões flutuantes descem para não cobrir o "Detalhes" (`error.md` 1.27). Migração `20261225100000_excluir_conta.sql`. |
 | **v0.2.28** | Backend, entrega 3 de 4 (`error.md` 3.1): linhas favoritas, **paradas favoritas**, viagem atual e foto de perfil passam a ficar na conta (valem em qualquer aparelho; sem rede o app usa a última cópia e avisa que não salvou). Perfil ganha "Paradas favoritas" (atalho para a lista no mapa) e o botão do mapa passa a se chamar "Favoritas". Migração `20261224230000_paradas_favoritas.sql`: tabela `favorite_stops` e códigos de linha de até 20 caracteres (as linhas `METRO_CENTRO1/2` têm 13). |
 | **v0.2.27** | Backend, entrega 2 de 4 (`error.md` 3.1, 1.24, 1.25, 3.2 parcial, 3.5): cadastro e login pelo Supabase com confirmação de e-mail, "esqueci minha senha" e tela de nova senha; sessão validada no servidor; contas locais antigas deixam de existir; perfil só com nome (telefone e endereço removidos, migração `20261224180000_perfil_so_nome.sql`); CSP libera `*.supabase.co`. Exige as variáveis `VITE_SUPABASE_URL` e `VITE_SUPABASE_KEY` no Vercel. |
