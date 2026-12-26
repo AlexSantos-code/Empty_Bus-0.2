@@ -43,6 +43,7 @@ Gravidade: 🔴 alta · 🟠 média · 🟡 baixa
 **Onde ficou cada arquivo desde a v0.2.6** (as colunas "Arquivo" abaixo guardam os nomes da v0.2.x):
 
 | v0.2.x | v0.2.6 |
+| v0.2.30 | novo recurso pedido: **Planeje sua viagem** (`#planejar`, seção 7.3); nenhum item do `error.md` corrigido nesta versão |
 |--------|--------|
 | `js/auth.js` | `src/lib/auth.js` (+ `AuthContext.jsx`) |
 | `js/login.js` | `src/screens/Login.jsx` |
@@ -202,6 +203,18 @@ Análise dos arquivos `routes.txt` (400 linhas) e `stops.txt` (7.245 paradas), f
 **Status da 7.1 (v0.2.21)**: ✅ passos 1 (400 linhas reais, lista paginada e busca), 2 (itinerário Ida/Volta real) e 3 (482 terminais/paradas com nome + pontos das sem nome a partir do zoom 15 + trajeto da linha no mapa). Dados gerados por `scripts/reduzir_gtfs.py` a partir do feed v2026.12.14 (1,6 MB, 325 KB comprimidos, carregados sob demanda). Limites conhecidos: 6.3 mil paradas não têm nome no feed e aparecem como "Parada <código>"; as linhas 307 e 518 do mock não existem mais (favoritos e viagens antigas dessas linhas são ignorados). Sugestão 7 (viewbox do Nominatim) não autorizada.
 
 **Status da 7.1 (v0.2.22)**: ✅ passo 4 (quadro de horários por tipo de dia e sentido; espera estimada pelo horário real, "Volta HH:MM" fora do serviço) e ✅ passo 5 (link "Ver no site oficial" por linha, crédito ao Grande Recife Consórcio de Transporte Metropolitano e ao OpenStreetMap em Configurações > Dados e créditos). Limites: o feed só traz a 1ª e a última saída e o número de viagens (a espera é estimada pelo intervalo médio, não é o horário exato de cada ônibus); feriados usam o horário de dia útil/domingo conforme o dia da semana; `stop_url` das paradas não foi incluído. Corrigido junto: na v0.2.21 a tela da linha em desktop (≥ 900 px) deixava as abas Ida/Volta e o botão das paradas sem nome fora do bloco do itinerário.
+
+### 7.3 Planeje sua viagem (v0.2.30) — entregue; sugestões que aguardam autorização
+
+Pedido do usuário: informar partida e chegada e receber as opções de ônibus, metrô e trecho a pé. Entregue na v0.2.30 (decisões: rota a pé pelas ruas com serviço externo, até 1 baldeação, endereço ou parada, sair agora/às/chegar até). Limites conhecidos: o feed não tem horário por parada nem tempo real, então tempos e esperas são estimativas; o traçado do ônibus no mapa liga as paradas do itinerário em linha reta; o serviço público de rotas a pé não tem garantia de disponibilidade (há fallback em linha reta). **Testar no Vercel**: Nominatim e `routing.openstreetmap.de` (o sandbox não alcança esses sites).
+
+| # | Sugestão |
+|---|----------|
+| 1 | Usar a localização do aparelho como partida e escolher o ponto tocando no mapa. |
+| 2 | Traçar o ônibus pelo desenho real da linha (`trajetos.json`) em vez de ligar as paradas. |
+| 3 | Aceitar 2 baldeações. |
+| 4 | Lembrar as últimas viagens buscadas (na conta). |
+| 5 | Serviço próprio de rota a pé (ou contratado) antes de abrir ao público. |
 
 ### 7.2 Sugestões de melhoria (backend) — aguardam autorização
 

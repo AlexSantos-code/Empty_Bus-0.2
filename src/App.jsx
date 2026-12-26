@@ -8,18 +8,20 @@ import Bus from './screens/Bus.jsx';
 import Config from './screens/Config.jsx';
 import Login from './screens/Login.jsx';
 import Main from './screens/Main.jsx';
+import Planner from './screens/Planner.jsx';
 import MapScreen from './screens/MapScreen.jsx';
 import Privacy from './screens/Privacy.jsx';
 import Profile from './screens/Profile.jsx';
 import Report from './screens/Report.jsx';
 import ResetPassword from './screens/ResetPassword.jsx';
 
-const PRIVATE = ['inicio', 'linhas', 'linha', 'mapa', 'config', 'perfil', 'reportar'];
+const PRIVATE = ['inicio', 'linhas', 'linha', 'mapa', 'planejar', 'config', 'perfil', 'reportar'];
 const PUBLIC = ['privacidade']; // abertas também sem login
 const TITLES = {
   login: 'Entrar - Empty-Bus',
   privacidade: 'Política de Privacidade - Empty-Bus',
   mapa: 'Mapa de Linhas - Empty-Bus',
+  planejar: 'Planeje sua viagem - Empty-Bus',
   linha: 'Linha - Empty-Bus',
   config: 'Configurações - Empty-Bus',
   perfil: 'Perfil - Empty-Bus',
@@ -47,6 +49,7 @@ function Screens() {
   return (
     <DataProvider key={user.id}>
       {name === 'mapa' ? <MapScreen key={user.id} />
+        : name === 'planejar' ? <Planner />
         : name === 'linha' ? <Bus />
         : name === 'config' ? <Config />
         : name === 'perfil' ? <Profile key={user.id} />

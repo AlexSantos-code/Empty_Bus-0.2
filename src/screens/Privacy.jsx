@@ -2,7 +2,7 @@ import Icon from '../components/Icon.jsx';
 import { useAuth } from '../lib/AuthContext.jsx';
 
 const CONTACT = 'etealexsantos@outook.com'; // e-mail público de propósito (o mesmo de "Reportar um problema")
-export const PRIVACY_UPDATED = '25/12/2026';
+export const PRIVACY_UPDATED = '26/12/2026';
 
 /** Política de Privacidade (#privacidade): aberta também para quem ainda não entrou. */
 export default function Privacy() {
@@ -36,7 +36,7 @@ export default function Privacy() {
         <ul>
           <li><b>Supabase:</b> autenticação e banco de dados (guarda os dados da seção 2).</li>
           <li><b>Vercel:</b> hospedagem do site.</li>
-          <li><b>OpenStreetMap:</b> imagens do mapa e, quando você aperta Enter numa busca de endereço, o texto digitado.</li>
+          <li><b>OpenStreetMap:</b> imagens do mapa; o texto digitado quando você aperta Enter numa busca de endereço (mapa e Planeje sua viagem); e, no Planeje sua viagem, as coordenadas dos trechos a pé da opção que você abre, para traçar o caminho pelas ruas.</li>
           <li><b>Esri:</b> imagens de satélite, se você escolher essa camada.</li>
           <li><b>Google Fonts:</b> as fontes do app.</li>
         </ul>

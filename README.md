@@ -4,7 +4,7 @@ Protótipo web/mobile (largura máxima de 430 px) para acompanhar linhas de ôni
 
 > Status: protótipo/demonstração. Linhas, paradas, itinerários e trajetos são **reais** (GTFS do Grande Recife); a lotação é **simulada** e a espera é **estimada** pelos horários do feed. Os dados do usuário ficam no navegador (`localStorage`). Veja [`error.md`](error.md) para os problemas identificados e o andamento das correções.
 >
-> **Versão atual: v0.2.29** · veja o [histórico de versões](#histórico-de-versões).
+> **Versão atual: v0.2.30** · veja o [histórico de versões](#histórico-de-versões).
 >
 > Desde a v0.2.6 o projeto usa **Vite + React (JavaScript)**. A aparência e o comportamento são os mesmos da v0.2.5.
 
@@ -17,6 +17,7 @@ Protótipo web/mobile (largura máxima de 430 px) para acompanhar linhas de ôni
 - **Linhas de ônibus:** as 400 linhas reais do Grande Recife (lista de 40 em 40 com "Mostrar mais"), busca por número, nome, destino ou parada, filtros (Todas / Mais próximos / Favoritos) e favoritar linhas.
 - **Detalhe da linha:** ocupação (pessoas a bordo e faixas Vazio/Moderado/Cheio), **reportar lotação** num fluxo só (veja abaixo), itinerário real (Ida/Volta, com as paradas sem nome agrupadas), **horários reais** (primeira e última saída por tipo de dia e sentido, com horário especial de feriado quando o feed informa), aviso de horários desatualizados, link para o site oficial e atalho para o mapa.
 - **Mapa** (Leaflet + OpenStreetMap): terminais e paradas com nome (as sem nome aparecem como pontos ao dar zoom), trajeto da linha buscada no mapa, popup, paradas favoritas, geolocalização, camada ruas/satélite e busca por parada, linha **ou endereço** (endereços via Nominatim/OpenStreetMap, só na região do Grande Recife; o texto digitado é enviado a esse serviço de terceiros apenas ao apertar Enter, sem achar parada/linha antes).
+- **Planeje sua viagem** (`#planejar`, atalho na Início): escolha a partida e a chegada (parada/terminal pela busca local, ou endereço via Nominatim ao apertar Enter) e quando (sair agora, sair às ou chegar até, em qualquer dos próximos 7 dias). O app calcula até 6 opções: só a pé, 1 linha ou 2 linhas (1 baldeação) de ônibus e/ou metrô, sempre com o trecho a pé até a parada e do desembarque ao destino. Linhas que servem as mesmas paradas viram uma opção só ("Também servem esse trecho"). A opção aberta mostra o passo a passo e o mapa; o trecho a pé é traçado pelas ruas com o serviço público de rotas do OpenStreetMap (`routing.openstreetmap.de`, só as 2 coordenadas de cada trecho), e, se ele falhar, fica a estimativa em linha reta (avisada na tela). **Tempos são estimativas**: o feed só traz primeira/última saída e nº de viagens, sem horário por parada nem tempo real. Veja `src/lib/planner.js`.
 - **Configurações e Perfil:** modo escuro, localização, nome e foto (as linhas e as paradas favoritas têm atalhos no Perfil).
 - **Modo escuro** em todas as telas (login, início, linhas, linha, mapa, configurações e perfil), lembrado entre visitas e aplicado antes da primeira pintura, sem piscar.
 - **Créditos** (Configurações > Dados e créditos): Grande Recife Consórcio de Transporte Metropolitano (feed e versão) e OpenStreetMap, com links.
@@ -77,6 +78,7 @@ As URLs são as mesmas da v0.2 (o roteador por hash está em `src/lib/router.js`
 | `#linhas` (`?filtro=fav`) | Linhas de ônibus |
 | `#linha?linha=201` | Detalhe da linha e reportar lotação |
 | `#mapa` (`?q=`, `?linha=`, `?parada=`) | Mapa |
+| `#planejar` | Planeje sua viagem (rotas entre dois pontos) |
 | `#config` | Configurações |
 | `#perfil` | Perfil |
 | `#reportar` | Reportar problema (abre um e-mail pronto) |
@@ -146,7 +148,7 @@ O arquivo `vercel.json` já indica o framework (Vite), o comando de build e a pa
 
 ## Segurança (cabeçalhos HTTP)
 
-O `vercel.json` envia, em todas as páginas: **Content-Security-Policy** (scripts só do próprio site, sem inline e sem `eval`; imagens só do próprio site, `data:`/`blob:`, tiles do OpenStreetMap e da Esri; `fetch` só ao próprio site, ao Nominatim e ao Supabase (`*.supabase.co`); sem `<object>`; `frame-ancestors 'none'`), `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` (só geolocalização, e só do próprio site) e `Cross-Origin-Opener-Policy: same-origin`. O HTTPS e o HSTS já vêm do Vercel.
+O `vercel.json` envia, em todas as páginas: **Content-Security-Policy** (scripts só do próprio site, sem inline e sem `eval`; imagens só do próprio site, `data:`/`blob:`, tiles do OpenStreetMap e da Esri; `fetch` só ao próprio site, ao Nominatim, ao serviço de rotas a pé (`routing.openstreetmap.de`) e ao Supabase (`*.supabase.co`); sem `<object>`; `frame-ancestors 'none'`), `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` (só geolocalização, e só do próprio site) e `Cross-Origin-Opener-Policy: same-origin`. O HTTPS e o HSTS já vêm do Vercel.
 
 - A CSP mantém `style-src 'unsafe-inline'` porque React e Leaflet usam atributos `style`; scripts continuam sem inline.
 - **Ao trocar de provedor de mapa, fonte ou serviço de busca, atualize a CSP no `vercel.json`**; senão o navegador bloqueia o novo domínio (aparece como erro "Refused to ..." no console).
@@ -182,7 +184,8 @@ As cópias servem para abrir rápido e funcionar sem rede; quando há conexão, 
 
 | Versão | O que mudou |
 |--------|-------------|
-| **v0.2.29** | Backend, entrega 4 de 4 (`error.md` 3.1 ✅): Política de Privacidade, **exportar meus dados** e **excluir minha conta** (confirmação por senha; função `delete_my_account` no banco, sem chave secreta nem Edge Function); sair da conta apaga as cópias locais e o app limpa cópias de contas antigas ao abrir. Mapa: o cartão da linha buscada tem a mesma largura e posição da barra de busca, o nome da linha aparece inteiro e os botões flutuantes descem para não cobrir o "Detalhes" (`error.md` 1.27). Migração `20261225100000_excluir_conta.sql`. |
+| **v0.2.30** | **Planeje sua viagem** (`#planejar`): rota entre partida e chegada com a pé, 1 linha ou 1 baldeação (ônibus e metrô), sair agora / sair às / chegar até, passo a passo, mapa da opção e trecho a pé pelas ruas (OpenStreetMap, com estimativa em linha reta se o serviço falhar). Motor em `src/lib/planner.js` (25 testes em `tests/planner.test.js`). CSP libera `routing.openstreetmap.de`; Política de Privacidade atualizada (26/12/2026). |
+| v0.2.29 | Backend, entrega 4 de 4 (`error.md` 3.1 ✅): Política de Privacidade, **exportar meus dados** e **excluir minha conta** (confirmação por senha; função `delete_my_account` no banco, sem chave secreta nem Edge Function); sair da conta apaga as cópias locais e o app limpa cópias de contas antigas ao abrir. Mapa: o cartão da linha buscada tem a mesma largura e posição da barra de busca, o nome da linha aparece inteiro e os botões flutuantes descem para não cobrir o "Detalhes" (`error.md` 1.27). Migração `20261225100000_excluir_conta.sql`. |
 | **v0.2.28** | Backend, entrega 3 de 4 (`error.md` 3.1): linhas favoritas, **paradas favoritas**, viagem atual e foto de perfil passam a ficar na conta (valem em qualquer aparelho; sem rede o app usa a última cópia e avisa que não salvou). Perfil ganha "Paradas favoritas" (atalho para a lista no mapa) e o botão do mapa passa a se chamar "Favoritas". Migração `20261224230000_paradas_favoritas.sql`: tabela `favorite_stops` e códigos de linha de até 20 caracteres (as linhas `METRO_CENTRO1/2` têm 13). |
 | **v0.2.27** | Backend, entrega 2 de 4 (`error.md` 3.1, 1.24, 1.25, 3.2 parcial, 3.5): cadastro e login pelo Supabase com confirmação de e-mail, "esqueci minha senha" e tela de nova senha; sessão validada no servidor; contas locais antigas deixam de existir; perfil só com nome (telefone e endereço removidos, migração `20261224180000_perfil_so_nome.sql`); CSP libera `*.supabase.co`. Exige as variáveis `VITE_SUPABASE_URL` e `VITE_SUPABASE_KEY` no Vercel. |
 | **v0.2.26** | Backend, entrega 1 de 4 (`error.md` 3.1): `supabase/` com migração SQL (perfil, favoritos, viagem atual, bucket privado de fotos), regras de acesso por usuário (RLS) e 65 testes. **O app não mudou:** o login continua local até a entrega 2. A migração é aplicada à mão no SQL Editor do Supabase (projeto de desenvolvimento primeiro). |
@@ -220,3 +223,4 @@ As cópias servem para abrir rápido e funcionar sem rede; quando há conexão, 
 - [Font Awesome 6.4.0](https://fontawesome.com/) (npm)
 - [Google Fonts — Inter](https://fonts.google.com/specimen/Inter) (link no `index.html`)
 - Busca de endereços: [Nominatim](https://nominatim.org/) (OpenStreetMap)
+- Rota a pé do planejador: serviço público do OpenStreetMap Alemanha (`routing.openstreetmap.de`, baseado em OSRM); uso leve (1 pedido por vez, cache). Para uso em produção com muitos usuários, troque por um serviço próprio ou contratado.

@@ -84,7 +84,7 @@ function Home() {
         {status === 'ready' && <BusList id="list-home" items={searching ? found.slice(0, 20) : upcoming} theme="dark" emptyText="Nenhuma linha encontrada. Pressione Enter para buscar no mapa." />}
       </section>
 
-      <a href="#mapa" className="footer-banner">
+      <a href="#planejar" className="footer-banner" id="banner-planejar">
         <i className="fa-solid fa-bus-simple"></i>
         <span>
           <strong>Planeje sua viagem</strong>
