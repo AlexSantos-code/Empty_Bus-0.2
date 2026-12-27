@@ -50,6 +50,7 @@ Gravidade: 🔴 alta · 🟠 média · 🟡 baixa
 | v0.2.34 | ✅ 1.22 × da busca do mapa em telas estreitas (+ alvo de toque) |
 | v0.2.35 | ✅ lote de layout/CSS: 1.26, 2.1, 2.10, 2.11, 4.5, 4.7, 5.7, 5.9 |
 | v0.2.36 | ✅ pedido do usuário: nomes de parada por rua e sentido (script + arquivo opcional; falta gerar e commitar `paradas_nomes.json`) |
+| v0.2.37 | ✅ 2.3 (já resolvido pela migração para React); novo item 3.8 (exclusão de conta exige login recente; migração fica para o final); `THREAT-MODEL.md` adicionado (rascunho, aguarda revisão do dono) |
 |--------|--------|
 | `js/auth.js` | `src/lib/auth.js` (+ `AuthContext.jsx`) |
 | `js/login.js` | `src/screens/Login.jsx` |
@@ -61,7 +62,7 @@ Gravidade: 🔴 alta · 🟠 média · 🟡 baixa
 | `js/versao.js` | `"version"` do `package.json` (`src/lib/version.js`) |
 | `css/style.css` | `src/styles/style.css` |
 
-Pendentes de gravidade 🔴: nenhum (o **3.1** foi resolvido com o backend Supabase em 4 entregas, v0.2.26 a v0.2.29). S2 e S3 foram corrigidos na v0.2.25. Próximos pela ordem: os 🟠 de ambiente/licença 4.1 a 4.3 (não são de código) e depois os 🟡 restantes (2.3 a 2.9, 2.12, 3.5 a 3.7, 4.4, 4.6, 5.5, 5.6, 5.8, 5.10).
+Pendentes de gravidade 🔴: nenhum (o **3.1** foi resolvido com o backend Supabase em 4 entregas, v0.2.26 a v0.2.29). S2 e S3 foram corrigidos na v0.2.25. Próximos pela ordem: os 🟠 de ambiente/licença 4.1 a 4.3 (não são de código) e depois o 🟠 3.8 (migração no final, antes de abrir ao público) e os 🟡 restantes (2.4 a 2.9, 2.12, 3.5 a 3.7, 4.4, 4.6, 5.5, 5.6, 5.8, 5.10).
 
 Achados novos na varredura da v0.2.19 (código e interface, 7 telas em 320, 390 e 1280 px, tema claro e escuro, rotas inválidas, armazenamento corrompido): **1.22** a **1.26** e **5.10**; também há atualização de status nos itens 2.2, 2.4, 2.5, 3.3, 3.4, 5.2, 5.7, 5.8 (marcados "varredura v0.2.19"). Ainda abertos de antes: **1.18** e **5.9**.
 
@@ -107,7 +108,7 @@ Auditoria da v0.2.22 (seção 8): **F1** a **F9** corrigidos na v0.2.23; **S1** 
 |---|-----------|---------|----------|
 | 2.1 | ✅ 🟡 (confirmado) | `css/style.css` | `*`, `body`, `.app-container` e `.user-avatar` são declarados mais de uma vez (reset repetido 3×). `.app-container` ganha `overflow: hidden` só na terceira declaração, o que afeta todas as telas. **Varredura v0.2.19:** `body { background-color; min-height: 100dvh }` aparece duas vezes em `style.css` (linhas 8 e 89). | **✅ v0.2.35:** reset (`*`), `body` e `.app-container` aparecem uma vez só (o `overflow: hidden` foi para a única regra); `.user-avatar` unificado. Verificado comparando os estilos computados de 104 telas antes e depois: nenhuma diferença.
 | 2.2 | ✅ 🟡 | `js/auth.js` | `Auth.requireLogin()` e `Auth.redirectIfLoggedIn()` são definidas e exportadas, mas nunca usadas (o roteamento é feito em `rotas.js`). **✅ Já resolvido (varredura v0.2.19):** `src/lib/auth.js` não tem mais essas funções; a guarda de rotas fica no `App.jsx`. |
-| 2.3 | 🟡 | vários `js/` | `$`, `el`, `normalize`, `debounce` e `toast()` reimplementados em `linhas.js`, `mapa.js` e `config.js` (toasts com ids, posições e tempos diferentes). |
+| 2.3 | ✅ 🟡 | vários `js/` | `$`, `el`, `normalize`, `debounce` e `toast()` reimplementados em `linhas.js`, `mapa.js` e `config.js` (toasts com ids, posições e tempos diferentes). | **✅ v0.2.37 (resolvido pela migração para React, conferido no código):** `normalize` existe uma vez (`src/lib/text.js`); os toasts vêm de um só `ToastContext` (`showToast`); `$` e `debounce` não existem mais; o único `el` (`MapScreen.jsx`) é um auxiliar local dos popups do Leaflet, sem cópia em outro arquivo. |
 | 2.4 | ✅ 🟡 | `js/linhas.js` | Existem **dois roteadores**: `route()` em `linhas.js` (alterna Home/Linhas) e `rotas.js` (alterna as demais telas). Ambos ouvem `hashchange` e a ordem de registro dos scripts importa. **✅ Já resolvido pela migração (v0.2.6):** um só roteador (`src/lib/router.js`). |
 | 2.5 | ✅ 🟡 | `js/linhas.js` | O botão de logout (`#logout-btn`, tela Configurações) é tratado em `linhas.js`, fora do arquivo/responsabilidade correta. **✅ Já resolvido pela migração (v0.2.6):** o botão Sair está em `Config.jsx`. |
 | 2.6 | 🟡 | `js/linhas.js`, `js/mapa.js` | Dados de linhas (`BUSES`) e paradas (`STOPS`) ficam em arquivos separados, ligados só por strings de id (`stop`, `lines`); fácil de dessincronizar. |
@@ -130,6 +131,7 @@ Observação: o próprio código avisa que é protótipo 100% client-side. Os po
 | 3.4 | 🟠 (parcial) | `index.html` | Scripts e estilos de CDN (Font Awesome 6.4.0, Leaflet 1.9.4) e Google Fonts **sem SRI** (`integrity`) e sem `crossorigin`. **Varredura v0.2.19:** Font Awesome e Leaflet agora vêm do npm (sem CDN). Resta só a fonte Inter do Google Fonts, que não aceita SRI. |
 | 3.5 | 🟡 (parcial) | `src/lib/auth.js` | Cadastro revela se o e-mail já existe (esperado em app comum, mas permite enumeração). Política de senha fraca (8 caracteres, letra + número). **v0.2.27:** ✅ o cadastro responde igual para e-mail novo e já existente (mesmo aviso de confirmação) e o login e a recuperação de senha também não revelam se a conta existe. Resta a política de senha: o app exige 8 caracteres com letra e número, mas o servidor aceita o mínimo configurado no painel (defina 8 e "letras e números" em Authentication > Sign In / Providers > Email). |
 | 3.6 | ✅ 🟡 | `vercel.json`, `index.html` | Sem Content-Security-Policy. **✅ Corrigido na v0.2.24** (veja S1, seção 8). |
+| 3.8 | 🟠 (obrigatório antes de abrir ao público) | `supabase/migrations/20261225100000_excluir_conta.sql` | **Excluir conta só confere a senha no navegador.** A função `delete_my_account` aceita qualquer sessão válida: quem roubar o token pode apagar a conta chamando a API direto, sem a senha. *(achado na auditoria de segurança da v0.2.36; decisão do usuário: fazer a migração no final, antes de qualquer abertura em produção)* | **A fazer:** nova migração que só permite a exclusão se o login for recente (por exemplo, `iat` do token nos últimos 5 minutos, com o app fazendo `signInWithPassword` logo antes) e item no roteiro de produção. |
 | 3.7 | 🟡 | `js/config.js` | Foto do perfil aceita qualquer `image/*` (inclui SVG), sem limite de tamanho antes da leitura. |
 
 ## 4. Mapa, licenças e ambiente
