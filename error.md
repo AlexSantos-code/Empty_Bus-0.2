@@ -49,6 +49,7 @@ Gravidade: 🔴 alta · 🟠 média · 🟡 baixa
 | v0.2.33 | ✅ 1.18 texto da lotação coerente com o medidor |
 | v0.2.34 | ✅ 1.22 × da busca do mapa em telas estreitas (+ alvo de toque) |
 | v0.2.35 | ✅ lote de layout/CSS: 1.26, 2.1, 2.10, 2.11, 4.5, 4.7, 5.7, 5.9 |
+| v0.2.36 | ✅ pedido do usuário: nomes de parada por rua e sentido (script + arquivo opcional; falta gerar e commitar `paradas_nomes.json`) |
 |--------|--------|
 | `js/auth.js` | `src/lib/auth.js` (+ `AuthContext.jsx`) |
 | `js/login.js` | `src/screens/Login.jsx` |
@@ -220,6 +221,17 @@ Pedido do usuário: informar partida e chegada e receber as opções de ônibus,
 | 3 | Aceitar 2 baldeações. |
 | 4 | Lembrar as últimas viagens buscadas (na conta). |
 | 5 | Serviço próprio de rota a pé (ou contratado) antes de abrir ao público. |
+
+### 7.4 Nomes de parada por rua e sentido (v0.2.36) — entregue; falta gerar o arquivo
+
+Pedido do usuário: nome novo para todas as paradas, baseado na rua e no sentido, com os dados originais preservados e ocultos. Decisões: o usuário roda o script (a ferramenta de desenvolvimento não alcança o OpenStreetMap); sentido em ponto cardeal; numeração sempre presente; nome novo em todo o app. Detalhes no README, seção "Nomes de parada".
+
+| # | Sugestão |
+|---|----------|
+| 1 | Conferir uma amostra do arquivo gerado (ruas erradas perto de cruzamentos, sentido invertido) e ajustar as regras do script. |
+| 2 | Nomear também terminais e estações (`--renomear-terminais`), se o usuário preferir. |
+| 3 | Trocar o ponto cardeal por "sentido bairro/destino" quando houver destino claro. |
+| 4 | Guardar a numeração em arquivo fixo para não mudar quando o GTFS for atualizado. |
 
 ### 7.2 Sugestões de melhoria (backend) — aguardam autorização
 

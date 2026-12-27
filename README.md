@@ -4,7 +4,7 @@ Protótipo web/mobile (largura máxima de 430 px) para acompanhar linhas de ôni
 
 > Status: protótipo/demonstração. Linhas, paradas, itinerários e trajetos são **reais** (GTFS do Grande Recife); a lotação é **simulada** e a espera é **estimada** pelos horários do feed. Os dados do usuário ficam no navegador (`localStorage`). Veja [`error.md`](error.md) para os problemas identificados e o andamento das correções.
 >
-> **Versão atual: v0.2.35** · veja o [histórico de versões](#histórico-de-versões).
+> **Versão atual: v0.2.36** · veja o [histórico de versões](#histórico-de-versões).
 >
 > Desde a v0.2.6 o projeto usa **Vite + React (JavaScript)**. A aparência e o comportamento são os mesmos da v0.2.5.
 
@@ -17,6 +17,7 @@ Protótipo web/mobile (largura máxima de 430 px) para acompanhar linhas de ôni
 - **Linhas de ônibus:** as 400 linhas reais do Grande Recife (lista de 40 em 40 com "Mostrar mais"), busca por número, nome, destino ou parada, filtros (Todas / Mais próximos / Favoritos) e favoritar linhas.
 - **Detalhe da linha:** ocupação (pessoas a bordo e faixas Vazio/Moderado/Cheio), **reportar lotação** num fluxo só (veja abaixo), itinerário real (Ida/Volta, com as paradas sem nome agrupadas), **horários reais** (primeira e última saída por tipo de dia e sentido, com horário especial de feriado quando o feed informa), aviso de horários desatualizados, link para o site oficial e atalho para o mapa.
 - **Mapa** (Leaflet + OpenStreetMap): terminais e paradas com nome (as sem nome aparecem como pontos ao dar zoom), trajeto da linha buscada no mapa, popup, paradas favoritas, geolocalização, camada ruas/satélite e busca por parada, linha **ou endereço** (endereços via Nominatim/OpenStreetMap, só na região do Grande Recife; o texto digitado é enviado a esse serviço de terceiros apenas ao apertar Enter, sem achar parada/linha antes).
+- **Nomes de parada por rua e sentido (opcional):** o script `scripts/nomear_paradas.py` gera `src/data/gtfs/paradas_nomes.json` e o app passa a mostrar, em todas as telas, nomes como "Av. Conselheiro Aguiar, sentido Norte (nº 4)". O nome original do GTFS continua nos dados, só não aparece. Veja [Nomes de parada](#nomes-de-parada).
 - **Planeje sua viagem** (`#planejar`, atalho na Início): escolha a partida e a chegada (parada/terminal pela busca local, ou endereço via Nominatim ao apertar Enter) e quando (sair agora, sair às ou chegar até, em qualquer dos próximos 7 dias). O app calcula até 6 opções: só a pé, 1 linha ou 2 linhas (1 baldeação) de ônibus e/ou metrô, sempre com o trecho a pé até a parada e do desembarque ao destino. Linhas que servem as mesmas paradas viram uma opção só ("Também servem esse trecho"). A opção aberta mostra o passo a passo e o mapa; o trecho a pé é traçado pelas ruas com o serviço público de rotas do OpenStreetMap (`routing.openstreetmap.de`, só as 2 coordenadas de cada trecho), e, se ele falhar, fica a estimativa em linha reta (avisada na tela). **Tempos são estimativas**: o feed só traz primeira/última saída e nº de viagens, sem horário por parada nem tempo real. Veja `src/lib/planner.js`.
 - **Configurações e Perfil:** modo escuro, localização, nome e foto (as linhas e as paradas favoritas têm atalhos no Perfil).
 - **Modo escuro** em todas as telas (login, início, linhas, linha, mapa, configurações e perfil), lembrado entre visitas e aplicado antes da primeira pintura, sem piscar.
@@ -60,6 +61,7 @@ empty-bus/
 │   ├── components/       # BusItem, Icon, LoadState, ErrorBoundary, Fields (campos de formulário)
 │   └── screens/          # Login, ResetPassword, Privacy, Main (início e linhas), Bus, MapScreen, Config, Profile, Report
 ├── scripts/reduzir_gtfs.py  # reduz o feed GTFS e valida route_url antes de gerar os JSON
+├── scripts/nomear_paradas.py # gera src/data/gtfs/paradas_nomes.json (nomes por rua e sentido; veja "Nomes de parada")
 ├── tests/                   # testes automatizados das validações de URL (Node e Python)
 ├── .env.example             # nomes das variáveis do Supabase (copie para .env.local)
 ├── supabase/                # banco do backend: migrations/ (aplicadas à mão no SQL Editor), tests/ (94 testes de RLS) e README próprio
@@ -184,6 +186,7 @@ As cópias servem para abrir rápido e funcionar sem rede; quando há conexão, 
 
 | Versão | O que mudou |
 |--------|-------------|
+| **v0.2.36** | ✅ Nomes de parada por rua e sentido (pedido do usuário): script `scripts/nomear_paradas.py`, arquivo opcional `paradas_nomes.json`, nome novo em todo o app e original preservado e oculto. O arquivo gerado precisa ser commitado para valer (veja [Nomes de parada](#nomes-de-parada)). Mapa: pino só nas paradas que já tinham nome. |
 | **v0.2.35** | ✅ Lote de layout/CSS (`error.md` 1.26, 2.1, 2.10, 2.11, 4.5, 4.7, 5.7, 5.9): alvos de toque maiores (≥ 32 px na maioria), contraste corrigido ("Ver todos", títulos dos cabeçalhos, cartões escuros do Início), CSS sem regras duplicadas e sem estilos inline no painel/popup do mapa, `z-index` no CSS, reserva `vh` para `dvh`, fonte Inter com peso 500. Visual igual ao anterior fora dessas correções (comparado por estilos computados em 104 telas). |
 | v0.2.34 | ✅ `error.md` 1.22: o × (e a seta de voltar) da busca do mapa não saem mais da barra em telas estreitas (280/320 px); os dois botões também ganharam alvo de toque de 32 px (antes ~14 px). |
 | v0.2.33 | ✅ `error.md` 1.18: a nota abaixo do medidor de lotação não contradiz mais o nível "Cheio" (antes dizia "Ainda há espaço para ficar em pé"; agora "Ônibus cheio: assentos ocupados e pouco espaço em pé"). |
@@ -221,11 +224,32 @@ As cópias servem para abrir rápido e funcionar sem rede; quando há conexão, 
 | v0.2.1 | Layout responsivo/desktop com `@media`; modo escuro em todas as telas (`error.md` 1.1); atribuição do OpenStreetMap sempre visível acima do painel do mapa (1.2); foco do teclado visível em superfícies claras e na busca do mapa (5.1). |
 | v0.2 | Arquivos separados em `index.html`, `css/` e `js/`, com revisão registrada em `error.md` (sem alterações de código). |
 
+## Nomes de parada
+
+O GTFS tem 6,7 mil paradas sem nome. O script `scripts/nomear_paradas.py` dá um nome a cada uma com base na rua onde ela está (OpenStreetMap) e no sentido do ônibus.
+
+**Como gerar (no seu computador, precisa de internet e Python 3, sem instalar nada):**
+
+```
+python3 scripts/nomear_paradas.py
+```
+
+Demora de 10 a 20 minutos (baixa as ruas do Grande Recife do Overpass em blocos e guarda em `scripts/cache_osm/`, que o `.gitignore` ignora; uma segunda execução usa o cache). Também aceita `--osm arquivo.json` (ruas já baixadas) e `--renomear-terminais`. Ele cria `src/data/gtfs/paradas_nomes.json`; faça commit desse arquivo.
+
+**Regras:**
+- Nome = `Rua, sentido Ponto-cardeal (nº N)`. O ponto cardeal vem da direção em que os ônibus andam na rua; se a direção não for clara, sai só `Rua (nº N)`. O número `N` segue a ordem de viagem dentro de cada rua e sentido, para que duas paradas nunca tenham o mesmo nome. Se o GTFS mudar, a numeração pode mudar.
+- Terminais, estações e pátios mantêm o nome original (use `--renomear-terminais` para mudar).
+- O nome original fica guardado (4º item de cada parada em memória) e continua sendo usado no destino da linha ("Sentido: ..."), no início/fim do itinerário e na busca de linhas. A busca também acha pelo nome novo.
+- No mapa, só as paradas que já tinham nome ganham pino e entram na lista; as demais aparecem como pontos no zoom alto, mas podem ser achadas pela busca.
+- Sem o arquivo `paradas_nomes.json` o app funciona como antes (usa os nomes do GTFS).
+- Dados das ruas: © colaboradores do OpenStreetMap (ODbL).
+
 ## Dependências externas
 
 - [Supabase](https://supabase.com/) (contas e banco; `@supabase/supabase-js`)
 - [React 18](https://react.dev/), [Vite](https://vite.dev/) e [Leaflet 1.9.4](https://leafletjs.com/) (npm); tiles do OpenStreetMap / Esri
 - [Font Awesome 6.4.0](https://fontawesome.com/) (npm)
 - [Google Fonts — Inter](https://fonts.google.com/specimen/Inter) (link no `index.html`)
+- Ruas para nomear paradas (só no script, não no app): [Overpass/OpenStreetMap](https://overpass-api.de/)
 - Busca de endereços: [Nominatim](https://nominatim.org/) (OpenStreetMap)
 - Rota a pé do planejador: serviço público do OpenStreetMap Alemanha (`routing.openstreetmap.de`, baseado em OSRM); uso leve (1 pedido por vez, cache). Para uso em produção com muitos usuários, troque por um serviço próprio ou contratado.

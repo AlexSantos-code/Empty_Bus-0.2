@@ -1,3 +1,4 @@
+import { stopOriginal } from './paradasNomes.js';
 import { hash01 } from './hash.js';
 import { cleanSentidos, hasSchedule } from './schedule.js';
 import { normalize } from './text.js';
@@ -28,12 +29,14 @@ export function buildBuses(linhas, paradas) {
     const named = [];
     const seen = new Set();
     l.sentidos.forEach((s) => s.paradas.forEach((id) => {
-      const n = paradas[id] && paradas[id][2];
-      if (n && !seen.has(n)) { seen.add(n); named.push(n); }
+      // destino e busca de linhas usam o nome original do GTFS (lugares conhecidos); o nome novo só entra na busca
+      const n = stopOriginal(id, paradas);
+      const novo = paradas[id] && paradas[id][2];
+      [n, novo].forEach((x) => { if (x && !seen.has(x)) { seen.add(x); named.push(x); } });
     }));
     const first = l.sentidos[0];
     const lastId = first && first.paradas[first.paradas.length - 1];
-    const direction = (lastId && paradas[lastId] && paradas[lastId][2]) || lastSegment(l.nome);
+    const direction = (lastId && stopOriginal(lastId, paradas)) || lastSegment(l.nome);
     const seated = Math.floor(hash01(l.id, 'seated') * 40);
     const standing = Math.min(70 - seated, Math.floor(hash01(l.id, 'standing') * 32));
     return {

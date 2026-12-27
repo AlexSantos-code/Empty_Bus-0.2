@@ -7,6 +7,7 @@ import { makeQueue, syncSet } from '../lib/favSync.js';
 import { useData } from '../lib/DataContext.jsx';
 import { loadGtfs } from '../lib/gtfs.js';
 import { stopLabel } from '../lib/lines.js';
+import { stopOriginal } from '../lib/paradasNomes.js';
 import { normalize } from '../lib/text.js';
 import { RECIFE } from '../data/stops.js';
 import { useRoute } from '../lib/router.js';
@@ -144,9 +145,9 @@ export default function MapScreen() {
   const [lineResults, setLineResults] = useState([]);
   const [activeLine, setActiveLine] = useState(null); // linha desenhada no mapa
 
-  // Paradas reais: [{ id, lat, lng, name, terminal }] e, para cada parada, as linhas que passam por ela
+  // Paradas reais: [{ id, lat, lng, name, pin, terminal }] (pin = já tinha nome no GTFS: ganha pino e entra na lista; as demais viram pontos no zoom alto) e, para cada parada, as linhas que passam por ela
   const stops = useMemo(
-    () => (paradas ? Object.entries(paradas).map(([id, v]) => ({ id, lat: v[0], lng: v[1], name: v[2], terminal: v[3] === 1 })) : []),
+    () => (paradas ? Object.entries(paradas).map(([id, v]) => ({ id, lat: v[0], lng: v[1], name: v[2], pin: !!stopOriginal(id, paradas), terminal: v[3] === 1 })) : []),
     [paradas]
   );
   const stopById = useMemo(() => new Map(stops.map((st) => [st.id, st])), [stops]);
@@ -304,7 +305,7 @@ export default function MapScreen() {
     stopsLayerRef.current.clearLayers();
     markersRef.current.forEach((m, id) => {
       const st = live.current.stopById.get(id);
-      if (st && st.name) m.addTo(stopsLayerRef.current);
+      if (st && st.pin) m.addTo(stopsLayerRef.current);
     });
     syncDots();
   };
@@ -526,7 +527,7 @@ export default function MapScreen() {
       const fav = live.current.favorites.has(stop.id);
       const popup = () => live.current.buildStopPopup(stop);
       let m;
-      if (stop.name) {
+      if (stop.pin) {
         m = L.marker([stop.lat, stop.lng], { icon: stopIcon(fav), title: stop.name, keyboard: false }).bindPopup(popup);
         m.addTo(stopsLayerRef.current);
       } else {
@@ -668,7 +669,7 @@ export default function MapScreen() {
   };
 
   // ---------- Painel ----------
-  const namedStops = useMemo(() => stops.filter((st) => st.name).sort((a, b) => a.name.localeCompare(b.name, 'pt-BR')), [stops]);
+  const namedStops = useMemo(() => stops.filter((st) => st.pin).sort((a, b) => a.name.localeCompare(b.name, 'pt-BR')), [stops]);
   const stopRows = panelMode === 'favoritos' ? [...favorites].map((id) => stopById.get(id)).filter(Boolean) : namedStops;
   const linesText = (id) => {
     const l = (linesByStop.get(id) || []).slice().sort((a, b) => a.localeCompare(b, 'pt-BR', { numeric: true }));

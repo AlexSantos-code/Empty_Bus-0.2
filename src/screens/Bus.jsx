@@ -3,6 +3,7 @@ import LoadState from '../components/LoadState.jsx';
 import { STATUS_CLASS, useData } from '../lib/DataContext.jsx';
 import { CAPACITY, METER_LEVEL, METER_SEGMENTS, POSTURES, RANGES } from '../lib/occupancy.js';
 import { stopLabel } from '../lib/lines.js';
+import { stopOriginal } from '../lib/paradasNomes.js';
 import { officialGranderecifeUrl } from '../lib/officialUrl.js';
 import { waitText } from '../components/BusItem.jsx';
 import { DAY_LABEL, DAY_ORDER, days, feedInfo, showTime, staleInfo } from '../lib/schedule.js';
@@ -105,7 +106,8 @@ function groupStops(ids, paradas) {
   return rows;
 }
 
-const endName = (ids, i, paradas) => (ids.length ? stopLabel(ids[i], paradas) : '');
+// início e fim do itinerário: nome de lugar do GTFS quando existe (o nome de rua não diz para onde o ônibus vai)
+const endName = (ids, i, paradas) => (ids.length ? (stopOriginal(ids[i], paradas) || stopLabel(ids[i], paradas)) : '');
 
 function Itinerary({ bus, paradas }) {
   const [dir, setDir] = useState(0);
