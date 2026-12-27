@@ -43,11 +43,6 @@ const GEO_MESSAGES = {
   rate: 'Muitas buscas seguidas. Aguarde alguns segundos e tente de novo.',
   http: 'O serviço de busca de endereços está indisponível no momento.',
 };
-const ROW_STYLE = {
-  display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', padding: '12px',
-  background: 'none', border: 0, borderBottom: '1px solid rgba(255,255,255,.25)', textAlign: 'left',
-  cursor: 'pointer', font: 'inherit', color: '#fff',
-};
 
 // ---------- Funções puras ----------
 const readFavorites = () => {
@@ -124,8 +119,6 @@ const addressIcon = () =>
     iconAnchor: [17, 17],
     popupAnchor: [0, -16],
   });
-
-const POPUP_BTN = 'padding:6px 10px;border:0;border-radius:8px;background:#1e6fff;color:#fff;cursor:pointer;';
 
 export default function MapScreen() {
   const { params, query } = useRoute();
@@ -256,9 +249,8 @@ export default function MapScreen() {
       box.append(el('span', '', `Linhas: ${shown}${sorted.length > 8 ? ` e mais ${sorted.length - 8}` : ''}`), el('br'));
     }
     const label = () => (live.current.favorites.has(stop.id) ? '★ Remover das favoritas' : '☆ Favoritar parada');
-    const btn = el('button', '', label());
+    const btn = el('button', 'popup-btn', label());
     (live.current.popupLabels ||= new Map()).set(stop.id, () => { btn.textContent = label(); });
-    btn.style.cssText = `margin-top:8px;${POPUP_BTN}`;
     btn.addEventListener('click', () => {
       toggleFavorite(stop.id);
       btn.textContent = label();
@@ -281,8 +273,7 @@ export default function MapScreen() {
     const near = nearestStop(live.current.stops, r.lat, r.lng);
     if (near) {
       box.append(el('br'), el('span', '', `Parada mais próxima: ${near.stop.name || `Parada ${near.stop.id}`} (${formatDistance(near.dist)})`));
-      const btn = el('button', '', 'Ir para a parada');
-      btn.style.cssText = `display:block;margin-top:8px;${POPUP_BTN}`;
+      const btn = el('button', 'popup-btn block', 'Ir para a parada');
       btn.addEventListener('click', () => {
         mapRef.current.closePopup();
         focusStop(near.stop);
@@ -687,8 +678,8 @@ export default function MapScreen() {
   return (
     <div id="screen-map" ref={screenRef} className="app-container map-screen">
       <div className={`map-view${activeLine ? ' has-chip' : ''}`}>
-        <div className="map-placeholder" id="map" ref={mapElRef} style={{ position: 'absolute', inset: 0 }}></div>
-        <div className="floating-search-bar" style={{ zIndex: 1000 }}>
+        <div className="map-placeholder" id="map" ref={mapElRef}></div>
+        <div className="floating-search-bar">
           <a href={backHref} className="back-btn" aria-label="Voltar">
             <i className="fa-solid fa-arrow-left"></i>
           </a>
@@ -705,7 +696,7 @@ export default function MapScreen() {
         </div>
         {!ready && <p className="map-loading" role="status" aria-live="polite"><i className="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> Carregando paradas…</p>}
         {activeLine && (
-          <div className="line-chip" id="line-chip" ref={chipRef} style={{ zIndex: 1000 }}>
+          <div className="line-chip" id="line-chip" ref={chipRef}>
             <span className="line-chip-badge" style={{ background: activeLine.color }}>{activeLine.line}</span>
             <span className="line-chip-text">
               <strong>{activeLine.name}</strong>
@@ -714,12 +705,12 @@ export default function MapScreen() {
             <a href={`#linha?linha=${encodeURIComponent(activeLine.line)}`} className="line-chip-link">Detalhes</a>
           </div>
         )}
-        <div className="floating-controls" style={{ zIndex: 1000 }}>
+        <div className="floating-controls">
           <button type="button" className="control-btn" aria-label="Minha localização" onClick={onLocate}><i className="fa-solid fa-location-crosshairs"></i></button>
           <button type="button" className="control-btn" aria-label="Trocar camada do mapa" onClick={onLayer}><i className="fa-solid fa-layer-group"></i></button>
         </div>
       </div>
-      <div className="bottom-sheet" ref={sheetRef} style={{ zIndex: 1000 }} onKeyDown={(e) => { if (e.key === 'Escape' && panelMode !== null) { e.stopPropagation(); closePanel(); } }}>
+      <div className="bottom-sheet" ref={sheetRef} onKeyDown={(e) => { if (e.key === 'Escape' && panelMode !== null) { e.stopPropagation(); closePanel(); } }}>
         <button type="button" className="drag-handle" id="sheet-fechar" aria-label="Fechar painel" disabled={panelMode === null} onClick={closePanel}></button>
         <div className="bottom-actions-grid">
           <button type="button" className={`sheet-button${panelMode === 'favoritos' ? ' active' : ''}`} aria-label="Paradas favoritas" aria-pressed={panelMode === 'favoritos'} onClick={() => togglePanel('favoritos')}>
@@ -729,12 +720,12 @@ export default function MapScreen() {
             <i className="fa-solid fa-bus"></i> Paradas
           </button>
         </div>
-        <div className="sheet-list" hidden={panelMode === null} style={{ maxHeight: '40vh', overflowY: 'auto', marginTop: '12px' }}>
+        <div className="sheet-list" hidden={panelMode === null}>
           {panelMode === 'enderecos' && (
             <>
-              <p style={{ color: '#fff', opacity: 0.85, padding: '4px 12px 8px', fontSize: '.85rem' }}>Encontramos mais de um endereço. Escolha um:</p>
+              <p className="sheet-msg">Encontramos mais de um endereço. Escolha um:</p>
               {addressResults.map((r, i) => (
-                <button key={`${r.lat},${r.lng},${i}`} type="button" className="sheet-row" style={ROW_STYLE} onClick={() => { closePanel(); focusAddress(r); }}>
+                <button key={`${r.lat},${r.lng},${i}`} type="button" className="sheet-row" onClick={() => { closePanel(); focusAddress(r); }}>
                   <span>
                     <strong>{r.label}</strong>
                     {r.detail && (<><br /><small>{r.detail}</small></>)}
@@ -745,11 +736,11 @@ export default function MapScreen() {
           )}
           {panelMode === 'linhas' && (
             <>
-              <p style={{ color: '#fff', opacity: 0.85, padding: '4px 12px 8px', fontSize: '.85rem' }}>
+              <p className="sheet-msg">
                 {lineResults.length > MAX_LINE_ROWS ? `${lineResults.length} linhas encontradas (mostrando ${MAX_LINE_ROWS}). Refine a busca ou escolha:` : 'Escolha uma linha para ver o traçado:'}
               </p>
               {lineResults.slice(0, MAX_LINE_ROWS).map((b) => (
-                <button key={b.line} type="button" className="sheet-row" style={ROW_STYLE} onClick={() => { closePanel(); setText(b.line); showLine(b); }}>
+                <button key={b.line} type="button" className="sheet-row" onClick={() => { closePanel(); setText(b.line); showLine(b); }}>
                   <span><strong>{b.line}</strong> · {b.name}</span>
                 </button>
               ))}
@@ -758,12 +749,12 @@ export default function MapScreen() {
           {(panelMode === 'favoritos' || panelMode === 'paradas') && (
             stopRows.length
               ? stopRows.map((stop) => (
-                <button key={stop.id} type="button" className="sheet-row" style={ROW_STYLE} onClick={() => focusStop(stop)}>
+                <button key={stop.id} type="button" className="sheet-row" onClick={() => focusStop(stop)}>
                   <span><strong>{stopLabel(stop.id, paradas || {})}</strong><br /><small>{linesText(stop.id)}</small></span>
                   <span>{favorites.has(stop.id) ? '★' : ''}</span>
                 </button>
               ))
-              : <p style={{ textAlign: 'center', color: '#fff', opacity: 0.85, padding: '12px' }}>Você ainda não tem paradas favoritas. Toque em uma parada no mapa para favoritar.</p>
+              : <p className="sheet-msg center">Você ainda não tem paradas favoritas. Toque em uma parada no mapa para favoritar.</p>
           )}
         </div>
       </div>

@@ -48,6 +48,7 @@ Gravidade: 🔴 alta · 🟠 média · 🟡 baixa
 | v0.2.32 | ✅ 5.4 alça do painel do mapa acessível e `aria-pressed` nos botões do painel |
 | v0.2.33 | ✅ 1.18 texto da lotação coerente com o medidor |
 | v0.2.34 | ✅ 1.22 × da busca do mapa em telas estreitas (+ alvo de toque) |
+| v0.2.35 | ✅ lote de layout/CSS: 1.26, 2.1, 2.10, 2.11, 4.5, 4.7, 5.7, 5.9 |
 |--------|--------|
 | `js/auth.js` | `src/lib/auth.js` (+ `AuthContext.jsx`) |
 | `js/login.js` | `src/screens/Login.jsx` |
@@ -59,7 +60,7 @@ Gravidade: 🔴 alta · 🟠 média · 🟡 baixa
 | `js/versao.js` | `"version"` do `package.json` (`src/lib/version.js`) |
 | `css/style.css` | `src/styles/style.css` |
 
-Pendentes de gravidade 🔴: nenhum (o **3.1** foi resolvido com o backend Supabase em 4 entregas, v0.2.26 a v0.2.29). S2 e S3 foram corrigidos na v0.2.25. Próximos pela ordem: os 🟠 de ambiente/licença 4.1 a 4.3 (não são de código) e depois os 🟡 (a partir do 1.18).
+Pendentes de gravidade 🔴: nenhum (o **3.1** foi resolvido com o backend Supabase em 4 entregas, v0.2.26 a v0.2.29). S2 e S3 foram corrigidos na v0.2.25. Próximos pela ordem: os 🟠 de ambiente/licença 4.1 a 4.3 (não são de código) e depois os 🟡 restantes (2.3 a 2.9, 2.12, 3.5 a 3.7, 4.4, 4.6, 5.5, 5.6, 5.8, 5.10).
 
 Achados novos na varredura da v0.2.19 (código e interface, 7 telas em 320, 390 e 1280 px, tema claro e escuro, rotas inválidas, armazenamento corrompido): **1.22** a **1.26** e **5.10**; também há atualização de status nos itens 2.2, 2.4, 2.5, 3.3, 3.4, 5.2, 5.7, 5.8 (marcados "varredura v0.2.19"). Ainda abertos de antes: **1.18** e **5.9**.
 
@@ -97,13 +98,13 @@ Auditoria da v0.2.22 (seção 8): **F1** a **F9** corrigidos na v0.2.23; **S1** 
 | 1.24 | ✅ 🟡 | `src/lib/auth.js` | **Sessão guardada não é validada.** `currentUser()` aceita qualquer JSON: texto, lista, objeto sem `id`, ou conta que não existe mais no cadastro entram no app ("Bom dia, usuário!"; "Bom dia, Fantasma!"). Sem `id`, os dados do usuário vão para chaves terminadas em `:undefined`. Deve exigir `{id, name, email}` em texto e a conta existir em `painel:usuarios`. (Relacionado ao 3.1, mas é correção local e barata.) *(varredura v0.2.19)* **✅ v0.2.27:** o usuário só é aceito com `id` e `e-mail` em texto; a sessão vem do Supabase e a existência da conta é conferida no servidor em segundo plano (conta apagada = sessão descartada; sem internet não desloga). Testado com armazenamento corrompido e conta removida. |
 | 1.25 | ✅ 🟡 | `src/lib/AuthContext.jsx` | **Sair ou entrar em uma aba não vale para as outras.** Com "Manter conectado", ao sair na aba A a aba B continua logada e usável (não há ouvinte do evento `storage`). *(varredura v0.2.19; reproduzido)* **✅ v0.2.27:** o supabase-js avisa as outras abas; sair na aba A desloga a B e entrar na A abre o app na B (testado). Vale para "Manter conectado"; sem ele a sessão é por aba, de propósito. |
 | 1.27 | ✅ 🟡 | `src/styles/style.css`, `src/screens/MapScreen.jsx` | **Cartão da linha buscada no mapa ficava largo demais e coberto pelos botões.** Ocupava a tela toda (mais larga que a barra de busca), o nome era cortado com "..." e o botão de camadas cobria o "Detalhes". **✅ v0.2.29:** mesma largura e posição da barra de busca em celular, tablet, desktop e celular deitado; o nome quebra em quantas linhas precisar; os botões flutuantes descem conforme a altura do cartão. Testado em 8 tamanhos de tela, tema claro e escuro (32 verificações). *(relato do usuário, 25/12/2026)* |
-| 1.26 | 🟡 | `src/styles/style.css` | **Alvos de toque pequenos** (WCAG 2.5.8 pede ao menos 24×24 px; o ideal para celular é 44): "Ver todos" 62×16, voltar do mapa 16×21, limpar busca 14×21, voltar das Linhas 25×32, favoritar 22×24, filtros 29 px de altura, foto do perfil 30×30. *(varredura v0.2.19)* |
+| 1.26 | ✅ 🟡 | `src/styles/style.css` | **Alvos de toque pequenos** (WCAG 2.5.8 pede ao menos 24×24 px; o ideal para celular é 44): "Ver todos" 62×16, voltar do mapa 16×21, limpar busca 14×21, voltar das Linhas 25×32, favoritar 22×24, filtros 29 px de altura, foto do perfil 30×30. *(varredura v0.2.19)* | **✅ v0.2.35:** alvos de toque ampliados: "Ver todos" 32 px de altura, voltar das Linhas 40×40, favoritar 32×32, filtros 40 px, "Detalhes" do cartão da linha 32 px, campo da busca do mapa com a altura da barra (54 px), link de política no login com área maior; voltar/× do mapa já em 32 px (v0.2.34). Auditoria automática de todos os botões, links e campos em 11 telas: nada abaixo de 24 px, exceto o e-mail dentro de um parágrafo (link no texto é isento).
 
 ## 2. Código duplicado, morto ou inconsistente
 
 | # | Gravidade | Arquivo | Problema |
 |---|-----------|---------|----------|
-| 2.1 | 🟡 (confirmado) | `css/style.css` | `*`, `body`, `.app-container` e `.user-avatar` são declarados mais de uma vez (reset repetido 3×). `.app-container` ganha `overflow: hidden` só na terceira declaração, o que afeta todas as telas. **Varredura v0.2.19:** `body { background-color; min-height: 100dvh }` aparece duas vezes em `style.css` (linhas 8 e 89). |
+| 2.1 | ✅ 🟡 (confirmado) | `css/style.css` | `*`, `body`, `.app-container` e `.user-avatar` são declarados mais de uma vez (reset repetido 3×). `.app-container` ganha `overflow: hidden` só na terceira declaração, o que afeta todas as telas. **Varredura v0.2.19:** `body { background-color; min-height: 100dvh }` aparece duas vezes em `style.css` (linhas 8 e 89). | **✅ v0.2.35:** reset (`*`), `body` e `.app-container` aparecem uma vez só (o `overflow: hidden` foi para a única regra); `.user-avatar` unificado. Verificado comparando os estilos computados de 104 telas antes e depois: nenhuma diferença.
 | 2.2 | ✅ 🟡 | `js/auth.js` | `Auth.requireLogin()` e `Auth.redirectIfLoggedIn()` são definidas e exportadas, mas nunca usadas (o roteamento é feito em `rotas.js`). **✅ Já resolvido (varredura v0.2.19):** `src/lib/auth.js` não tem mais essas funções; a guarda de rotas fica no `App.jsx`. |
 | 2.3 | 🟡 | vários `js/` | `$`, `el`, `normalize`, `debounce` e `toast()` reimplementados em `linhas.js`, `mapa.js` e `config.js` (toasts com ids, posições e tempos diferentes). |
 | 2.4 | ✅ 🟡 | `js/linhas.js` | Existem **dois roteadores**: `route()` em `linhas.js` (alterna Home/Linhas) e `rotas.js` (alterna as demais telas). Ambos ouvem `hashchange` e a ordem de registro dos scripts importa. **✅ Já resolvido pela migração (v0.2.6):** um só roteador (`src/lib/router.js`). |
@@ -112,8 +113,8 @@ Auditoria da v0.2.22 (seção 8): **F1** a **F9** corrigidos na v0.2.23; **S1** 
 | 2.7 | 🟡 (confirmado) | `js/linhas.js` | `formatTime` e `formatEta` fazem quase a mesma coisa. **Varredura v0.2.19:** `formatTime` (`BusItem.jsx`) e `formatEta` (`Bus.jsx`) continuam duplicadas. |
 | 2.8 | 🟡 | todos | Prefixo legado `painel:` em chaves de storage e no evento `painel:route`, apesar de o app se chamar Empty-Bus. |
 | 2.9 | 🟡 | cabeçalhos | Comentário de `linhas.js` cita "Próximos ônibus (#)", mas a rota real é `#inicio`; o de `mapa.js` não cita `?parada=`. |
-| 2.10 | 🟡 | `css/style.css` | `z-index: 10` dos controles do mapa é inútil (abaixo dos painéis do Leaflet) e é sobrescrito por JS (`1000`). Deveria estar no CSS. |
-| 2.11 | 🟡 | `js/mapa.js` | Estilos inline extensos (`cssText`) para painel, linhas e popup em vez de classes no CSS. |
+| 2.10 | ✅ 🟡 | `css/style.css` | `z-index: 10` dos controles do mapa é inútil (abaixo dos painéis do Leaflet) e é sobrescrito por JS (`1000`). Deveria estar no CSS. | **✅ v0.2.35:** `z-index: 1000` agora está no CSS (barra de busca, botões flutuantes, cartão da linha e painel); removidos o `z-index: 10` inútil e os estilos inline que o sobrescreviam.
+| 2.11 | ✅ 🟡 | `js/mapa.js` | Estilos inline extensos (`cssText`) para painel, linhas e popup em vez de classes no CSS. | **✅ v0.2.35:** estilos do painel (`.sheet-list`, `.sheet-row`, `.sheet-msg`), do mapa e do botão do popup (`.popup-btn`) movidos de estilos inline/`cssText` para o CSS. Restam inline só as cores dinâmicas (cor da linha, ida/volta).
 | 2.12 | 🟡 | `index.html` | Ids genéricos no sprite SVG (`user`, `out`, `info`, `back`, `star`, `help`...) podem colidir com outros ids. |
 
 ## 3. Segurança
@@ -138,9 +139,9 @@ Observação: o próprio código avisa que é protótipo 100% client-side. Os po
 | 4.2 | 🟠 | `js/mapa.js` | Servidor público `tile.openstreetmap.org` é proibido para uso em produção/volume pela política de tiles. Usar provedor próprio ou pago. |
 | 4.3 | 🟠 | `js/mapa.js` | Camada de satélite usa o endpoint público da Esri/ArcGIS sem chave; verificar termos de uso. |
 | 4.4 | 🟡 | `js/mapa.js` | Atribuição escrita `&copy; OpenStreetMap` sem link e sem "contributors" (o padrão pede link para o copyright). |
-| 4.5 | 🟡 | `css/style.css` | `min-height: 100dvh` sem fallback `vh` para navegadores antigos. |
+| 4.5 | ✅ 🟡 | `css/style.css` | `min-height: 100dvh` sem fallback `vh` para navegadores antigos. | **✅ v0.2.35:** `min-height`/`height`/`max-height` com `100dvh` agora têm antes uma linha com `100vh` de reserva.
 | 4.6 | 🟡 (confirmado) | `index.html` | Sem favicon (gera 404 no console) e sem `theme-color`. **Varredura v0.2.19:** continua sem favicon (não há pasta `public/`) e sem `theme-color`. |
-| 4.7 | 🟡 | `index.html` | Pesos 500 usados no CSS (`.bd-tag`, `.bd-count`), mas a fonte Inter só carrega 400/600/700. |
+| 4.7 | ✅ 🟡 | `index.html` | Pesos 500 usados no CSS (`.bd-tag`, `.bd-count`), mas a fonte Inter só carrega 400/600/700. | **✅ v0.2.35:** a fonte Inter passa a carregar também o peso 500 (`wght@400;500;600;700`).
 
 ## 5. Acessibilidade
 
@@ -152,9 +153,9 @@ Observação: o próprio código avisa que é protótipo 100% client-side. Os po
 | 5.4 | ✅ 🟠 | `js/mapa.js` | Alça do bottom sheet (`.drag-handle`) é um `div` clicável sem teclado/role; não há arrastar de fato. Botões Favoritos/Paradas sem `aria-pressed`. **Varredura v0.2.19:** a alça do painel do mapa ainda é um `div` com clique, sem papel nem teclado. | **✅ v0.2.32:** a alça virou `<button id="sheet-fechar" aria-label="Fechar painel">` (desabilitado quando não há painel aberto, alvo de 25 px de altura por toda a largura, com a barrinha desenhada por `::before`); Esc fecha o painel; Favoritas e Paradas têm `aria-pressed`. "Arrastar de verdade" não foi implementado (não é necessário: o painel abre e fecha pelos botões). Testado (72 verificações: 320/390/1280/844×390, claro e escuro) e conferido em imagem.
 | 5.5 | 🟡 | `js/login.js` | Abas sem navegação por setas (padrão ARIA tabs). |
 | 5.6 | 🟡 | `js/rotas.js` | Troca de tela não move o foco nem anuncia a nova tela. |
-| 5.7 | 🟡 (ampliado) | `css/style.css` | Contraste estimado abaixo de 4.5:1: `.see-all` (#5cf1ff sobre #9900FF, ~4:1) e título `.cf-hd h2` (#1b0b33 sobre #9900FF, ~3,4:1); `.bus-item.dark` com texto pequeno fica no limite. **Medido na varredura v0.2.19 (tema claro):** `.see-all` "Ver todos" 4,08:1; título `h2` de Configurações/Perfil/Reportar 3,33:1; selo da linha 623 (branco sobre a cor da linha) 3,28:1, também no tema escuro; textos pequenos dos cartões escuros do Início (nome, direção, "A bordo", tempo) 4,46:1, quase no limite. O tema escuro passou nas demais telas. |
+| 5.7 | ✅ 🟡 (ampliado) | `css/style.css` | Contraste estimado abaixo de 4.5:1: `.see-all` (#5cf1ff sobre #9900FF, ~4:1) e título `.cf-hd h2` (#1b0b33 sobre #9900FF, ~3,4:1); `.bus-item.dark` com texto pequeno fica no limite. **Medido na varredura v0.2.19 (tema claro):** `.see-all` "Ver todos" 4,08:1; título `h2` de Configurações/Perfil/Reportar 3,33:1; selo da linha 623 (branco sobre a cor da linha) 3,28:1, também no tema escuro; textos pequenos dos cartões escuros do Início (nome, direção, "A bordo", tempo) 4,46:1, quase no limite. O tema escuro passou nas demais telas. | **✅ v0.2.35:** "Ver todos" `#b8faff` (4,8:1), título e ícones do cabeçalho de Configurações/Perfil/Reportar/Privacidade/Planejar em branco sobre o roxo (5,5:1; antes 3,3:1) e cartões escuros do Início com fundo `rgba(255,255,255,.14)` (texto branco 4,8:1; antes 4,47:1). Selos de linha: todas as cores de empresa já dão 4,8:1 ou mais com texto branco (conferido), então o 3,28:1 da linha 623 não ocorre mais.
 | 5.8 | 🟡 (confirmado) | `index.html` | Ícones Font Awesome (`<i>`) decorativos sem `aria-hidden="true"`. **Varredura v0.2.19:** 3 a 12 ícones `<i>` por tela ainda sem `aria-hidden="true"`. |
-| 5.9 | 🟡 | `js/mapa.js` | **Marcador no limite da tela.** Em telas baixas um marcador de parada pode ficar no limite inferior ou fora da área visível (ex.: Boa Viagem em 390×800 px, y ≈ 790); ao tabular até ele o foco não aparece na tela. *(achado na v0.2.1)* |
+| 5.9 | ✅ 🟡 | `js/mapa.js` | **Marcador no limite da tela.** Em telas baixas um marcador de parada pode ficar no limite inferior ou fora da área visível (ex.: Boa Viagem em 390×800 px, y ≈ 790); ao tabular até ele o foco não aparece na tela. *(achado na v0.2.1)* | **✅ v0.2.35 (resolvido pelo desenho atual):** os marcadores de parada têm `keyboard: false`, então não entram na ordem do Tab (testado em 4 tamanhos de tela); as paradas se alcançam pelo painel Favoritas/Paradas. O único marcador focável (endereço buscado) é centralizado pelo mapa e fica visível e sem nada por cima (testado em 4 tamanhos).
 | 5.10 | 🟡 | `src/screens/*.jsx` | **Títulos e regiões da página inconsistentes.** `#mapa` não tem `<h1>` nem `<main>`; `#inicio` e `#linhas` não têm `<main>`; Configurações, Perfil e Reportar usam `<h2>` como título principal e não têm `<h1>`. Atrapalha a navegação por leitor de tela. *(varredura v0.2.19)* |
 
 ## 6. Funcionalidades incompletas (placeholders)

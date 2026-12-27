@@ -4,7 +4,7 @@ Protótipo web/mobile (largura máxima de 430 px) para acompanhar linhas de ôni
 
 > Status: protótipo/demonstração. Linhas, paradas, itinerários e trajetos são **reais** (GTFS do Grande Recife); a lotação é **simulada** e a espera é **estimada** pelos horários do feed. Os dados do usuário ficam no navegador (`localStorage`). Veja [`error.md`](error.md) para os problemas identificados e o andamento das correções.
 >
-> **Versão atual: v0.2.34** · veja o [histórico de versões](#histórico-de-versões).
+> **Versão atual: v0.2.35** · veja o [histórico de versões](#histórico-de-versões).
 >
 > Desde a v0.2.6 o projeto usa **Vite + React (JavaScript)**. A aparência e o comportamento são os mesmos da v0.2.5.
 
@@ -184,7 +184,8 @@ As cópias servem para abrir rápido e funcionar sem rede; quando há conexão, 
 
 | Versão | O que mudou |
 |--------|-------------|
-| **v0.2.34** | ✅ `error.md` 1.22: o × (e a seta de voltar) da busca do mapa não saem mais da barra em telas estreitas (280/320 px); os dois botões também ganharam alvo de toque de 32 px (antes ~14 px). |
+| **v0.2.35** | ✅ Lote de layout/CSS (`error.md` 1.26, 2.1, 2.10, 2.11, 4.5, 4.7, 5.7, 5.9): alvos de toque maiores (≥ 32 px na maioria), contraste corrigido ("Ver todos", títulos dos cabeçalhos, cartões escuros do Início), CSS sem regras duplicadas e sem estilos inline no painel/popup do mapa, `z-index` no CSS, reserva `vh` para `dvh`, fonte Inter com peso 500. Visual igual ao anterior fora dessas correções (comparado por estilos computados em 104 telas). |
+| v0.2.34 | ✅ `error.md` 1.22: o × (e a seta de voltar) da busca do mapa não saem mais da barra em telas estreitas (280/320 px); os dois botões também ganharam alvo de toque de 32 px (antes ~14 px). |
 | v0.2.33 | ✅ `error.md` 1.18: a nota abaixo do medidor de lotação não contradiz mais o nível "Cheio" (antes dizia "Ainda há espaço para ficar em pé"; agora "Ônibus cheio: assentos ocupados e pouco espaço em pé"). |
 | v0.2.32 | ✅ `error.md` 5.4 (acessibilidade do mapa): a alça do painel inferior vira um botão "Fechar painel" (teclado, leitor de tela, alvo de toque de 25 px; desabilitado com o painel fechado), a tecla Esc fecha o painel e os botões Favoritas/Paradas informam `aria-pressed`. Visual igual ao anterior. |
 | v0.2.31 | ✅ `error.md` 5.3 (acessibilidade): o cartão de linha deixa de ser um `role="link"` com botão dentro; agora o nome da linha é um link de verdade que cobre o cartão e o botão de favoritar é separado (leitor de tela e teclado: Tab vai do link ao botão, Enter abre a linha). A seta "›" da espera não é mais lida. |
