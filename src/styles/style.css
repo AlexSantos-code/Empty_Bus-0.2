@@ -287,6 +287,7 @@ body { background-color: #6f10ad; min-height: 100dvh; }
 }
 .floating-search-bar input {
     flex: 1;
+    min-width: 0; /* sem isso o campo empurra o × para fora da barra em telas estreitas (1.22) */
     background: none;
     border: none;
     outline: none;
@@ -297,6 +298,11 @@ body { background-color: #6f10ad; min-height: 100dvh; }
 .floating-search-bar input::placeholder { color: rgba(255, 255, 255, 0.75); }
 
 .back-btn, .clear-btn {
+    flex: none;
+    display: inline-grid;
+    place-items: center;
+    min-width: 32px; /* alvo de toque confortável (antes ~14 px) */
+    min-height: 32px;
     background: none;
     border: none;
     color: #FFFFFF;
