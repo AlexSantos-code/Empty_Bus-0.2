@@ -118,7 +118,7 @@ export default function Login() {
       <header className="auth-header">
         <div className="auth-logo"><i className="fa-solid fa-bus"></i></div>
         <h1>Empty-Bus</h1>
-        <p>Acompanhe suas linhas em tempo real</p>
+        <p>Horários e itinerários do Grande Recife</p>
       </header>
 
       <div className="auth-card">

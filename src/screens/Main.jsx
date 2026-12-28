@@ -77,7 +77,7 @@ function Home() {
 
       <section className="bus-section">
         <div className="section-header">
-          <h2>Próximos ônibus</h2>
+          <h2>Próximas saídas</h2>
           <a href="#linhas" className="see-all">Ver todos</a>
         </div>
         <LoadState />
@@ -95,7 +95,7 @@ function Home() {
   );
 }
 
-const CHIPS = [['all', 'Todas'], ['near', 'Mais próximos'], ['fav', 'Favoritos']];
+const CHIPS = [['all', 'Todas'], ['near', 'Saem em breve'], ['fav', 'Favoritos']];
 
 function Lines() {
   const { buses, favorites, status, qLines, setQLines } = useData();

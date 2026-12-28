@@ -51,6 +51,7 @@ Gravidade: 🔴 alta · 🟠 média · 🟡 baixa
 | v0.2.35 | ✅ lote de layout/CSS: 1.26, 2.1, 2.10, 2.11, 4.5, 4.7, 5.7, 5.9 |
 | v0.2.36 | ✅ pedido do usuário: nomes de parada por rua e sentido (script + arquivo opcional; falta gerar e commitar `paradas_nomes.json`) |
 | v0.2.37 | ✅ 2.3 (já resolvido pela migração para React); novo item 3.8 (exclusão de conta exige login recente; migração fica para o final); `THREAT-MODEL.md` adicionado (rascunho, aguarda revisão do dono) |
+| v0.2.38 | ✅ Lote 1 (seções 9 e 10): A-01, A-02, A-03, A-04, A-08, A-09; auditoria completa registrada e plano de lotes |
 |--------|--------|
 | `js/auth.js` | `src/lib/auth.js` (+ `AuthContext.jsx`) |
 | `js/login.js` | `src/screens/Login.jsx` |
@@ -61,6 +62,8 @@ Gravidade: 🔴 alta · 🟠 média · 🟡 baixa
 | `js/rotas.js` | `src/App.jsx` e `src/lib/router.js` |
 | `js/versao.js` | `"version"` do `package.json` (`src/lib/version.js`) |
 | `css/style.css` | `src/styles/style.css` |
+
+**Ordem de trabalho atual: seção 10 (lotes).**
 
 Pendentes de gravidade 🔴: nenhum (o **3.1** foi resolvido com o backend Supabase em 4 entregas, v0.2.26 a v0.2.29). S2 e S3 foram corrigidos na v0.2.25. Próximos pela ordem: os 🟠 de ambiente/licença 4.1 a 4.3 (não são de código) e depois o 🟠 3.8 (migração no final, antes de abrir ao público) e os 🟡 restantes (2.4 a 2.9, 2.12, 3.5 a 3.7, 4.4, 4.6, 5.5, 5.6, 5.8, 5.10).
 
@@ -266,3 +269,266 @@ Feita em 23/12/2026 (somente leitura) e complementada na v0.2.25. F1 a F9 corrig
 Validação S2/S3 na v0.2.25: os testes cobrem a política de URL, mas a conferência do botão no Vercel publicado continua dependendo da publicação e do teste manual. O host permitido é intencionalmente exato; se o Grande Recife mudar o endereço oficial, será necessário atualizar `src/lib/officialUrl.js` e `scripts/reduzir_gtfs.py`.
 
 Limites que continuam: o feed só tem primeira e última saída (a espera nunca é o horário exato); datas especiais futuras além das que o feed já traz usam o horário do dia da semana; é preciso regerar os dados (`scripts/reduzir_gtfs.py`) a cada novo feed, e antes de 27/12/2026 vencem 8 serviços do feed atual (o app só descobre quando os dados forem regerados).
+
+## 9. Auditoria completa (v0.2.37, 27/12/2026)
+
+Somente diagnóstico: nenhum código, versão, configuração ou dependência foi alterado. Versão conferida no `package.json` (0.2.37). A pasta analisada não é um repositório Git (sem branch nem histórico para conferir). Os itens abaixo são **novos**; o que já estava registrado está em "9.3" sem duplicar.
+
+Totais: **0 CRÍTICO**, 6 ALTO (um deles suspeita), 8 MÉDIO, 8 BAIXO, 4 MELHORIA. Situação de cada um: ver o plano de lotes (seção 10).
+
+### 9.1 Problemas novos
+
+**A-01 · ALTO · dados · ✅ v0.2.38 · comprovado**
+- Feito: subtítulo do login trocado.
+- Local: `src/screens/Login.jsx` (subtítulo, linha 121).
+- Problema: a tela diz "Acompanhe suas linhas em tempo real"; o feed não tem tempo real.
+- Verificar: abrir o login.
+- Impacto: o passageiro confia em uma informação que não existe.
+- Causa: texto do protótipo anterior aos dados reais.
+- Solução: trocar por algo como "Horários e itinerários do Grande Recife".
+- Teste: nenhuma tela ou documento promete tempo real.
+
+**A-02 · ALTO · dados · ✅ v0.2.38 · comprovado**
+- Feito: "lotação simulada" nos cartões, no selo e no título da tela da linha; aviso diz "estimada … (simulada)".
+- Local: `src/components/BusItem.jsx`, `src/screens/Main.jsx`, `src/screens/Bus.jsx` (linha 53).
+- Problema: a lotação (simulada) aparece em Início, Linhas e Linha sem a palavra "simulada" ("Lotação atual da linha X"). O aviso só está em Configurações.
+- Verificar: abrir `#linhas` e uma linha.
+- Impacto: o passageiro pode escolher o ônibus por um dado inventado.
+- Causa: não há rótulo nos componentes.
+- Solução: rótulo curto junto da lotação ("simulada") e trocar "atual" por "estimada".
+- Teste: toda exibição de lotação tem o rótulo, em 320 px e no tema escuro.
+
+**A-03 · ALTO · UI · ✅ v0.2.38 · comprovado no navegador**
+- Feito: no cartão, horário e lotação ficam numa linha própria abaixo do nome.
+- Local: `src/styles/style.css` (`.bus-item`, `.bus-side`, `.bus-time`), tela `#linhas`.
+- Problema: em 320 e 360 px os 40 cartões da primeira página passam da tela; o horário e a lotação ficam cortados. Em 375 e 390 px está certo; o Início não é afetado.
+- Verificar: abrir `#linhas` em 360 px (borda direita da coluna em ~371 px).
+- Impacto: a informação principal some em celulares comuns.
+- Causa provável: coluna `1fr` sem largura mínima zero somada a `white-space: nowrap` em "a cada ~71 min". A rolagem não aparece porque o contêiner tem `overflow: hidden`.
+- Solução: `minmax(0, 1fr)` na coluna do nome e permitir que o tempo quebre em telas estreitas.
+- Teste: em 280, 320, 360 e 390 px nenhum elemento passa da largura (medir por elemento, não pela rolagem).
+
+**A-04 · ALTO · UI · ✅ v0.2.38 · comprovado no navegador**
+- Feito: a espera fica numa linha própria no cartão da linha.
+- Local: `.bd-card`, `.bd-name`, `.bd-eta` (`style.css`), tela `#linha`.
+- Problema: a coluna do nome fica espremida pela espera. Em 320 px a caixa do nome tem 40 px e o texto fica sob "Volta 05:00"/"a cada ~N min"; na METRO_SUL ainda há sobreposição em 360 px.
+- Verificar: `#linha?linha=METRO_SUL` em 320 e 360 px.
+- Impacto: não dá para ler o nome nem o horário.
+- Causa: `.bd-eta` com `nowrap` disputando a mesma linha flex.
+- Solução: levar a espera para uma linha própria em telas estreitas.
+- Teste: sem sobreposição de 280 a 430 px nas linhas 201, METRO_SUL e nas de espera "a cada".
+
+**A-05 · ALTO · UX · ⏳ pendente · comprovado no navegador**
+- Local: `src/lib/router.js` (`cameFromList`), `src/screens/Planner.jsx`.
+- Problema: ao abrir uma linha pelo resultado do planejador (ou por "Detalhes" no mapa), o Voltar da linha leva ao Início; voltando ao planejador, partida, chegada e opções foram perdidas.
+- Verificar: planejar uma viagem, tocar em uma linha do passo a passo, tocar em Voltar.
+- Impacto: o passageiro refaz a busca inteira para comparar opções.
+- Causa: só `#inicio` e `#linhas` são lembrados; o estado do planejador vive na tela.
+- Solução: lembrar qualquer tela de origem e guardar a busca enquanto a sessão durar.
+- Teste: ir e voltar de planejador e mapa mantém tela, campos e resultados.
+
+**A-06 · ALTO (se confirmado) · dados · ⏳ pendente · SUSPEITA**
+- Local: `src/screens/Report.jsx` (linha 16) e `src/screens/Privacy.jsx` (linha 4).
+- Problema: o e-mail é `etealexsantos@outook.com`; "outook.com" parece erro de digitação de "outlook.com".
+- Verificar: o responsável confirma o endereço.
+- Impacto: se estiver errado, relatos e pedidos sobre dados pessoais (LGPD) vão para outro destino.
+- Causa: não comprovada.
+- Solução: confirmar e, se for o caso, corrigir nos dois arquivos.
+- Teste: enviar uma mensagem do app e receber no endereço certo.
+
+**A-07 · MÉDIO · segurança (privacidade) · ⏳ pendente · comprovado no código**
+- Local: `supabase/migrations/20261224120000_base.sql` (política `rides_select_own_active`), `Privacy.jsx` (linha 27).
+- Problema: a política diz que a viagem "some sozinha depois de 3 horas", mas a linha só fica oculta; continua no banco até nova viagem, desembarque ou exclusão da conta, e também fica fora de "Exportar meus dados".
+- Verificar: após 3 h, consultar `rides` pelo painel do banco.
+- Impacto: o texto de privacidade não descreve o que é guardado.
+- Causa: não há limpeza agendada.
+- Solução: apagar viagens vencidas (rotina no banco) ou corrigir o texto.
+- Teste: viagem com mais de 3 h não existe na tabela (ou o texto diz que fica guardada).
+
+**A-08 · MÉDIO · dados · ✅ v0.2.38 · comprovado**
+- Feito: o texto passa a dizer que o registro muda só a lotação que a própria pessoa vê.
+- Local: `src/screens/Bus.jsx` (linha 82).
+- Problema: "Ajude outros passageiros" sugere que o relato chega aos outros; ele só altera a tela de quem relatou.
+- Verificar: relatar em uma conta e olhar em outra.
+- Impacto: expectativa falsa.
+- Causa: relatos não são agregados (sugestão 7.2 #2).
+- Solução: mudar o texto até a agregação existir.
+- Teste: o texto descreve o efeito real.
+
+**A-09 · MÉDIO · dados · ✅ v0.2.38 · comprovado**
+- Feito: legenda "saída do terminal (estimada)"; "Próximas saídas" e filtro "Saem em breve".
+- Local: `BusItem.jsx`, "Próximos ônibus" em `Main.jsx`.
+- Problema: "4 min" e "Chegando" aparecem sem "estimado" e se referem ao terminal de origem; "Próximos ônibus" não usa a localização. A explicação só existe na tela da linha.
+- Verificar: abrir Início e Linhas.
+- Impacto: o passageiro pode achar que o ônibus está chegando à sua parada.
+- Causa: falta rótulo nas listas.
+- Solução: "~4 min" com legenda "saída do terminal" e título que não prometa proximidade.
+- Teste: todas as listas indicam que é estimativa e de onde.
+
+**A-10 · MÉDIO · UI (acessibilidade) · ⏳ pendente · comprovado no navegador**
+- Local: `style.css` (tela `#linha`, tema claro): `.bd-sched small`, `.bd-fine`, `.bd-dir-label`, `.bd-gap`, texto de "Reportar lotação".
+- Problema: contraste abaixo de 4,5:1 (2,23 no "→ destino"; 3,04 a 4,22 nos demais). Tema escuro passou nos textos.
+- Verificar: medidor de contraste na tela da linha.
+- Impacto: texto pequeno ilegível sob sol.
+- Causa: opacidade/cores claras em texto de 11 px.
+- Solução: escurecer no cartão claro e clarear sobre o roxo.
+- Teste: 4,5:1 ou mais nos dois temas.
+
+**A-11 · MÉDIO · programação · ⏳ pendente · comprovado no código**
+- Local: `src/screens/MapScreen.jsx` (linhas 36 a 100 e ~388), `src/lib/geocode.js`, `src/lib/planner.js`.
+- Problema: a busca de endereço e o cálculo de distância estão duplicados; mapa e planejador têm limites de frequência independentes e podem, juntos, passar de 1 requisição por segundo ao Nominatim.
+- Verificar: comparar os arquivos.
+- Impacto: risco de bloqueio do serviço e correções feitas em um só lugar.
+- Causa: o mapa não foi adaptado quando `geocode.js` foi criado.
+- Solução: o mapa usar `geocode.js` e `distanceM`.
+- Teste: buscas seguidas nas duas telas respeitam um único intervalo; suíte do mapa sem regressão.
+
+**A-12 · MÉDIO · desempenho · ⏳ pendente · comprovado**
+- Local: app inteiro (não há service worker nem manifesto).
+- Problema: recarregar sem internet mostra o erro do navegador; o app não abre.
+- Verificar: entrar, ficar offline e recarregar.
+- Impacto: passageiro em área sem sinal fica sem itinerários e horários.
+- Causa: nada é guardado para uso offline.
+- Solução: service worker para o app e os dados (PWA); enquanto isso, não prometer abertura offline no README.
+- Teste: recarregar offline abre linhas e horários.
+
+**A-13 · MÉDIO · programação (documentação) · ⏳ pendente · comprovado**
+- Local: `README.md` (linhas 15 e "Dados salvos"/estrutura/testes), introdução da seção 3 deste arquivo, `THREAT-MODEL.md`.
+- Problema: trechos desatualizados: "Sem internet o app abre com a última cópia" (só vale com o app já aberto); estrutura e testes incompletos; a seção 3 ainda diz "100% client-side"; o modelo de ameaças é rascunho.
+- Verificar: comparar com o código.
+- Impacto: quem mantém o projeto decide com base em informação antiga.
+- Causa: documentos não acompanharam o backend e o planejador.
+- Solução: revisar os textos.
+- Teste: cada afirmação conferida no código.
+
+**A-14 · MÉDIO · UX (acessibilidade) · ⏳ pendente · comprovado no código e no navegador**
+- Local: `MapScreen.jsx` (linha 480, `zoomControl: false`).
+- Problema: não há botões de zoom; no celular, afastar o mapa exige gesto de pinça (WCAG 2.5.1).
+- Verificar: tentar afastar com um dedo só.
+- Impacto: pessoas com limitação motora ou usando uma mão.
+- Causa: controle desligado.
+- Solução: botões +/− junto dos botões flutuantes.
+- Teste: zoom com um toque e por teclado, sem cobrir a atribuição.
+
+**A-15 · BAIXO · UX · ⏳ pendente · comprovado**
+- Local: `Bus.jsx` (linha 227).
+- Problema: `#linha?linha=999999` leva à lista sem avisar.
+- Verificar: abrir o endereço. Impacto: link antigo parece defeito. Causa: redirecionamento sem mensagem.
+- Solução: aviso "Linha não encontrada". Teste: abrir linha inexistente mostra o aviso.
+
+**A-16 · BAIXO · programação · ⏳ pendente · comprovado no código, não reproduzido**
+- Local: `src/lib/auth.js` (linha 20).
+- Problema: o estado de recuperação de senha fica só em memória; recarregar no meio do fluxo entra no app sem definir a senha nova.
+- Verificar: abrir o link do e-mail e recarregar (precisa do Supabase real). Impacto: a senha antiga (esquecida) continua. Causa: variável não persistida.
+- Solução: guardar o estado em `sessionStorage`. Teste: recarregar mantém a tela de nova senha.
+
+**A-17 · BAIXO · UI (acessibilidade) · ⏳ pendente · comprovado**
+- Local: `Login.jsx` e `components/Fields.jsx`.
+- Problema: erros de formulário não ligam ao campo (`aria-invalid`/`aria-describedby`).
+- Verificar: enviar o cadastro vazio e inspecionar. Impacto: leitor de tela não informa qual campo errou. Causa: atributos ausentes.
+- Solução: adicionar os dois atributos. Teste: leitor de tela anuncia o erro no campo.
+
+**A-18 · BAIXO · UI · ⏳ pendente · comprovado**
+- Local: `style.css` (Início, Linhas, Linha, Configurações, Perfil, Reportar).
+- Problema: textos de 10,9 a 11,5 px. A WCAG não fixa mínimo; é questão de legibilidade.
+- Verificar: estilos computados. Impacto: leitura difícil para baixa visão. Causa: valores em `rem` pequenos.
+- Solução: mínimo de 12 px. Teste: nenhum texto abaixo de 12 px e sem novos cortes.
+
+**A-19 · BAIXO · programação · ⏳ pendente · comprovado por busca no código**
+- Local: `style.css` (`.bd-dot`, `.bd-count`, `.bd-total`, `.bd-thanks`), `src/lib/lines.js` (`stopHasName`).
+- Problema: estilos e função sem uso. Verificar: `grep` em `src`. Impacto: só manutenção. Causa: sobras do fluxo antigo de relatos.
+- Solução: remover. Teste: build e telas sem diferença.
+
+**A-20 · BAIXO · dados · ⏳ pendente · comprovado no código**
+- Local: `Config.jsx` (linha 55) e saudação em `Main.jsx`.
+- Problema: o nome do arquivo exportado usa a data em UTC (depois das 21 h sai com o dia seguinte) e a saudação usa o fuso do aparelho, não o do Recife.
+- Verificar: exportar às 22 h. Impacto: pequeno. Causa: `toISOString()`.
+- Solução: usar `America/Recife`, como nos horários. Teste: relógio simulado às 22 h.
+
+**A-21 · BAIXO · programação · ⏳ pendente · SUSPEITA**
+- Local: `src/lib/ToastContext.jsx`.
+- Problema: a região de aviso pode ser criada junto com o texto; alguns leitores de tela não anunciam.
+- Verificar: NVDA/TalkBack. Impacto: avisos não ouvidos. Causa: não comprovada.
+- Solução: manter a região sempre montada. Teste: leitor anuncia cada aviso.
+
+**A-22 · BAIXO · UI · ⏳ pendente · comprovado no navegador**
+- Local: `style.css` (linha 746, `.bd-note { flex-wrap: wrap; }`).
+- Problema: com o texto longo de "Cheio", o ícone de pessoa fica sozinho acima da frase. *(visto nos testes do Lote 1; já existia)*
+- Verificar: abrir uma linha cheia em 390 px. Impacto: só visual. Causa: a frase quebra para a linha de baixo do ícone.
+- Solução: ícone e frase sem quebra entre si. Teste: ícone ao lado do texto de 280 a 430 px.
+
+### 9.2 Melhorias (não são erros; aguardam autorização)
+
+| # | Categoria | Onde | Sugestão | Como confirmar |
+|---|---|---|---|---|
+| M-01 | UX | Mapa, painel "Paradas" | 482 linhas em ordem alfabética sem filtro: mostrar as mais próximas ou pedir busca. | achar uma parada em poucos toques |
+| M-02 | UX | Mapa, "Localização" | avisar quando o usuário está fora do Grande Recife. | localização simulada fora da região |
+| M-03 | desempenho | build | carregar só os ícones usados do Font Awesome (CSS de 146 kB e várias fontes). | comparar tamanho do build |
+| M-04 | programação | repositório | adicionar linter e testes de tela (hoje só 31 testes de unidade, 21 Python e os de RLS). | comando único no `package.json` |
+
+Não verificadas como problema: o mapa abriu em 0,3 s (CPU normal) e 0,8 s (CPU 4× mais lenta, maior tarefa 214 ms) no computador de teste, sem os tiles.
+
+### 9.3 Anteriores
+
+| Item | Situação conferida nesta auditoria |
+|---|---|
+| 2.7 | ✅ resolvido: `formatTime`/`formatEta` não existem mais no código. |
+| 2.12 | ⏳ pendente: o sprite de ícones continua no `index.html`. |
+| 3.5 (parcial), 3.7, 3.8 | ⏳ pendentes. |
+| 4.4, 4.6 | ⏳ pendentes: atribuição sem link; sem favicon e `theme-color` (a pasta `public/` existe, só com `tema.js`). |
+| 5.8 | ⏳ pendente: ícones sem `aria-hidden` (Início 9, Linhas 82, Linha 6, Mapa 488). |
+| 5.10 | ⏳ pendente e maior: Planejar e Privacidade também não têm `<h1>`. |
+| 2.6, 2.8, 2.9, 3.2, 3.4, 4.1 a 4.3, 5.5, 5.6 | não reavaliados; situação registrada mantida. |
+| Seção 8, limites | ⏳ regerar os dados: há serviços do feed vencidos a partir de 27/12/2026 (dados gerados em 23/12). |
+| 7.4 | ⏳ `paradas_nomes.json` ainda não foi gerado. |
+
+### 9.4 Testes e limitações
+
+- **Executados e aprovados:** `node --check`; `npm test` (31/31); testes Python (21); build de produção em pasta separada; `npm audit` (0 vulnerabilidades); regras RLS em PostgreSQL 16 local (94/94); navegação em Chrome em 320, 390, 430, 768, 1280 px e 844×390, tema claro e escuro, sem erro no console (serviços externos bloqueados no ambiente e Supabase simulado).
+- **Executados e reprovados:** cortes e sobreposição (A-03, A-04), contraste (A-10), volta à origem (A-05), abrir sem internet (A-12).
+- **Não disponíveis:** linter do projeto, verificação de tipos (projeto em JavaScript), suíte de integração no repositório, ferramenta automática de acessibilidade (axe).
+- **Não realizados:** Supabase real e e-mails; Nominatim; `routing.openstreetmap.de`; tiles do OSM; Google Fonts; script de nomes com dados reais; cabeçalhos reais no Vercel; aparelhos físicos; Safari e Firefox; leitor de tela. Um possível aviso repetido ao refazer a busca depois de falha no traçado não foi confirmado.
+- Observação: não foi feita exploração ativa do site publicado nem criada conta ou relato nele.
+
+### 9.5 Ordem sugerida de correção
+
+1. A-06 (confirmar o e-mail).
+2. A-01, A-02, A-09, A-08 (textos e rótulos; risco baixo).
+3. A-03, A-04 (cortes no celular).
+4. A-05 (voltar e manter a busca).
+5. A-07 e, antes de abrir ao público, 3.8.
+6. A-10, A-14, A-17 (acessibilidade).
+7. A-11 (unificar a busca de endereço, com testes), A-12.
+8. A-13 e os BAIXOS.
+
+## 10. Plano de lotes (a partir da v0.2.38)
+
+### Regras de cada lote
+1. Um lote por versão, só com itens da mesma área (no máximo 6).
+2. Só começa depois de o usuário ver o lote anterior funcionando e autorizar.
+3. Antes: guardar cópia da versão atual e rodar os testes, para ter com o que comparar.
+4. O critério de aceite de cada item é o "Teste" descrito na seção 9.
+5. Depois: testes de unidade, build, telas de 280 a 1280 px nos temas claro e escuro, console sem erro e comparação com a versão anterior.
+6. Item que não passar sai do lote e continua pendente. Se o lote quebrar algo no Vercel, voltar ao zip anterior.
+7. Item achado durante um lote é registrado, não entra no lote em andamento.
+
+### Lotes
+| Lote | Versão | Itens | Risco | Depende de | Situação |
+|---|---|---|---|---|---|
+| 1. Cartões e textos | v0.2.38 | A-01, A-02, A-03, A-04, A-08, A-09 | baixo | — | ✅ entregue; conferir no Vercel |
+| 2. Navegação | v0.2.39 | A-05, A-15, A-16 | médio | A-16: teste do usuário com o Supabase real | ⏳ aguarda autorização |
+| 3. Privacidade e contato | v0.2.40 | A-06, A-07, A-20 | médio | confirmar o e-mail; rodar migração no Supabase (A-07) | ⏳ |
+| 4. Acessibilidade e leitura | v0.2.41 | A-10, A-14, A-17, A-18, A-21, A-22 | baixo | leitor de tela do usuário (A-21) | ⏳ |
+| 5. Acessibilidade antiga | v0.2.42 | 5.5, 5.6, 5.8, 5.10 | baixo | — | ⏳ |
+| 6. Limpeza de código | v0.2.43 | A-11, A-19, 2.12 | médio | — | ⏳ |
+| 7. Uso sem internet | v0.2.44 | A-12 | alto (cache pode prender versão antiga) | autorização própria | ⏳ |
+| 8. Documentos e mapa | v0.2.45 | A-13, 4.4, 4.6 | baixo | — | ⏳ |
+| Final: antes de abrir ao público | a definir | 3.8, 4.2, 4.3, 3.5, 3.7 | alto | decisões do usuário | ⏳ |
+
+Melhorias M-01 a M-04 ficam fora dos lotes até serem autorizadas. Itens não reavaliados na auditoria (2.6, 2.8, 2.9, 3.2, 3.4, 4.1) devem ser conferidos antes de entrar em um lote.
+
+### Lote 1 — resultado dos testes (27/12/2026)
+- Medição elemento por elemento (corte e sobreposição) em 280, 320, 360, 390, 430, 768, 900, 1280 e 844×390, claro e escuro, Início, Linhas e 3 linhas, incluindo o aviso "Entrei no ônibus": nenhuma falha e nenhum erro no console.
+- 31 testes JavaScript aprovados e build sem erro.
+- Verificações de fluxo comparadas com a v0.2.37: sem regressão depois de atualizar os textos esperados (fluxo 29/29, viagem 26/26, linhas 22/22, horários 34/34). Um teste antigo do filtro por tempo já falhava igual na v0.2.37 (expectativa do tempo dos dados de exemplo).
+- Não testado: Vercel, aparelho físico, Safari e leitor de tela.

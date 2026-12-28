@@ -24,7 +24,7 @@ export default function BusItem({ bus, theme }) {
           <span className="sr-only">Linha {bus.line}: </span><strong>{bus.name}</strong>
         </a>
         <span>Sentido: {bus.direction}</span>
-        {theme === 'dark' && <span>A bordo: {bus.people}</span>}
+        {theme === 'dark' && <span>A bordo: cerca de {bus.people}</span>}
       </div>
       <div className="bus-side">
         <div className="bus-row">
@@ -39,11 +39,17 @@ export default function BusItem({ bus, theme }) {
               <i className={`${isFav ? 'fa-solid' : 'fa-regular'} fa-star`}></i>
             </button>
           )}
-          <div className="bus-time" data-line={bus.line}>{waitText(bus)}<span aria-hidden="true"> ›</span></div>
+          <div>
+            <div className="bus-time" data-line={bus.line}>{waitText(bus)}<span aria-hidden="true"> ›</span></div>
+            {bus.minutes !== null && <small className="bus-note">saída do terminal (estimada)</small>}
+          </div>
         </div>
-        <span className={`pill ${STATUS_CLASS[bus.status]}`}>
-          <i className="fa-solid fa-bus"></i> {bus.status}
-        </span>
+        <div className="bus-load">
+          <span className={`pill ${STATUS_CLASS[bus.status]}`}>
+            <i className="fa-solid fa-bus" aria-hidden="true"></i> {bus.status}
+          </span>
+          <small className="bus-note">lotação simulada</small>
+        </div>
       </div>
     </div>
   );
