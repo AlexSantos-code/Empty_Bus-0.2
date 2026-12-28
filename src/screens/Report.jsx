@@ -13,7 +13,7 @@ import { APP_VERSION } from '../lib/version.js';
  *
  * Quando houver backend, troque o envio (submit) por um fetch() à API.
  */
-const REPORT_EMAIL = 'etealexsantos@outook.com';
+const REPORT_EMAIL = 'etealexsantos@outlook.com';
 const MAX_URL = 1900; // limite prático de links mailto: em vários aplicativos de e-mail
 const MIN_MESSAGE = 10;
 const MAX_LENGTH = 1000;

@@ -165,7 +165,7 @@ function RouteMap({ option, from, to }) {
     L.circleMarker([to.lat, to.lng], { radius: 8, color: '#fff', weight: 3, fillColor: '#d73027', fillOpacity: 1 }).bindTooltip(tip('Chegada')).addTo(layer);
     pts.push([from.lat, from.lng], [to.lat, to.lng]);
     map.invalidateSize();
-    map.fitBounds(L.latLngBounds(pts), { padding: [24, 24] });
+    map.fitBounds(L.latLngBounds(pts), { padding: [24, 24], animate: false }); // sem animação: o mapa pode ser removido logo em seguida
   }, [option, from, to]);
 
   return <div className="pl-map" id="pl-map" ref={elRef} role="img" aria-label="Mapa da rota escolhida"></div>;
@@ -319,6 +319,16 @@ export default function Planner() {
     return () => { alive = false; setWalk((w) => (w[id] === 'loading' ? { ...w, [id]: undefined } : w)); };
   }, [result && result.runId, selId]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Escolher uma opção abre o passo a passo logo abaixo dela e fecha o da anterior; a opção escolhida fica à vista.
+  const choose = (e, id) => {
+    const btn = e.currentTarget;
+    setSelId(id);
+    const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      if (btn.isConnected) btn.scrollIntoView({ block: 'nearest', behavior: smooth ? 'smooth' : 'auto' });
+    }));
+  };
+
   const swap = () => { const a = from; setFrom(to); setTo(a); };
   const busy = !ready;
 
@@ -377,7 +387,7 @@ export default function Planner() {
                 {result.options.map((o) => (
                   <li key={o.id}>
                     <button
-                      type="button" className={`pl-opt${o.id === selId ? ' on' : ''}`} aria-pressed={o.id === selId} onClick={() => setSelId(o.id)}
+                      type="button" className={`pl-opt${o.id === selId ? ' on' : ''}`} aria-expanded={o.id === selId} aria-controls={o.id === selId ? 'pl-detalhe' : undefined} onClick={(e) => choose(e, o.id)}
                       aria-label={`${o.key === 'a-pe' ? 'A pé' : `Linhas ${o.legs.filter((l) => l.type !== 'walk').map(lineName).join(' e ')}`}, ${dur(o.totalMin)}, sai às ${hm(o.depart)}, chega por volta de ${hm(o.arrive)}`}
                     >
                       <span className="pl-top">
@@ -390,20 +400,19 @@ export default function Planner() {
                         {(o.tags || []).map((t) => <em key={t} className="pl-tag">{t}</em>)}
                       </span>
                     </button>
+                    {o.id === selId && (
+                      <div className="pl-detail" id="pl-detalhe">
+                        <h4>Passo a passo</h4>
+                        <Steps option={o} />
+                        <p className="pl-walkst" id="pl-walkst" role="status">
+                          {walk[o.id] === 'loading' ? 'Ajustando o trecho a pé pelas ruas…' : walk[o.id] === 'fail' ? 'Não foi possível traçar o trecho a pé pelas ruas agora; ele está estimado em linha reta.' : ''}
+                        </p>
+                        <RouteMap option={o} from={result.from} to={result.to} />
+                      </div>
+                    )}
                   </li>
                 ))}
               </ul>
-            )}
-
-            {selected && (
-              <div className="pl-detail" id="pl-detalhe">
-                <h4>Passo a passo</h4>
-                <Steps option={selected} />
-                <p className="pl-walkst" id="pl-walkst" role="status">
-                  {walk[selected.id] === 'loading' ? 'Ajustando o trecho a pé pelas ruas…' : walk[selected.id] === 'fail' ? 'Não foi possível traçar o trecho a pé pelas ruas agora; ele está estimado em linha reta.' : ''}
-                </p>
-                <RouteMap option={selected} from={result.from} to={result.to} />
-              </div>
             )}
             <p className="cf-help pl-note">
               Tempos e esperas são <strong>estimativas</strong>: o feed oficial só informa a primeira e a última saída de cada linha, não o horário em cada parada nem a posição dos ônibus. O trecho a pé usa rotas do OpenStreetMap quando disponível.

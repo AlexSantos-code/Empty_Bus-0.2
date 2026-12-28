@@ -1,7 +1,7 @@
 import Icon from '../components/Icon.jsx';
 import { useAuth } from '../lib/AuthContext.jsx';
 
-const CONTACT = 'etealexsantos@outook.com'; // e-mail público de propósito (o mesmo de "Reportar um problema")
+const CONTACT = 'etealexsantos@outlook.com'; // e-mail público de propósito (o mesmo de "Reportar um problema")
 export const PRIVACY_UPDATED = '26/12/2026';
 
 /** Política de Privacidade (#privacidade): aberta também para quem ainda não entrou. */
