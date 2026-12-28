@@ -713,6 +713,10 @@ export default function MapScreen() {
           <button type="button" className="control-btn" aria-label="Minha localização" onClick={onLocate}><i className="fa-solid fa-location-crosshairs"></i></button>
           <button type="button" className="control-btn" aria-label="Trocar camada do mapa" onClick={onLayer}><i className="fa-solid fa-layer-group"></i></button>
         </div>
+        <div className="floating-controls zoom-controls" role="group" aria-label="Zoom do mapa">
+          <button type="button" className="control-btn" id="zoom-in" aria-label="Aproximar o mapa" onClick={() => mapRef.current?.zoomIn()}><i className="fa-solid fa-plus" aria-hidden="true"></i></button>
+          <button type="button" className="control-btn" id="zoom-out" aria-label="Afastar o mapa" onClick={() => mapRef.current?.zoomOut()}><i className="fa-solid fa-minus" aria-hidden="true"></i></button>
+        </div>
       </div>
       <div className="bottom-sheet" ref={sheetRef} onKeyDown={(e) => { if (e.key === 'Escape' && panelMode !== null) { e.stopPropagation(); closePanel(); } }}>
         <button type="button" className="drag-handle" id="sheet-fechar" aria-label="Fechar painel" disabled={panelMode === null} onClick={closePanel}></button>

@@ -175,7 +175,7 @@ function RouteMap({ option, from, to }) {
 function LegChips({ option }) {
   return (
     <span className="pl-chips" aria-hidden="true">
-      {option.legs.map((l, i) => (l.type === 'walk'
+      {option.legs.map((l, i) => (isShortWalk(l) ? null : l.type === 'walk'
         ? <span key={i} className="pl-chip walk"><i className="fa-solid fa-person-walking"></i>{Math.max(1, Math.round(l.min))}</span>
         : <span key={i} className="pl-chip line" style={{ background: l.color }}>
           <i className={`fa-solid ${l.type === 'metro' ? 'fa-train-subway' : 'fa-bus'}`}></i>{lineName(l)}
@@ -184,6 +184,8 @@ function LegChips({ option }) {
   );
 }
 
+// trecho a pé de menos de 30 m (partida ou destino na própria parada) não vira passo nem selo
+const isShortWalk = (l) => l.type === 'walk' && l.meters < 30;
 const lineName = (l) => (l.type === 'metro' ? 'Metrô' : l.line);
 const waitLabel = (w) => (w.approx ? `a cada ~${Math.round(w.headway)} min (espera média ~${w.min} min)` : w.min <= 0 ? 'passando agora' : `espera ~${w.min} min`);
 
@@ -191,6 +193,7 @@ function Steps({ option }) {
   return (
     <ol className="pl-steps" id="pl-steps">
       {option.legs.map((l, i) => {
+        if (isShortWalk(l)) return null;
         if (l.type === 'walk') {
           const last = i === option.legs.length - 1;
           return (

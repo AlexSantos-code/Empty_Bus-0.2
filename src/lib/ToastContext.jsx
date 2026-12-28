@@ -39,8 +39,10 @@ export function ToastProvider({ children }) {
   return (
     <ToastContext.Provider value={value}>
       {children}
+      {/* a região lida pelo leitor de tela fica sempre montada (só o texto muda); o aviso visual é escondido dele para não ler duas vezes */}
+      <div className="sr-only" role="status" aria-live="polite">{toast ? toast.text : ''}</div>
       {toast && (
-        <div id={v.id} role="status" style={v.style}>
+        <div id={v.id} aria-hidden="true" style={v.style}>
           {toast.text}
         </div>
       )}

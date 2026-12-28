@@ -40,7 +40,7 @@ export default function ResetPassword() {
         <form id="form-redefinir" ref={form} className="auth-form" noValidate onSubmit={onSubmit}>
           <PasswordField id="new-password" name="password" autoComplete="new-password" placeholder="Mínimo 8 caracteres, letras e números" label="Nova senha" error={errors.password} invalid={!!errors.password} />
           <PasswordField id="new-confirm" name="confirm" autoComplete="new-password" placeholder="Repita a senha" label="Confirmar senha" error={errors.confirm} invalid={!!errors.confirm} />
-          <small className="error form-error">{errors.form}</small>
+          <small className="error form-error" role="alert">{errors.form}</small>
           <button type="submit" className="submit-btn" disabled={busy}>{busy ? 'Aguarde...' : 'Salvar nova senha'}</button>
           <button type="button" className="link-btn" id="redefinir-cancelar" onClick={logout}>Cancelar e sair</button>
         </form>

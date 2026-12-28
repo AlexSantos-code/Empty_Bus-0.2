@@ -137,7 +137,7 @@ export default function Login() {
           <label className="remember">
             <input type="checkbox" name="remember" /> Manter conectado
           </label>
-          <small className="error form-error">{loginErrors.form}</small>
+          <small className="error form-error" role="alert">{loginErrors.form}</small>
           <button type="submit" className="submit-btn" disabled={!BACKEND_OK || busy === 'login'}>{busy === 'login' ? 'Aguarde...' : 'Entrar'}</button>
         </form>
 
@@ -147,7 +147,7 @@ export default function Login() {
           <TextField id="reg-email" name="email" type="email" autoComplete="email" placeholder="voce@email.com" label="E-mail" error={regErrors.email} invalid={!!regErrors.email} />
           <PasswordField id="reg-password" name="password" autoComplete="new-password" placeholder="Mínimo 8 caracteres, letras e números" label="Senha" error={regErrors.password} invalid={!!regErrors.password} />
           <TextField id="reg-confirm" name="confirm" type="password" autoComplete="new-password" placeholder="Repita a senha" label="Confirmar senha" error={regErrors.confirm} invalid={!!regErrors.confirm} />
-          <small className="error form-error">{regErrors.form}</small>
+          <small className="error form-error" role="alert">{regErrors.form}</small>
           <button type="submit" className="submit-btn" disabled={!BACKEND_OK || busy === 'register'}>{busy === 'register' ? 'Aguarde...' : 'Criar conta'}</button>
           <p className="auth-hint">Ao criar a conta você concorda com a <a href="#privacidade">Política de Privacidade</a>.</p>
         </form>

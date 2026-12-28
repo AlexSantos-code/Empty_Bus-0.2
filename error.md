@@ -54,6 +54,7 @@ Gravidade: 🔴 alta · 🟠 média · 🟡 baixa
 | v0.2.38 | ✅ Lote 1 (seções 9 e 10): A-01, A-02, A-03, A-04, A-08, A-09; auditoria completa registrada e plano de lotes |
 | v0.2.39 | ✅ Lote 2 (seção 10): A-05, A-15, A-16; achado A-23 registrado |
 | v0.2.40 | ✅ Planejador: passo a passo abre abaixo da opção escolhida (pedido do usuário); A-06 e A-23 corrigidos; A-24 registrado |
+| v0.2.41 | ✅ Lote 4 (seção 10): A-10, A-14, A-17, A-21, A-22, A-24 |
 |--------|--------|
 | `js/auth.js` | `src/lib/auth.js` (+ `AuthContext.jsx`) |
 | `js/login.js` | `src/screens/Login.jsx` |
@@ -369,7 +370,8 @@ Totais: **0 CRÍTICO**, 6 ALTO (um deles era suspeita; confirmado e corrigido), 
 - Solução: "~4 min" com legenda "saída do terminal" e título que não prometa proximidade.
 - Teste: todas as listas indicam que é estimativa e de onde.
 
-**A-10 · MÉDIO · UI (acessibilidade) · ⏳ pendente · comprovado no navegador**
+**A-10 · MÉDIO · UI (acessibilidade) · ✅ v0.2.41 · comprovado no navegador**
+- Feito: opacidades do texto pequeno da tela da linha (tema claro) subidas; medido: nenhum texto abaixo de 4,5:1 em 10 telas, claro e escuro.
 - Local: `style.css` (tela `#linha`, tema claro): `.bd-sched small`, `.bd-fine`, `.bd-dir-label`, `.bd-gap`, texto de "Reportar lotação".
 - Problema: contraste abaixo de 4,5:1 (2,23 no "→ destino"; 3,04 a 4,22 nos demais). Tema escuro passou nos textos.
 - Verificar: medidor de contraste na tela da linha.
@@ -405,7 +407,8 @@ Totais: **0 CRÍTICO**, 6 ALTO (um deles era suspeita; confirmado e corrigido), 
 - Solução: revisar os textos.
 - Teste: cada afirmação conferida no código.
 
-**A-14 · MÉDIO · UX (acessibilidade) · ⏳ pendente · comprovado no código e no navegador**
+**A-14 · MÉDIO · UX (acessibilidade) · ✅ v0.2.41 · comprovado no código e no navegador**
+- Feito: botões "Aproximar o mapa" e "Afastar o mapa" (à esquerda no celular em pé, à direita no desktop, na linha dos demais botões no celular deitado); testados sem sobreposição com busca, cartão da linha, painel e atribuição.
 - Local: `MapScreen.jsx` (linha 480, `zoomControl: false`).
 - Problema: não há botões de zoom; no celular, afastar o mapa exige gesto de pinça (WCAG 2.5.1).
 - Verificar: tentar afastar com um dedo só.
@@ -428,7 +431,8 @@ Totais: **0 CRÍTICO**, 6 ALTO (um deles era suspeita; confirmado e corrigido), 
 - Verificar: abrir o link do e-mail e recarregar (precisa do Supabase real). Impacto: a senha antiga (esquecida) continua. Causa: variável não persistida.
 - Solução: guardar o estado em `sessionStorage`. Teste: recarregar mantém a tela de nova senha.
 
-**A-17 · BAIXO · UI (acessibilidade) · ⏳ pendente · comprovado**
+**A-17 · BAIXO · UI (acessibilidade) · ✅ v0.2.41 · comprovado**
+- Feito: `aria-invalid` e `aria-describedby` ligados à mensagem de cada campo; erro geral do formulário com `role="alert"`; ícone do olho com `aria-hidden`.
 - Local: `Login.jsx` e `components/Fields.jsx`.
 - Problema: erros de formulário não ligam ao campo (`aria-invalid`/`aria-describedby`).
 - Verificar: enviar o cadastro vazio e inspecionar. Impacto: leitor de tela não informa qual campo errou. Causa: atributos ausentes.
@@ -451,13 +455,15 @@ Totais: **0 CRÍTICO**, 6 ALTO (um deles era suspeita; confirmado e corrigido), 
 - Verificar: exportar às 22 h. Impacto: pequeno. Causa: `toISOString()`.
 - Solução: usar `America/Recife`, como nos horários. Teste: relógio simulado às 22 h.
 
-**A-21 · BAIXO · programação · ⏳ pendente · SUSPEITA**
+**A-21 · BAIXO · programação · ✅ v0.2.41 (confirmar com leitor de tela) · SUSPEITA**
+- Feito: região de aviso para leitor de tela sempre montada; o aviso visual fica escondido do leitor para não ler duas vezes. Falta confirmar com leitor de tela real.
 - Local: `src/lib/ToastContext.jsx`.
 - Problema: a região de aviso pode ser criada junto com o texto; alguns leitores de tela não anunciam.
 - Verificar: NVDA/TalkBack. Impacto: avisos não ouvidos. Causa: não comprovada.
 - Solução: manter a região sempre montada. Teste: leitor anuncia cada aviso.
 
-**A-22 · BAIXO · UI · ⏳ pendente · comprovado no navegador**
+**A-22 · BAIXO · UI · ✅ v0.2.41 · comprovado no navegador**
+- Feito: texto da nota em coluna flexível ao lado do ícone.
 - Local: `style.css` (linha 746, `.bd-note { flex-wrap: wrap; }`).
 - Problema: com o texto longo de "Cheio", o ícone de pessoa fica sozinho acima da frase. *(visto nos testes do Lote 1; já existia)*
 - Verificar: abrir uma linha cheia em 390 px. Impacto: só visual. Causa: a frase quebra para a linha de baixo do ícone.
@@ -473,7 +479,8 @@ Totais: **0 CRÍTICO**, 6 ALTO (um deles era suspeita; confirmado e corrigido), 
 - Solução: `fitBounds` sem animação (`animate: false`) ou parar o movimento antes de `map.remove()`.
 - Teste: o mesmo gesto sem erro no console, de 320 a 1280 px.
 
-**A-24 · BAIXO · UX · ⏳ pendente · comprovado no navegador (achado ao testar a v0.2.40)**
+**A-24 · BAIXO · UX · ✅ v0.2.41 · comprovado no navegador (achado ao testar a v0.2.40)**
+- Feito: trecho a pé de menos de 30 m não vira passo nem selo.
 - Local: `src/screens/Planner.jsx`, componente `Steps` (trecho a pé).
 - Problema: aparece "Caminhe 0 m (~1 min) até o destino" quando o destino é a própria parada.
 - Verificar: planejar de "Joana Bezerra" para "Cajueiro Seco" e abrir a opção 2.
@@ -543,7 +550,8 @@ Não verificadas como problema: o mapa abriu em 0,3 s (CPU normal) e 0,8 s (CPU 
 | 1. Cartões e textos | v0.2.38 | A-01, A-02, A-03, A-04, A-08, A-09 | baixo | — | ✅ entregue; conferir no Vercel |
 | 2. Navegação | v0.2.39 | A-05, A-15, A-16 | médio | A-16: teste do usuário com o Supabase real | ✅ entregue; conferir no Vercel |
 | 3. Privacidade e contato | a definir | A-07, A-20 | médio | A-07: adiado por decisão do usuário (viagens com mais de 3 h entram depois como rota opcional); precisa de migração no Supabase | ⏳ A-06 já saiu na v0.2.40 |
-| 4. Acessibilidade e leitura | v0.2.41 | A-10, A-14, A-17, A-18, A-21, A-22, A-24 | baixo | leitor de tela do usuário (A-21) | ⏳ |
+| 4. Acessibilidade e leitura | v0.2.41 | A-10, A-14, A-17, A-21, A-22, A-24 | baixo | A-21: leitor de tela do usuário | ✅ entregue; conferir no Vercel |
+| 4b. Tamanho das fontes | a definir | A-18 | médio (muda muitas telas; medir corte em 280 a 430 px) | — | ⏳ separado do Lote 4 pela regra de no máximo 6 itens |
 | 5. Acessibilidade antiga | v0.2.42 | 5.5, 5.6, 5.8, 5.10 | baixo | — | ⏳ |
 | 6. Limpeza de código | v0.2.43 | A-11, A-19, 2.12 | médio | — | ⏳ |
 | 7. Uso sem internet | v0.2.44 | A-12 | alto (cache pode prender versão antiga) | autorização própria | ⏳ |
@@ -571,3 +579,10 @@ Melhorias M-01 a M-04 ficam fora dos lotes até serem autorizadas. Itens não re
 - **A-07** continua pendente por decisão do usuário.
 - Testes: 120 verificações no navegador (280, 320, 390, 430, 768 e 1280 px, claro e escuro): detalhe logo abaixo da opção, só um aberto, opção à vista, sem corte, mapa com tamanho, volta de uma linha mantém a opção aberta, console sem erro. Regressão: fluxo 29/29, viagem 26/26, linhas 22/22, horários 34/34, navegação do Lote 2 74/74; 31 testes JavaScript; build sem erro.
 - Limites: Vercel, aparelho físico, Safari e leitor de tela não testados.
+
+### Lote 4 — resultado dos testes (28/12/2026)
+- Navegador (claro e escuro; 280x560, 320x568, 390x844, 430x932, 667x375, 844x390, 768x1024 e 1280x800; 163 verificações): todas aprovadas. Cobriu: zoom muda de nível com um toque e tem foco visível; botões de zoom sem sobreposição com busca, cartão da linha, painel "Paradas" aberto e atribuição do mapa; aviso lido pela região fixa; ícone da nota na mesma linha do texto; nenhum "Caminhe 0 m"; atributos de erro nos campos; console sem erros.
+- Contraste medido (opacidade incluída) em 10 telas, claro e escuro: nenhum texto abaixo de 4,5:1.
+- Defeito achado e corrigido durante o lote: no celular deitado a coluna de zoom à esquerda encostava no cartão da linha e no painel; os 4 botões agora ficam na mesma linha, ao lado da busca.
+- Regressão: fluxo 29/29, viagem 26/26, linhas 22/22, horários 34/34, navegação 74/74, planejador 120/120, cartões (108 telas) sem corte; 31 testes JavaScript; `npm audit` sem vulnerabilidades; build sem erro.
+- Limites: A-21 só se confirma com leitor de tela real (TalkBack/NVDA); o botão de zoom não desativa nos limites do mapa; Vercel, aparelho físico e Safari/Firefox não testados.

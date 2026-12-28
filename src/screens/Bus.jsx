@@ -281,7 +281,7 @@ export default function Bus() {
         {Array.from({ length: METER_SEGMENTS }, (_, i) => <span key={i} className={i < METER_LEVEL[cls] ? '' : 'off'}></span>)}
       </div>
       <p className="bd-note">
-        <i className="fa-solid fa-user"></i> {NOTES[cls]}
+        <i className="fa-solid fa-user" aria-hidden="true"></i> <span className="bd-note-text">{NOTES[cls]}</span>
         <span className="bd-people" id="bd-people">
           Cerca de <strong>{peopleText(bus.people)}</strong> a bordo (de {CAPACITY}).
           <small>Vazio: até {RANGES.empty.max} · Moderado: {RANGES.mid.min} a {RANGES.mid.max} · Cheio: {RANGES.full.min} a {RANGES.full.max}</small>
