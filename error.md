@@ -52,6 +52,7 @@ Gravidade: 🔴 alta · 🟠 média · 🟡 baixa
 | v0.2.36 | ✅ pedido do usuário: nomes de parada por rua e sentido (script + arquivo opcional; falta gerar e commitar `paradas_nomes.json`) |
 | v0.2.37 | ✅ 2.3 (já resolvido pela migração para React); novo item 3.8 (exclusão de conta exige login recente; migração fica para o final); `THREAT-MODEL.md` adicionado (rascunho, aguarda revisão do dono) |
 | v0.2.38 | ✅ Lote 1 (seções 9 e 10): A-01, A-02, A-03, A-04, A-08, A-09; auditoria completa registrada e plano de lotes |
+| v0.2.39 | ✅ Lote 2 (seção 10): A-05, A-15, A-16; achado A-23 registrado |
 |--------|--------|
 | `js/auth.js` | `src/lib/auth.js` (+ `AuthContext.jsx`) |
 | `js/login.js` | `src/screens/Login.jsx` |
@@ -274,7 +275,7 @@ Limites que continuam: o feed só tem primeira e última saída (a espera nunca 
 
 Somente diagnóstico: nenhum código, versão, configuração ou dependência foi alterado. Versão conferida no `package.json` (0.2.37). A pasta analisada não é um repositório Git (sem branch nem histórico para conferir). Os itens abaixo são **novos**; o que já estava registrado está em "9.3" sem duplicar.
 
-Totais: **0 CRÍTICO**, 6 ALTO (um deles suspeita), 8 MÉDIO, 8 BAIXO, 4 MELHORIA. Situação de cada um: ver o plano de lotes (seção 10).
+Totais: **0 CRÍTICO**, 6 ALTO (um deles suspeita), 8 MÉDIO, 9 BAIXO, 4 MELHORIA. Situação de cada um: ver o plano de lotes (seção 10).
 
 ### 9.1 Problemas novos
 
@@ -318,7 +319,8 @@ Totais: **0 CRÍTICO**, 6 ALTO (um deles suspeita), 8 MÉDIO, 8 BAIXO, 4 MELHORI
 - Solução: levar a espera para uma linha própria em telas estreitas.
 - Teste: sem sobreposição de 280 a 430 px nas linhas 201, METRO_SUL e nas de espera "a cada".
 
-**A-05 · ALTO · UX · ⏳ pendente · comprovado no navegador**
+**A-05 · ALTO · UX · ✅ v0.2.39 · comprovado no navegador**
+- Feito: o Voltar da linha leva à tela de onde veio (planejador, mapa, início ou lista); o planejador guarda partida, chegada, horário, opções e a opção aberta enquanto a sessão durar (some ao sair da conta, no dia seguinte ou, só o resultado, depois de 15 min); do mapa, "Detalhes" e Voltar trazem de volta a linha.
 - Local: `src/lib/router.js` (`cameFromList`), `src/screens/Planner.jsx`.
 - Problema: ao abrir uma linha pelo resultado do planejador (ou por "Detalhes" no mapa), o Voltar da linha leva ao Início; voltando ao planejador, partida, chegada e opções foram perdidas.
 - Verificar: planejar uma viagem, tocar em uma linha do passo a passo, tocar em Voltar.
@@ -410,13 +412,15 @@ Totais: **0 CRÍTICO**, 6 ALTO (um deles suspeita), 8 MÉDIO, 8 BAIXO, 4 MELHORI
 - Solução: botões +/− junto dos botões flutuantes.
 - Teste: zoom com um toque e por teclado, sem cobrir a atribuição.
 
-**A-15 · BAIXO · UX · ⏳ pendente · comprovado**
+**A-15 · BAIXO · UX · ✅ v0.2.39 · comprovado**
+- Feito: aviso "Linha X não encontrada." ao ser levado para a lista.
 - Local: `Bus.jsx` (linha 227).
 - Problema: `#linha?linha=999999` leva à lista sem avisar.
 - Verificar: abrir o endereço. Impacto: link antigo parece defeito. Causa: redirecionamento sem mensagem.
 - Solução: aviso "Linha não encontrada". Teste: abrir linha inexistente mostra o aviso.
 
-**A-16 · BAIXO · programação · ⏳ pendente · comprovado no código, não reproduzido**
+**A-16 · BAIXO · programação · ✅ v0.2.39 · comprovado no código, não reproduzido**
+- Feito: a marca de recuperação pendente passa a ficar no aparelho (só o id da conta) e é apagada ao salvar a senha, ao cancelar/sair e ao entrar com senha. Limite do teste: o evento real do link do e-mail só se confirma com o Supabase real.
 - Local: `src/lib/auth.js` (linha 20).
 - Problema: o estado de recuperação de senha fica só em memória; recarregar no meio do fluxo entra no app sem definir a senha nova.
 - Verificar: abrir o link do e-mail e recarregar (precisa do Supabase real). Impacto: a senha antiga (esquecida) continua. Causa: variável não persistida.
@@ -456,6 +460,15 @@ Totais: **0 CRÍTICO**, 6 ALTO (um deles suspeita), 8 MÉDIO, 8 BAIXO, 4 MELHORI
 - Problema: com o texto longo de "Cheio", o ícone de pessoa fica sozinho acima da frase. *(visto nos testes do Lote 1; já existia)*
 - Verificar: abrir uma linha cheia em 390 px. Impacto: só visual. Causa: a frase quebra para a linha de baixo do ícone.
 - Solução: ícone e frase sem quebra entre si. Teste: ícone ao lado do texto de 280 a 430 px.
+
+**A-23 · BAIXO · programação · ⏳ pendente · comprovado no navegador (achado no Lote 2)**
+- Local: `src/screens/Planner.jsx`, componente `RouteMap` (cria e remove o mapa Leaflet).
+- Problema: sair do planejador logo depois de trocar de opção (o mapa ainda está animando) gera no console "Cannot read properties of undefined (reading '_leaflet_pos')". Reproduz igual na v0.2.38.
+- Verificar: planejar com 2 ou mais opções, tocar na 2ª e, de imediato, tocar na linha do passo a passo; olhar o console (390 px).
+- Impacto: nenhum visível; só ruído no console.
+- Causa provável: o mapa é removido com a animação do `fitBounds` em andamento.
+- Solução: `fitBounds` sem animação (`animate: false`) ou parar o movimento antes de `map.remove()`.
+- Teste: o mesmo gesto sem erro no console, de 320 a 1280 px.
 
 ### 9.2 Melhorias (não são erros; aguardam autorização)
 
@@ -516,9 +529,9 @@ Não verificadas como problema: o mapa abriu em 0,3 s (CPU normal) e 0,8 s (CPU 
 | Lote | Versão | Itens | Risco | Depende de | Situação |
 |---|---|---|---|---|---|
 | 1. Cartões e textos | v0.2.38 | A-01, A-02, A-03, A-04, A-08, A-09 | baixo | — | ✅ entregue; conferir no Vercel |
-| 2. Navegação | v0.2.39 | A-05, A-15, A-16 | médio | A-16: teste do usuário com o Supabase real | ⏳ aguarda autorização |
+| 2. Navegação | v0.2.39 | A-05, A-15, A-16 | médio | A-16: teste do usuário com o Supabase real | ✅ entregue; conferir no Vercel |
 | 3. Privacidade e contato | v0.2.40 | A-06, A-07, A-20 | médio | confirmar o e-mail; rodar migração no Supabase (A-07) | ⏳ |
-| 4. Acessibilidade e leitura | v0.2.41 | A-10, A-14, A-17, A-18, A-21, A-22 | baixo | leitor de tela do usuário (A-21) | ⏳ |
+| 4. Acessibilidade e leitura | v0.2.41 | A-10, A-14, A-17, A-18, A-21, A-22, A-23 | baixo | leitor de tela do usuário (A-21) | ⏳ |
 | 5. Acessibilidade antiga | v0.2.42 | 5.5, 5.6, 5.8, 5.10 | baixo | — | ⏳ |
 | 6. Limpeza de código | v0.2.43 | A-11, A-19, 2.12 | médio | — | ⏳ |
 | 7. Uso sem internet | v0.2.44 | A-12 | alto (cache pode prender versão antiga) | autorização própria | ⏳ |
@@ -532,3 +545,10 @@ Melhorias M-01 a M-04 ficam fora dos lotes até serem autorizadas. Itens não re
 - 31 testes JavaScript aprovados e build sem erro.
 - Verificações de fluxo comparadas com a v0.2.37: sem regressão depois de atualizar os textos esperados (fluxo 29/29, viagem 26/26, linhas 22/22, horários 34/34). Um teste antigo do filtro por tempo já falhava igual na v0.2.37 (expectativa do tempo dos dados de exemplo).
 - Não testado: Vercel, aparelho físico, Safari e leitor de tela.
+
+### Lote 2 — resultado dos testes (28/12/2026)
+- Navegador (Chrome automatizado, claro e escuro, 320, 390 e 1280 px; 74 verificações): 70 aprovadas. As 4 que não passaram são só o erro de console do Leaflet em 320 e 390 px (A-23, já existia na v0.2.38).
+- Cobriu: Voltar da linha aberta pelo planejador, pelo mapa, pelo início e direto; partida, chegada, opções e opção aberta mantidas ao voltar; "Detalhes" e Voltar do mapa; aviso de linha inexistente; tela "Nova senha" depois de recarregar com recuperação pendente, e a marca apagada ao salvar, ao cancelar e ao entrar com outra senha.
+- Defeitos achados e corrigidos durante o lote: Voltar da linha apontava de novo para o planejador depois de "Detalhes" (o roteador não distinguia voltar de avançar); e o Voltar trazia o filtro "Favoritos" na volta à lista de Linhas (as listas voltam sem filtro, como antes).
+- Regressão comparada com a v0.2.38: fluxo 29/29, viagem 26/26, linhas 22/22, horários 34/34; 31 testes JavaScript; build sem erro.
+- Limites: o evento real do link de recuperação do e-mail (A-16) e a conta real só podem ser confirmados no Supabase/Vercel; o Voltar do navegador conta como navegação comum (o Voltar do app é que desempilha); a busca guardada vale só enquanto a aba estiver aberta; Safari e Firefox não testados.

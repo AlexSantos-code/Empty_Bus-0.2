@@ -35,7 +35,14 @@ function setUser(raw) {
   user = next;
   emit();
 }
-function setRecovery(value) {
+// A marca fica no aparelho (só o id da conta): recarregar ou reabrir não pula a tela de nova senha.
+const RECOVERY_KEY = 'painel:recuperacao';
+const readRecovery = () => { try { return localStorage.getItem(RECOVERY_KEY); } catch { return null; } };
+function setRecovery(value, userId) {
+  try {
+    if (!value) localStorage.removeItem(RECOVERY_KEY);
+    else if (userId) localStorage.setItem(RECOVERY_KEY, userId);
+  } catch { /* sem armazenamento: vale só em memória */ }
   if (recovery === value) return;
   recovery = value;
   emit();
@@ -110,7 +117,7 @@ export async function init() {
 
   supabase.auth.onAuthStateChange((event, session) => {
     // sem chamadas ao supabase aqui dentro (podem travar); só atualiza o estado
-    if (event === 'PASSWORD_RECOVERY') setRecovery(true);
+    if (event === 'PASSWORD_RECOVERY') setRecovery(true, session?.user?.id);
     if (event === 'SIGNED_OUT') setRecovery(false);
     setUser(session?.user ?? null);
   });
@@ -131,6 +138,8 @@ export async function init() {
         : 'Não foi possível concluir pelo link. Abra-o no mesmo navegador em que fez o pedido. Se você já confirmou o e-mail, é só entrar.';
     }
   }
+
+  if (user && readRecovery() === user.id) setRecovery(true, user.id);
 
   purgeLocalData(user?.id ?? null); // cópias de contas antigas ou de quem saiu não ficam no aparelho
 
@@ -193,6 +202,7 @@ export async function login({ email, password, remember }) {
       return { ok: false, errors: { form: 'E-mail ou senha incorretos.' } };
     return { ok: false, errors: { form: formError(error) } };
   }
+  setRecovery(false); // entrou com a senha: não há recuperação pendente
   setUser(data.user);
   if (!user) return { ok: false, errors: { form: GENERIC_MSG } };
   return { ok: true, user };

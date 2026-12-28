@@ -9,12 +9,16 @@ const hashFull = (url) => (url.includes('#') ? `#${url.split('#')[1]}` : '');
 
 // Telas de onde o usuário veio (guardadas por um ouvinte registrado antes dos do React).
 let previousHash = '';
-let cameFromList = '#linhas'; // última entre #inicio e #linhas (botão Voltar da tela da linha)
+const trail = []; // caminho até a tela atual, para os botões Voltar de linha e mapa
+let backing = false; // true quando a troca de tela vem de um botão Voltar do app (o Voltar do navegador conta como navegação comum)
 if (typeof window !== 'undefined') {
   window.addEventListener('hashchange', (e) => {
     previousHash = hashFull(e.oldURL);
-    const old = `#${hashName(e.oldURL)}`;
-    if (old === '#inicio' || old === '#linhas') cameFromList = old;
+    // Voltar desempilha; qualquer outra navegação empilha a tela de onde saiu (linha <-> mapa não entra em círculo).
+    if (backing && trail[trail.length - 1] === hashFull(e.newURL)) trail.pop();
+    else trail.push(previousHash);
+    backing = false;
+    if (trail.length > 30) trail.shift();
   });
 }
 
@@ -33,7 +37,17 @@ export function useRoute() {
 /** Rota anterior completa (ex.: "#config"); vazio se a página foi aberta direto. */
 export const getPreviousHash = () => previousHash;
 export const getPreviousName = () => hashName(previousHash || '');
-export const getCameFromList = () => cameFromList;
+/** Os links de Voltar do app chamam isto no clique, para a tela anterior sair do caminho em vez de entrar de novo. */
+export const markBack = () => { backing = true; setTimeout(() => { backing = false; }, 600); };
+
+/** Destino do botão Voltar: a tela de onde o usuário veio, se for uma das aceitas; senão, o padrão. */
+export function getBackHash(accepted, fallback) {
+  const last = trail[trail.length - 1] || '';
+  const name = hashName(last);
+  if (!accepted.includes(name)) return fallback;
+  // as listas voltam sem filtro na URL (o filtro é da visita); as demais telas voltam com a busca/linha que tinham
+  return name === 'inicio' || name === 'linhas' ? `#${name}` : last;
+}
 
 export const navigate = (hash) => { window.location.href = hash; };
 export const redirect = (hash) => window.location.replace(hash);

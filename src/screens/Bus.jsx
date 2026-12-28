@@ -7,7 +7,8 @@ import { stopOriginal } from '../lib/paradasNomes.js';
 import { officialGranderecifeUrl } from '../lib/officialUrl.js';
 import { waitText } from '../components/BusItem.jsx';
 import { DAY_LABEL, DAY_ORDER, days, feedInfo, showTime, staleInfo } from '../lib/schedule.js';
-import { getCameFromList, redirect, useRoute } from '../lib/router.js';
+import { getBackHash, markBack, redirect, useRoute } from '../lib/router.js';
+import { useToast } from '../lib/ToastContext.jsx';
 
 const NOTES = { full: 'Ônibus cheio: assentos ocupados e pouco espaço em pé', mid: 'Há assentos e espaço em pé', empty: 'Há muitos assentos disponíveis' };
 const peopleText = (n) => `${n} ${n === 1 ? 'pessoa' : 'pessoas'}`;
@@ -216,6 +217,8 @@ function Schedule({ bus, paradas }) {
   );
 }
 
+const backHash = () => getBackHash(['inicio', 'linhas', 'planejar', 'mapa'], '#linhas');
+
 /** Detalhe da linha e relato de lotação (#linha?linha=201) */
 export default function Bus() {
   const { name, params } = useRoute();
@@ -224,13 +227,18 @@ export default function Bus() {
 
   // Linha inexistente volta para a lista. Só vale enquanto a rota ainda é #linha: ao sair da tela (ex.: para #inicio)
   // este componente pode renderizar uma última vez com o novo hash, e aí não pode redirecionar.
-  useEffect(() => { if (name === 'linha' && status === 'ready' && !bus) redirect('#linhas'); }, [name, bus, status]);
+  const { showToast } = useToast();
+  useEffect(() => {
+    if (name !== 'linha' || status !== 'ready' || bus) return;
+    showToast(`Linha ${(params.get('linha') || '').slice(0, 12)} não encontrada.`);
+    redirect('#linhas');
+  }, [name, bus, status]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!bus) {
     return status === 'ready' ? null : (
       <main id="screen-bus" className="app-container bd-screen">
         <header className="bd-top">
           <div className="bd-top-left">
-            <a className="bd-back" href={getCameFromList()} aria-label="Voltar"><i className="fa-solid fa-arrow-left"></i></a>
+            <a className="bd-back" href={backHash()} onClick={markBack} aria-label="Voltar"><i className="fa-solid fa-arrow-left"></i></a>
             <h1>Linha {params.get('linha')}</h1>
           </div>
         </header>
@@ -247,7 +255,7 @@ export default function Bus() {
     <main id="screen-bus" className="app-container bd-screen">
       <header className="bd-top">
         <div className="bd-top-left">
-          <a className="bd-back" href={getCameFromList()} aria-label="Voltar"><i className="fa-solid fa-arrow-left"></i></a>
+          <a className="bd-back" href={backHash()} onClick={markBack} aria-label="Voltar"><i className="fa-solid fa-arrow-left"></i></a>
           <h1>Linha {bus.line}</h1>
         </div>
         <button type="button" className="bd-fav" id="bd-fav" aria-pressed={isFav} aria-label={isFav ? 'Remover dos favoritos' : 'Favoritar linha'} onClick={() => toggleFavorite(bus.line)}>

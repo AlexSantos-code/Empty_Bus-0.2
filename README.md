@@ -4,7 +4,7 @@ Protótipo web/mobile (largura máxima de 430 px) para acompanhar linhas de ôni
 
 > Status: protótipo/demonstração. Linhas, paradas, itinerários e trajetos são **reais** (GTFS do Grande Recife); a lotação é **simulada** e a espera é **estimada** pelos horários do feed. Os dados do usuário ficam no navegador (`localStorage`). Veja [`error.md`](error.md) para os problemas identificados e o andamento das correções.
 >
-> **Versão atual: v0.2.38** · veja o [histórico de versões](#histórico-de-versões).
+> **Versão atual: v0.2.39** · veja o [histórico de versões](#histórico-de-versões).
 >
 > Desde a v0.2.6 o projeto usa **Vite + React (JavaScript)**. A aparência e o comportamento são os mesmos da v0.2.5.
 
@@ -186,7 +186,8 @@ As cópias servem para abrir rápido e funcionar sem rede; quando há conexão, 
 
 | Versão | O que mudou |
 |--------|-------------|
-| **v0.2.38** | ✅ Lote 1 da auditoria (`error.md` A-01 a A-04, A-08, A-09): cartões sem corte em celulares pequenos; lotação marcada como simulada e espera como estimativa do terminal; textos sem prometer tempo real. `error.md` ganha a auditoria completa e o plano de lotes. |
+| **v0.2.39** | ✅ Lote 2 da auditoria (`error.md` A-05, A-15, A-16): o Voltar da linha leva à tela de onde você veio; o planejador guarda a busca ao abrir uma linha e voltar; aviso quando a linha não existe; recarregar no meio da troca de senha mantém a tela de nova senha. |
+| v0.2.38 | ✅ Lote 1 da auditoria (`error.md` A-01 a A-04, A-08, A-09): cartões sem corte em celulares pequenos; lotação marcada como simulada e espera como estimativa do terminal; textos sem prometer tempo real. `error.md` ganha a auditoria completa e o plano de lotes. |
 | v0.2.37 | ✅ 2.3 conferido (já resolvido). Novo item 3.8 no `error.md` (exclusão de conta exige login recente, migração antes de abrir ao público). Adicionado `THREAT-MODEL.md`: modelo de ameaças em rascunho para o dono revisar. |
 | **v0.2.36** | ✅ Nomes de parada por rua e sentido (pedido do usuário): script `scripts/nomear_paradas.py`, arquivo opcional `paradas_nomes.json`, nome novo em todo o app e original preservado e oculto. O arquivo gerado precisa ser commitado para valer (veja [Nomes de parada](#nomes-de-parada)). Mapa: pino só nas paradas que já tinham nome. |
 | **v0.2.35** | ✅ Lote de layout/CSS (`error.md` 1.26, 2.1, 2.10, 2.11, 4.5, 4.7, 5.7, 5.9): alvos de toque maiores (≥ 32 px na maioria), contraste corrigido ("Ver todos", títulos dos cabeçalhos, cartões escuros do Início), CSS sem regras duplicadas e sem estilos inline no painel/popup do mapa, `z-index` no CSS, reserva `vh` para `dvh`, fonte Inter com peso 500. Visual igual ao anterior fora dessas correções (comparado por estilos computados em 104 telas). |

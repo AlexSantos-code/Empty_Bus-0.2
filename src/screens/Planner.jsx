@@ -4,6 +4,8 @@ import Icon from '../components/Icon.jsx';
 import LoadState from '../components/LoadState.jsx';
 import { useData } from '../lib/DataContext.jsx';
 import { geocodeAddress, GEO_MESSAGES } from '../lib/geocode.js';
+import { currentUser, subscribe as subscribeAuth } from '../lib/auth.js';
+import { useAuth } from '../lib/AuthContext.jsx';
 import { applyWalk, CFG, distanceM, plan, planArriveBy, tagOptions } from '../lib/planner.js';
 import { estimateWait, recife } from '../lib/schedule.js';
 import { normalize } from '../lib/text.js';
@@ -219,20 +221,38 @@ function Steps({ option }) {
   );
 }
 
+// A busca fica na memória enquanto a sessão durar, para quem abre uma linha e volta.
+let saved = null;
+const RESULT_TTL = 15 * 60000; // depois disso "saindo agora" já não vale: ficam só os campos
+subscribeAuth(() => { if (!currentUser()) saved = null; });
+function restore(userId, today) {
+  if (!saved || saved.userId !== userId || saved.today !== today) return {};
+  if (saved.result && Date.now() - saved.result.runId > RESULT_TTL) return { ...saved, result: null, selId: null, walk: {} };
+  return saved;
+}
+
 export default function Planner() {
   const { buses, paradas, status } = useData();
+  const { user } = useAuth();
   const ready = status === 'ready' && paradas;
   const days = useMemo(dayOptions, []);
-  const [from, setFrom] = useState(null);
-  const [to, setTo] = useState(null);
-  const [mode, setMode] = useState('now');
-  const [dayIdx, setDayIdx] = useState(0);
-  const [time, setTime] = useState(nowHM);
+  const today = `${days[0].y}-${days[0].m}-${days[0].d}`;
+  const [start] = useState(() => restore(user.id, today));
+  const [from, setFrom] = useState(start.from || null);
+  const [to, setTo] = useState(start.to || null);
+  const [mode, setMode] = useState(start.mode || 'now');
+  const [dayIdx, setDayIdx] = useState(start.dayIdx || 0);
+  const [time, setTime] = useState(start.time || nowHM);
   const [err, setErr] = useState('');
-  const [result, setResult] = useState(null);
-  const [selId, setSelId] = useState(null);
-  const [walk, setWalk] = useState({});
+  const [result, setResult] = useState(start.result || null);
+  const [selId, setSelId] = useState(start.selId || null);
+  const [walk, setWalk] = useState(start.walk || {});
   const headRef = useRef();
+
+  useEffect(() => {
+    const done = Object.fromEntries(Object.entries(walk).filter(([, v]) => v !== 'loading'));
+    saved = { userId: user.id, today, from, to, mode, dayIdx, time, result, selId, walk: done };
+  });
 
   // paradas com nome (uma por nome) para a busca local
   const stops = useMemo(() => {

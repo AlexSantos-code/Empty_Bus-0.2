@@ -10,7 +10,7 @@ import { stopLabel } from '../lib/lines.js';
 import { stopOriginal } from '../lib/paradasNomes.js';
 import { normalize } from '../lib/text.js';
 import { RECIFE } from '../data/stops.js';
-import { useRoute } from '../lib/router.js';
+import { useRoute, getBackHash, markBack } from '../lib/router.js';
 import { useToast } from '../lib/ToastContext.jsx';
 
 /**
@@ -577,10 +577,13 @@ export default function MapScreen() {
     if (new URLSearchParams(query).get('painel') === 'favoritas') setPanelMode('favoritos');
   }, [query]);
 
+  // grava a linha escolhida no endereço antes de sair, para o Voltar trazer o mapa com ela
+  const keepLine = () => window.history.replaceState(null, '', `#mapa?linha=${encodeURIComponent(activeLine.line)}`);
+
   // ---------- Entrada na tela (#mapa?parada= / ?linha= / ?q=) ----------
   const fromLine = params.get('linha');
   const stopParam = stopById.get(params.get('parada'));
-  const backHref = fromLine && buses.some((b) => b.line === fromLine) ? `#linha?linha=${encodeURIComponent(fromLine)}` : '#inicio';
+  const backHref = getBackHash(['inicio', 'linhas', 'linha', 'planejar', 'perfil'], '#inicio');
 
   useEffect(() => {
     if (!ready || !markersRef.current.size) return undefined;
@@ -681,7 +684,7 @@ export default function MapScreen() {
       <div className={`map-view${activeLine ? ' has-chip' : ''}`}>
         <div className="map-placeholder" id="map" ref={mapElRef}></div>
         <div className="floating-search-bar">
-          <a href={backHref} className="back-btn" aria-label="Voltar">
+          <a href={backHref} className="back-btn" aria-label="Voltar" onClick={markBack}>
             <i className="fa-solid fa-arrow-left"></i>
           </a>
           <input
@@ -703,7 +706,7 @@ export default function MapScreen() {
               <strong>{activeLine.name}</strong>
               <small><span style={{ color: DIR_COLORS[0] }}>●</span> ida <span style={{ color: DIR_COLORS[1] }}>●</span> volta</small>
             </span>
-            <a href={`#linha?linha=${encodeURIComponent(activeLine.line)}`} className="line-chip-link">Detalhes</a>
+            <a href={`#linha?linha=${encodeURIComponent(activeLine.line)}`} className="line-chip-link" onClick={keepLine}>Detalhes</a>
           </div>
         )}
         <div className="floating-controls">
