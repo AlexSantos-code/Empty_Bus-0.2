@@ -126,7 +126,7 @@ export default function Report() {
     <main id="screen-reportar" className="app-container cf">
       <header className="cf-hd">
         <a className="cf-hb l" href="#config" aria-label="Voltar"><Icon id="back" /></a>
-        <h2>Reportar problema</h2>
+        <h1>Reportar problema</h1>
       </header>
       <section className="cf-sheet">
         <form id="reportar-form" className="cf-form" noValidate onSubmit={onSubmit}>

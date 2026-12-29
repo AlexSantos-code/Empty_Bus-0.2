@@ -60,7 +60,7 @@ function RidePanel({ bus }) {
           <div className="bd-options">
             {Object.entries(POSTURES).map(([key, label]) => (
               <button key={key} type="button" className={`bd-rbtn ${key}`} data-key={key} aria-pressed={mine.posture === key} onClick={() => pick(key)}>
-                <span className="bd-label">{key === 'seated' ? <i className="fa-solid fa-chair"></i> : <i className="fa-solid fa-person"></i>} {key === 'seated' ? 'Sentado(a)' : 'Em pé'}</span>
+                <span className="bd-label">{key === 'seated' ? <i className="fa-solid fa-chair" aria-hidden="true"></i> : <i className="fa-solid fa-person" aria-hidden="true"></i>} {key === 'seated' ? 'Sentado(a)' : 'Em pé'}</span>
               </button>
             ))}
           </div>
@@ -72,7 +72,7 @@ function RidePanel({ bus }) {
           <div className="bd-options">
             {Object.entries(POSTURES).map(([key], i) => (
               <button key={key} type="button" className={`bd-rbtn ${key}`} data-key={key} ref={i === 0 ? firstPostureRef : undefined} onClick={() => pick(key)}>
-                <span className="bd-label">{key === 'seated' ? <i className="fa-solid fa-chair"></i> : <i className="fa-solid fa-person"></i>} {key === 'seated' ? 'Sentado(a)' : 'Em pé'}</span>
+                <span className="bd-label">{key === 'seated' ? <i className="fa-solid fa-chair" aria-hidden="true"></i> : <i className="fa-solid fa-person" aria-hidden="true"></i>} {key === 'seated' ? 'Sentado(a)' : 'Em pé'}</span>
               </button>
             ))}
           </div>
@@ -238,7 +238,7 @@ export default function Bus() {
       <main id="screen-bus" className="app-container bd-screen">
         <header className="bd-top">
           <div className="bd-top-left">
-            <a className="bd-back" href={backHash()} onClick={markBack} aria-label="Voltar"><i className="fa-solid fa-arrow-left"></i></a>
+            <a className="bd-back" href={backHash()} onClick={markBack} aria-label="Voltar"><i className="fa-solid fa-arrow-left" aria-hidden="true"></i></a>
             <h1>Linha {params.get('linha')}</h1>
           </div>
         </header>
@@ -255,11 +255,11 @@ export default function Bus() {
     <main id="screen-bus" className="app-container bd-screen">
       <header className="bd-top">
         <div className="bd-top-left">
-          <a className="bd-back" href={backHash()} onClick={markBack} aria-label="Voltar"><i className="fa-solid fa-arrow-left"></i></a>
+          <a className="bd-back" href={backHash()} onClick={markBack} aria-label="Voltar"><i className="fa-solid fa-arrow-left" aria-hidden="true"></i></a>
           <h1>Linha {bus.line}</h1>
         </div>
         <button type="button" className="bd-fav" id="bd-fav" aria-pressed={isFav} aria-label={isFav ? 'Remover dos favoritos' : 'Favoritar linha'} onClick={() => toggleFavorite(bus.line)}>
-          <i className={`${isFav ? 'fa-solid' : 'fa-regular'} fa-star`}></i>
+          <i className={`${isFav ? 'fa-solid' : 'fa-regular'} fa-star`} aria-hidden="true"></i>
         </button>
       </header>
 
@@ -301,7 +301,7 @@ export default function Bus() {
       )}
 
       <a className="bd-map" href={`#mapa?linha=${encodeURIComponent(bus.line)}`}>
-        <i className="fa-solid fa-map"></i> Ver no mapa
+        <i className="fa-solid fa-map" aria-hidden="true"></i> Ver no mapa
       </a>
     </main>
   );

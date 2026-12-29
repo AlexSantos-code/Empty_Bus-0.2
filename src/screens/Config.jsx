@@ -96,16 +96,16 @@ export default function Config() {
     <main id="screen-config" className="app-container cf">
       <header className="cf-hd">
         <a className="cf-hb l" href="#inicio" aria-label="Voltar"><Icon id="back" /></a>
-        <h2>Configurações</h2>
+        <h1>Configurações</h1>
       </header>
       <section className="cf-sheet">
-        <h3 className="cf-s">Conta</h3>
+        <h2 className="cf-s">Conta</h2>
         <div className="cf-grp">
           <Row icon="user" title="Perfil" sub="Veja e edite suas informações" href="#perfil" />
           <Row icon="bell" title="Notificações" sub="Escolha o que receber" toast="Notificações: em breve" />
         </div>
 
-        <h3 className="cf-s">Privacidade e dados</h3>
+        <h2 className="cf-s">Privacidade e dados</h2>
         <div className="cf-grp">
           <Row icon="lock" title="Política de Privacidade" sub="Quais dados guardamos e por quê" href="#privacidade" />
           <button className="cf-row" type="button" id="cf-export" disabled={busy === 'export'} onClick={onExport}>
@@ -131,14 +131,14 @@ export default function Config() {
           </form>
         )}
 
-        <h3 className="cf-s">Aplicativo</h3>
+        <h2 className="cf-s">Aplicativo</h2>
         <div className="cf-grp">
           <Switch icon="pal" title="Modo escuro" sub="Altere o tema do app" id="cf-dark" checked={dark} onChange={onDark} />
           <Row icon="globe" title="Idioma" sub="Português (BR)" toast="Por enquanto o app está disponível apenas em Português (BR)" />
           <Switch icon="pin" title="Localização" sub="Permita o acesso ao seu local" id="cf-loc" checked={loc} onChange={onLoc} />
         </div>
 
-        <h3 className="cf-s">Suporte</h3>
+        <h2 className="cf-s">Suporte</h2>
         <div className="cf-grp">
           <Row icon="help" title="Ajuda" sub="Tire suas dúvidas" toast="Ajuda: em breve" />
           <Row icon="flag" title="Reportar um problema" sub="Envie um erro ou sugestão por e-mail" href="#reportar" />
@@ -146,7 +146,7 @@ export default function Config() {
           <Row icon="info" title="Sobre o app" sub={`Versão ${APP_VERSION}`} toast={`Empty-Bus - versão ${APP_VERSION}`} />
         </div>
 
-        <h3 className="cf-s">Dados e créditos</h3>
+        <h2 className="cf-s">Dados e créditos</h2>
         <div className="cf-grp">
           <Row icon="info" title="Linhas, paradas e horários" sub={`${resumo.fonte} · feed ${feedInfo.versao}, gerado em ${feedInfo.geradoEm}, válido até ${feedInfo.validoAte}`} href="https://virtual.granderecife.pe.gov.br/" external />
           <Row icon="info" title="Mapa e endereços" sub="© colaboradores do OpenStreetMap" href="https://www.openstreetmap.org/copyright" external />

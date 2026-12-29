@@ -122,7 +122,7 @@ export default function Profile() {
     <main id="screen-perfil" className="app-container cf">
       <header className="cf-hd">
         <a className="cf-hb l" id="perfil-back" href={backHref} aria-label="Voltar"><Icon id="back" /></a>
-        <h2>Perfil</h2>
+        <h1>Perfil</h1>
         <button type="button" className="cf-hb r" id="perfil-bell" aria-label="Notificações" onClick={() => showToast('Você não tem novas notificações')}><Icon id="bell" /></button>
       </header>
       <section className="cf-sheet">
@@ -134,19 +134,19 @@ export default function Profile() {
             <input type="file" id="perfil-file" accept="image/*" hidden ref={fileRef} onChange={onFile} />
           </div>
           <div>
-            <h4 id="perfil-nome">{user.name}</h4>
+            <p id="perfil-nome">{user.name}</p>
             <p id="perfil-email">{user.email}</p>
           </div>
         </div>
 
         <div id="perfil-view" hidden={editing}>
-          <h3 className="cf-s">Minhas informações</h3>
+          <h2 className="cf-s">Minhas informações</h2>
           <div className="cf-grp">
             <InfoRow icon="user" title="Nome" id="pv-name" value={user.name} onClick={() => startEdit('name')} />
             <InfoRow icon="mail" title="E-mail" id="pv-email" value={user.email} onClick={() => showToast('O e-mail da conta não pode ser alterado por aqui')} />
           </div>
 
-          <h3 className="cf-s">Preferências</h3>
+          <h2 className="cf-s">Preferências</h2>
           <div className="cf-grp">
             <a className="cf-row" id="pv-fav-linhas" href="#linhas?filtro=fav"><span className="cf-ic"><Icon id="star" /></span><span className="cf-tx"><b>Linhas favoritas</b><small>Gerencie suas linhas preferidas</small></span><Icon id="chev" /></a>
             <a className="cf-row" id="pv-fav-paradas" href="#mapa?painel=favoritas"><span className="cf-ic"><Icon id="pin" /></span><span className="cf-tx"><b>Paradas favoritas</b><small>As paradas que você favoritou no mapa</small></span><Icon id="chev" /></a>
@@ -156,7 +156,7 @@ export default function Profile() {
         </div>
 
         <form id="perfil-form" className="cf-form" noValidate hidden={!editing} onSubmit={onSubmit}>
-          <h3 className="cf-s">Editar perfil</h3>
+          <h2 className="cf-s">Editar perfil</h2>
           <div className="cf-field"><label htmlFor="pf-name">Nome</label><input id="pf-name" type="text" autoComplete="name" maxLength={80} value={form.name} onChange={set('name')} /></div>
           <div className="cf-field"><label htmlFor="pf-email">E-mail</label><input id="pf-email" type="email" disabled value={user.email} readOnly /></div>
           <small className="cf-err" id="pf-err" role="alert">{err}</small>

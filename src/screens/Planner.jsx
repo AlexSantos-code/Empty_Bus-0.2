@@ -6,6 +6,8 @@ import { useData } from '../lib/DataContext.jsx';
 import { geocodeAddress, GEO_MESSAGES } from '../lib/geocode.js';
 import { currentUser, subscribe as subscribeAuth } from '../lib/auth.js';
 import { useAuth } from '../lib/AuthContext.jsx';
+import { useGtfs } from '../lib/gtfs.js';
+import { cutShape } from '../lib/shape.js';
 import { applyWalk, CFG, distanceM, plan, planArriveBy, tagOptions } from '../lib/planner.js';
 import { estimateWait, recife } from '../lib/schedule.js';
 import { normalize } from '../lib/text.js';
@@ -129,6 +131,8 @@ function PlacePicker({ id, label, value, onChange, stops, disabled }) {
 // ---------- mapa da opção ----------
 const tip = (text) => { const n = document.createElement('span'); n.textContent = text; return n; };
 
+const TRACADOS = ['trajetos'];
+
 function RouteMap({ option, from, to }) {
   const elRef = useRef();
   const mapRef = useRef(null);
@@ -142,6 +146,10 @@ function RouteMap({ option, from, to }) {
     return () => { map.remove(); mapRef.current = null; };
   }, []);
 
+  // traçado das linhas pelas ruas; enquanto não chega (ou se falhar), valem as retas entre paradas
+  const { data } = useGtfs(TRACADOS);
+  const trajetos = data.trajetos;
+
   useEffect(() => {
     const map = mapRef.current;
     const layer = layerRef.current;
@@ -149,13 +157,13 @@ function RouteMap({ option, from, to }) {
     layer.clearLayers();
     const pts = [];
     option.legs.forEach((l) => {
-      const coords = l.coords;
+      const coords = (l.type !== 'walk' && cutShape(trajetos?.[l.shape], l.path, l.a, l.b)) || l.coords;
       coords.forEach((c) => pts.push(c));
       if (l.type === 'walk') {
         L.polyline(coords, { color: '#555', weight: 4, dashArray: '2 8', opacity: 0.9, interactive: false }).addTo(layer);
       } else {
         L.polyline(coords, { color: l.color || '#7b2cbf', weight: 6, opacity: 0.9, interactive: false }).addTo(layer);
-        [coords[0], coords[coords.length - 1]].forEach((c, i) => {
+        [l.coords[0], l.coords[l.coords.length - 1]].forEach((c, i) => {
           L.circleMarker(c, { radius: 6, color: '#fff', weight: 2, fillColor: l.color || '#7b2cbf', fillOpacity: 1 })
             .bindTooltip(tip(`${i === 0 ? 'Embarque' : 'Desembarque'}: linha ${l.line}`)).addTo(layer);
         });
@@ -166,7 +174,7 @@ function RouteMap({ option, from, to }) {
     pts.push([from.lat, from.lng], [to.lat, to.lng]);
     map.invalidateSize();
     map.fitBounds(L.latLngBounds(pts), { padding: [24, 24], animate: false }); // sem animação: o mapa pode ser removido logo em seguida
-  }, [option, from, to]);
+  }, [option, from, to, trajetos]);
 
   return <div className="pl-map" id="pl-map" ref={elRef} role="img" aria-label="Mapa da rota escolhida"></div>;
 }
@@ -176,9 +184,9 @@ function LegChips({ option }) {
   return (
     <span className="pl-chips" aria-hidden="true">
       {option.legs.map((l, i) => (isShortWalk(l) ? null : l.type === 'walk'
-        ? <span key={i} className="pl-chip walk"><i className="fa-solid fa-person-walking"></i>{Math.max(1, Math.round(l.min))}</span>
+        ? <span key={i} className="pl-chip walk"><i className="fa-solid fa-person-walking" aria-hidden="true"></i>{Math.max(1, Math.round(l.min))}</span>
         : <span key={i} className="pl-chip line" style={{ background: l.color }}>
-          <i className={`fa-solid ${l.type === 'metro' ? 'fa-train-subway' : 'fa-bus'}`}></i>{lineName(l)}
+          <i className={`fa-solid ${l.type === 'metro' ? 'fa-train-subway' : 'fa-bus'}`} aria-hidden="true"></i>{lineName(l)}
         </span>))}
     </span>
   );
@@ -339,7 +347,7 @@ export default function Planner() {
     <main id="screen-planejar" className="app-container cf">
       <header className="cf-hd">
         <a className="cf-hb l" href="#inicio" aria-label="Voltar"><Icon id="back" /></a>
-        <h2>Planeje sua viagem</h2>
+        <h1>Planeje sua viagem</h1>
       </header>
       <section className="cf-sheet pl">
         <LoadState />
@@ -379,10 +387,10 @@ export default function Planner() {
 
         {result && (
           <section className="pl-res" aria-labelledby="pl-res-h">
-            <h3 id="pl-res-h" tabIndex={-1} ref={headRef}>
+            <h2 id="pl-res-h" tabIndex={-1} ref={headRef}>
               {result.options.length ? `${result.options.length} ${result.options.length === 1 ? 'opção' : 'opções'}` : 'Nenhuma opção'}
               {result.options.length > 0 && <small> · {result.mode === 'arrive' ? `para chegar até ${hm(result.when)}` : result.mode === 'depart' ? `saindo às ${hm(result.when)}` : 'saindo agora'}</small>}
-            </h3>
+            </h2>
             {result.reason && !result.options.some((o) => o.key !== 'a-pe') && <p className="pl-empty" id="pl-vazio" role="status">{REASONS[result.reason]}</p>}
 
             {result.options.length > 0 && (
@@ -405,7 +413,7 @@ export default function Planner() {
                     </button>
                     {o.id === selId && (
                       <div className="pl-detail" id="pl-detalhe">
-                        <h4>Passo a passo</h4>
+                        <h3>Passo a passo</h3>
                         <Steps option={o} />
                         <p className="pl-walkst" id="pl-walkst" role="status">
                           {walk[o.id] === 'loading' ? 'Ajustando o trecho a pé pelas ruas…' : walk[o.id] === 'fail' ? 'Não foi possível traçar o trecho a pé pelas ruas agora; ele está estimado em linha reta.' : ''}

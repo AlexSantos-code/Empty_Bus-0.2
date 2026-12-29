@@ -55,6 +55,7 @@ Gravidade: 🔴 alta · 🟠 média · 🟡 baixa
 | v0.2.39 | ✅ Lote 2 (seção 10): A-05, A-15, A-16; achado A-23 registrado |
 | v0.2.40 | ✅ Planejador: passo a passo abre abaixo da opção escolhida (pedido do usuário); A-06 e A-23 corrigidos; A-24 registrado |
 | v0.2.41 | ✅ Lote 4 (seção 10): A-10, A-14, A-17, A-21, A-22, A-24 |
+| v0.2.42 | ✅ Lote 5 (seção 10): 5.5, 5.6, 5.8, 5.10; A-25 (linhas do ônibus fora das ruas no mapa) |
 |--------|--------|
 | `js/auth.js` | `src/lib/auth.js` (+ `AuthContext.jsx`) |
 | `js/login.js` | `src/screens/Login.jsx` |
@@ -160,12 +161,12 @@ Observação: o próprio código avisa que é protótipo 100% client-side. Os po
 | 5.2 | ✅ 🟠 | `index.html` (mapa) | Botões só com ícone sem nome acessível: localizar, camadas e limpar busca. O campo de busca do mapa e o link voltar também não têm `aria-label`. **✅ Já resolvido (varredura v0.2.19):** auditoria nas 7 telas em 3 larguras não achou botão, link ou campo sem nome acessível. |
 | 5.3 | ✅ 🟠 | `js/linhas.js` | Card com `role="link"` contém um `<button>` de favoritar (interativo dentro de interativo), e o `aria-label` do card sobrescreve o conteúdo, escondendo o botão do leitor de tela. O texto "3 min ›" também é lido de forma estranha. **Varredura v0.2.19:** continua; na tela Linhas há 5 botões de favoritar dentro do cartão `role="link"`. | **✅ v0.2.31:** `BusItem.jsx` agora é um `div` comum com um `<a href>` no nome da linha (a área do link cobre o cartão por `::after`) e o botão de favoritar como irmão do link, sem `role="link"` nem `aria-label` por cima; o nome do link traz "Linha N: …" e a seta "›" é `aria-hidden`. O contorno de foco envolve o cartão todo. Testado (54 verificações: 320/390/1280 px, claro e escuro) e conferido em imagem.
 | 5.4 | ✅ 🟠 | `js/mapa.js` | Alça do bottom sheet (`.drag-handle`) é um `div` clicável sem teclado/role; não há arrastar de fato. Botões Favoritos/Paradas sem `aria-pressed`. **Varredura v0.2.19:** a alça do painel do mapa ainda é um `div` com clique, sem papel nem teclado. | **✅ v0.2.32:** a alça virou `<button id="sheet-fechar" aria-label="Fechar painel">` (desabilitado quando não há painel aberto, alvo de 25 px de altura por toda a largura, com a barrinha desenhada por `::before`); Esc fecha o painel; Favoritas e Paradas têm `aria-pressed`. "Arrastar de verdade" não foi implementado (não é necessário: o painel abre e fecha pelos botões). Testado (72 verificações: 320/390/1280/844×390, claro e escuro) e conferido em imagem.
-| 5.5 | 🟡 | `js/login.js` | Abas sem navegação por setas (padrão ARIA tabs). |
-| 5.6 | 🟡 | `js/rotas.js` | Troca de tela não move o foco nem anuncia a nova tela. |
+| 5.5 | ✅ 🟡 | `js/login.js` | Abas sem navegação por setas (padrão ARIA tabs). | **✅ v0.2.42:** abas de login navegáveis por setas, Home e End. |
+| 5.6 | ✅ 🟡 | `js/rotas.js` | Troca de tela não move o foco nem anuncia a nova tela. | **✅ v0.2.42:** ao trocar de tela o foco vai para o título dela (sem roubar o foco de quem está digitando). |
 | 5.7 | ✅ 🟡 (ampliado) | `css/style.css` | Contraste estimado abaixo de 4.5:1: `.see-all` (#5cf1ff sobre #9900FF, ~4:1) e título `.cf-hd h2` (#1b0b33 sobre #9900FF, ~3,4:1); `.bus-item.dark` com texto pequeno fica no limite. **Medido na varredura v0.2.19 (tema claro):** `.see-all` "Ver todos" 4,08:1; título `h2` de Configurações/Perfil/Reportar 3,33:1; selo da linha 623 (branco sobre a cor da linha) 3,28:1, também no tema escuro; textos pequenos dos cartões escuros do Início (nome, direção, "A bordo", tempo) 4,46:1, quase no limite. O tema escuro passou nas demais telas. | **✅ v0.2.35:** "Ver todos" `#b8faff` (4,8:1), título e ícones do cabeçalho de Configurações/Perfil/Reportar/Privacidade/Planejar em branco sobre o roxo (5,5:1; antes 3,3:1) e cartões escuros do Início com fundo `rgba(255,255,255,.14)` (texto branco 4,8:1; antes 4,47:1). Selos de linha: todas as cores de empresa já dão 4,8:1 ou mais com texto branco (conferido), então o 3,28:1 da linha 623 não ocorre mais.
-| 5.8 | 🟡 (confirmado) | `index.html` | Ícones Font Awesome (`<i>`) decorativos sem `aria-hidden="true"`. **Varredura v0.2.19:** 3 a 12 ícones `<i>` por tela ainda sem `aria-hidden="true"`. |
+| 5.8 | ✅ 🟡 (confirmado) | `index.html` | Ícones Font Awesome (`<i>`) decorativos sem `aria-hidden="true"`. **Varredura v0.2.19:** 3 a 12 ícones `<i>` por tela ainda sem `aria-hidden="true"`. | **✅ v0.2.42:** todos os ícones decorativos têm `aria-hidden="true"`. |
 | 5.9 | ✅ 🟡 | `js/mapa.js` | **Marcador no limite da tela.** Em telas baixas um marcador de parada pode ficar no limite inferior ou fora da área visível (ex.: Boa Viagem em 390×800 px, y ≈ 790); ao tabular até ele o foco não aparece na tela. *(achado na v0.2.1)* | **✅ v0.2.35 (resolvido pelo desenho atual):** os marcadores de parada têm `keyboard: false`, então não entram na ordem do Tab (testado em 4 tamanhos de tela); as paradas se alcançam pelo painel Favoritas/Paradas. O único marcador focável (endereço buscado) é centralizado pelo mapa e fica visível e sem nada por cima (testado em 4 tamanhos).
-| 5.10 | 🟡 | `src/screens/*.jsx` | **Títulos e regiões da página inconsistentes.** `#mapa` não tem `<h1>` nem `<main>`; `#inicio` e `#linhas` não têm `<main>`; Configurações, Perfil e Reportar usam `<h2>` como título principal e não têm `<h1>`. Atrapalha a navegação por leitor de tela. *(varredura v0.2.19)* |
+| 5.10 | ✅ 🟡 | `src/screens/*.jsx` | **Títulos e regiões da página inconsistentes.** `#mapa` não tem `<h1>` nem `<main>`; `#inicio` e `#linhas` não têm `<main>`; Configurações, Perfil e Reportar usam `<h2>` como título principal e não têm `<h1>`. Atrapalha a navegação por leitor de tela. *(varredura v0.2.19)* | **✅ v0.2.42:** cada tela tem um `<h1>`, uma região `<main>` e níveis de título sem saltos. |
 
 ## 6. Funcionalidades incompletas (placeholders)
 
@@ -225,7 +226,7 @@ Pedido do usuário: informar partida e chegada e receber as opções de ônibus,
 | # | Sugestão |
 |---|----------|
 | 1 | Usar a localização do aparelho como partida e escolher o ponto tocando no mapa. |
-| 2 | Traçar o ônibus pelo desenho real da linha (`trajetos.json`) em vez de ligar as paradas. |
+| 2 | Traçar o ônibus pelo desenho real da linha (`trajetos.json`) em vez de ligar as paradas. **✅ Feito na v0.2.42 (A-25).** |
 | 3 | Aceitar 2 baldeações. |
 | 4 | Lembrar as últimas viagens buscadas (na conta). |
 | 5 | Serviço próprio de rota a pé (ou contratado) antes de abrir ao público. |
@@ -277,7 +278,7 @@ Limites que continuam: o feed só tem primeira e última saída (a espera nunca 
 
 Somente diagnóstico: nenhum código, versão, configuração ou dependência foi alterado. Versão conferida no `package.json` (0.2.37). A pasta analisada não é um repositório Git (sem branch nem histórico para conferir). Os itens abaixo são **novos**; o que já estava registrado está em "9.3" sem duplicar.
 
-Totais: **0 CRÍTICO**, 6 ALTO (um deles era suspeita; confirmado e corrigido), 8 MÉDIO, 10 BAIXO, 4 MELHORIA. Situação de cada um: ver o plano de lotes (seção 10).
+Totais: **0 CRÍTICO**, 7 ALTO (um deles era suspeita; confirmado e corrigido; A-25 veio depois da auditoria, relatado pelo usuário), 8 MÉDIO, 10 BAIXO, 4 MELHORIA. Situação de cada um: ver o plano de lotes (seção 10).
 
 ### 9.1 Problemas novos
 
@@ -489,6 +490,13 @@ Totais: **0 CRÍTICO**, 6 ALTO (um deles era suspeita; confirmado e corrigido), 
 - Solução: não mostrar trecho a pé de menos de ~30 m (ou escrever "Você já chega ao destino").
 - Teste: nenhuma opção mostra "Caminhe 0 m".
 
+**A-25 · ALTO · dados · ✅ v0.2.42 · relatado pelo usuário**
+- Problema: no mapa, as linhas azuis dos ônibus passavam por fora das ruas.
+- Causas: (1) o planejador ligava as paradas com retas, cortando quarteirões; (2) o script simplificava os trajetos com tolerância de ~11 m (790 de 799 trajetos desviavam mais de 8 m em algum ponto).
+- Feito: o planejador desenha o trecho recortado do traçado da linha (`src/lib/shape.js`); tolerância de ~2 m no `scripts/reduzir_gtfs.py` e dados regerados (mesmo feed e mesma data).
+- Medido contra o feed oficial: desvio máximo de 2,8 m (antes 11,5 m). Em 3.985 trechos conferidos, 3 não casam com o traçado e continuam em retas (linhas 159, 1906 e 2441).
+- Limite: o desenho não fica melhor que o do feed. Há 946 retas com mais de 300 m no próprio `shapes.txt` (a maior com 2 km), que podem sair da rua em curvas. Não conferido sobre o mapa de ruas (tiles bloqueados no ambiente de teste).
+
 ### 9.2 Melhorias (não são erros; aguardam autorização)
 
 | # | Categoria | Onde | Sugestão | Como confirmar |
@@ -508,9 +516,9 @@ Não verificadas como problema: o mapa abriu em 0,3 s (CPU normal) e 0,8 s (CPU 
 | 2.12 | ⏳ pendente: o sprite de ícones continua no `index.html`. |
 | 3.5 (parcial), 3.7, 3.8 | ⏳ pendentes. |
 | 4.4, 4.6 | ⏳ pendentes: atribuição sem link; sem favicon e `theme-color` (a pasta `public/` existe, só com `tema.js`). |
-| 5.8 | ⏳ pendente: ícones sem `aria-hidden` (Início 9, Linhas 82, Linha 6, Mapa 488). |
-| 5.10 | ⏳ pendente e maior: Planejar e Privacidade também não têm `<h1>`. |
-| 2.6, 2.8, 2.9, 3.2, 3.4, 4.1 a 4.3, 5.5, 5.6 | não reavaliados; situação registrada mantida. |
+| 5.8 | ✅ resolvido na v0.2.42. |
+| 5.10 | ✅ resolvido na v0.2.42. |
+| 2.6, 2.8, 2.9, 3.2, 3.4, 4.1 a 4.3 | não reavaliados; situação registrada mantida. |
 | Seção 8, limites | ⏳ regerar os dados: há serviços do feed vencidos a partir de 27/12/2026 (dados gerados em 23/12). |
 | 7.4 | ⏳ `paradas_nomes.json` ainda não foi gerado. |
 
@@ -552,7 +560,7 @@ Não verificadas como problema: o mapa abriu em 0,3 s (CPU normal) e 0,8 s (CPU 
 | 3. Privacidade e contato | a definir | A-07, A-20 | médio | A-07: adiado por decisão do usuário (viagens com mais de 3 h entram depois como rota opcional); precisa de migração no Supabase | ⏳ A-06 já saiu na v0.2.40 |
 | 4. Acessibilidade e leitura | v0.2.41 | A-10, A-14, A-17, A-21, A-22, A-24 | baixo | A-21: leitor de tela do usuário | ✅ entregue; conferir no Vercel |
 | 4b. Tamanho das fontes | a definir | A-18 | médio (muda muitas telas; medir corte em 280 a 430 px) | — | ⏳ separado do Lote 4 pela regra de no máximo 6 itens |
-| 5. Acessibilidade antiga | v0.2.42 | 5.5, 5.6, 5.8, 5.10 | baixo | — | ⏳ |
+| 5. Acessibilidade antiga | v0.2.42 | 5.5, 5.6, 5.8, 5.10 | baixo | — | ✅ entregue; conferir no Vercel |
 | 6. Limpeza de código | v0.2.43 | A-11, A-19, 2.12 | médio | — | ⏳ |
 | 7. Uso sem internet | v0.2.44 | A-12 | alto (cache pode prender versão antiga) | autorização própria | ⏳ |
 | 8. Documentos e mapa | v0.2.45 | A-13, 4.4, 4.6 | baixo | — | ⏳ |
@@ -586,3 +594,10 @@ Melhorias M-01 a M-04 ficam fora dos lotes até serem autorizadas. Itens não re
 - Defeito achado e corrigido durante o lote: no celular deitado a coluna de zoom à esquerda encostava no cartão da linha e no painel; os 4 botões agora ficam na mesma linha, ao lado da busca.
 - Regressão: fluxo 29/29, viagem 26/26, linhas 22/22, horários 34/34, navegação 74/74, planejador 120/120, cartões (108 telas) sem corte; 31 testes JavaScript; `npm audit` sem vulnerabilidades; build sem erro.
 - Limites: A-21 só se confirma com leitor de tela real (TalkBack/NVDA); o botão de zoom não desativa nos limites do mapa; Vercel, aparelho físico e Safari/Firefox não testados.
+
+### Lote 5 + A-25 — resultado dos testes (29/12/2026)
+- Acessibilidade (claro 390, escuro 320, claro 1280): um `<h1>` e um `<main>` por tela, títulos sem saltos, nenhum ícone exposto, nenhum controle sem nome; abas pelo teclado; foco no título após navegar; console sem erro.
+- Rotas: trajetos novos comparados ponto a ponto com o `shapes.txt` oficial; recorte do planejador conferido em imagem contra o traçado oficial (linhas 170 e 243).
+- Regressão: fluxo 29/29, viagem 26/26, linhas 22/22, horários 34/34, navegação 74/74, planejador 144/144, telas do Lote 4 163/163, cartões (108 telas) sem corte; contraste sem falha em texto visível; 36 testes JavaScript e 21 Python; build sem erro.
+- Custo: os trajetos (baixados só no mapa e no planejador) passaram de ~218 para ~259 kB comprimidos.
+- Limites: ruas do mapa, Vercel, aparelho físico, Safari e leitor de tela não testados.

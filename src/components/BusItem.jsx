@@ -36,7 +36,7 @@ export default function BusItem({ bus, theme }) {
               aria-label={isFav ? `Remover linha ${bus.line} dos favoritos` : `Favoritar linha ${bus.line}`}
               onClick={(e) => { e.stopPropagation(); toggleFavorite(bus.line); }}
             >
-              <i className={`${isFav ? 'fa-solid' : 'fa-regular'} fa-star`}></i>
+              <i className={`${isFav ? 'fa-solid' : 'fa-regular'} fa-star`} aria-hidden="true"></i>
             </button>
           )}
           <div>

@@ -32,7 +32,7 @@ export default function ResetPassword() {
   return (
     <main id="screen-redefinir" className="app-container auth-screen">
       <header className="auth-header">
-        <div className="auth-logo"><i className="fa-solid fa-bus"></i></div>
+        <div className="auth-logo"><i className="fa-solid fa-bus" aria-hidden="true"></i></div>
         <h1>Nova senha</h1>
         <p>Escolha a nova senha da sua conta</p>
       </header>

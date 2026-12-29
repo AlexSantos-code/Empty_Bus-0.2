@@ -103,7 +103,7 @@ const stopIcon = (isFav) =>
     className: 'stop-marker',
     html: `<div style="width:30px;height:30px;border-radius:50%;background:${isFav ? '#f1c40f' : '#1e6fff'};
       color:#fff;display:flex;align-items:center;justify-content:center;border:2px solid #fff;
-      box-shadow:0 2px 6px rgba(0,0,0,.35);font-size:14px;"><i class="fa-solid fa-bus"></i></div>`,
+      box-shadow:0 2px 6px rgba(0,0,0,.35);font-size:14px;"><i aria-hidden="true" class="fa-solid fa-bus"></i></div>`,
     iconSize: [30, 30],
     iconAnchor: [15, 15],
     popupAnchor: [0, -14],
@@ -115,7 +115,7 @@ const dotStyle = (isFav) => ({ ...DOT_BASE, fillColor: isFav ? '#f1c40f' : '#1e6
 const addressIcon = () =>
   L.divIcon({
     className: 'stop-marker address-marker',
-    html: '<div class="address-pin"><i class="fa-solid fa-location-dot"></i></div>',
+    html: '<div class="address-pin"><i aria-hidden="true" class="fa-solid fa-location-dot"></i></div>',
     iconSize: [34, 34],
     iconAnchor: [17, 17],
     popupAnchor: [0, -16],
@@ -680,12 +680,13 @@ export default function MapScreen() {
   };
 
   return (
-    <div id="screen-map" ref={screenRef} className="app-container map-screen">
+    <main id="screen-map" ref={screenRef} className="app-container map-screen">
+      <h1 className="sr-only">Mapa de linhas</h1>
       <div className={`map-view${activeLine ? ' has-chip' : ''}`}>
         <div className="map-placeholder" id="map" ref={mapElRef}></div>
         <div className="floating-search-bar">
           <a href={backHref} className="back-btn" aria-label="Voltar" onClick={markBack}>
-            <i className="fa-solid fa-arrow-left"></i>
+            <i className="fa-solid fa-arrow-left" aria-hidden="true"></i>
           </a>
           <input
             ref={searchRef}
@@ -696,7 +697,7 @@ export default function MapScreen() {
             onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter' && ready) search(text); }}
           />
-          <button type="button" className="clear-btn" aria-label="Limpar busca" onClick={onClear}><i className="fa-solid fa-xmark"></i></button>
+          <button type="button" className="clear-btn" aria-label="Limpar busca" onClick={onClear}><i className="fa-solid fa-xmark" aria-hidden="true"></i></button>
         </div>
         {!ready && <p className="map-loading" role="status" aria-live="polite"><i className="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> Carregando paradas…</p>}
         {activeLine && (
@@ -710,8 +711,8 @@ export default function MapScreen() {
           </div>
         )}
         <div className="floating-controls">
-          <button type="button" className="control-btn" aria-label="Minha localização" onClick={onLocate}><i className="fa-solid fa-location-crosshairs"></i></button>
-          <button type="button" className="control-btn" aria-label="Trocar camada do mapa" onClick={onLayer}><i className="fa-solid fa-layer-group"></i></button>
+          <button type="button" className="control-btn" aria-label="Minha localização" onClick={onLocate}><i className="fa-solid fa-location-crosshairs" aria-hidden="true"></i></button>
+          <button type="button" className="control-btn" aria-label="Trocar camada do mapa" onClick={onLayer}><i className="fa-solid fa-layer-group" aria-hidden="true"></i></button>
         </div>
         <div className="floating-controls zoom-controls" role="group" aria-label="Zoom do mapa">
           <button type="button" className="control-btn" id="zoom-in" aria-label="Aproximar o mapa" onClick={() => mapRef.current?.zoomIn()}><i className="fa-solid fa-plus" aria-hidden="true"></i></button>
@@ -722,10 +723,10 @@ export default function MapScreen() {
         <button type="button" className="drag-handle" id="sheet-fechar" aria-label="Fechar painel" disabled={panelMode === null} onClick={closePanel}></button>
         <div className="bottom-actions-grid">
           <button type="button" className={`sheet-button${panelMode === 'favoritos' ? ' active' : ''}`} aria-label="Paradas favoritas" aria-pressed={panelMode === 'favoritos'} onClick={() => togglePanel('favoritos')}>
-            <i className="fa-regular fa-star"></i> Favoritas
+            <i className="fa-regular fa-star" aria-hidden="true"></i> Favoritas
           </button>
           <button type="button" className={`sheet-button${panelMode === 'paradas' ? ' active' : ''}`} aria-pressed={panelMode === 'paradas'} onClick={() => togglePanel('paradas')}>
-            <i className="fa-solid fa-bus"></i> Paradas
+            <i className="fa-solid fa-bus" aria-hidden="true"></i> Paradas
           </button>
         </div>
         <div className="sheet-list" hidden={panelMode === null}>
@@ -766,6 +767,6 @@ export default function MapScreen() {
           )}
         </div>
       </div>
-    </div>
+    </main>
   );
 }

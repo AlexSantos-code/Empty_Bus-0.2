@@ -16,7 +16,7 @@ Gera:
                    por tipo de dia (util / sab / dom)
     paradas.json   só as paradas que aparecem em algum itinerário principal: id -> [lat, lon, nome, tipo]
                    (nome vazio quando o GTFS só traz o código; tipo 1 = terminal/estação/pátio)
-    trajetos.json  traçado simplificado (~10 m) de cada itinerário principal: id -> [[lat, lon], ...]
+    trajetos.json  traçado (~2 m) de cada itinerário principal: id -> [lat, lon, Δlat, Δlon, ...] em inteiros (graus × 100000)
     resumo.json    contagens e versão do feed (para conferência)
 """
 import csv
@@ -28,7 +28,7 @@ import sys
 from urllib.parse import urlsplit, urlunsplit
 from collections import Counter, defaultdict
 
-TOL = 0.0001  # tolerância da simplificação do trajeto, em graus (~11 m)
+TOL = 0.00002  # tolerância da simplificação do trajeto, em graus (~2 m: a linha do mapa não sai da rua)
 DOMINIO_OFICIAL = 'virtual.granderecife.pe.gov.br'
 
 
@@ -124,6 +124,16 @@ def simplificar(pts, tol):
             pilha.append((a, idx))
             pilha.append((idx, b))
     return [p for p, k in zip(pts, manter) if k]
+
+
+def compactar(pts):
+    """[(lat, lon), ...] -> [lat, lon, Δlat, Δlon, ...] em inteiros (graus × 100000); ver src/lib/shape.js."""
+    saida, ant_la, ant_lo = [], 0, 0
+    for la, lo in pts:
+        a, o = round(la * 1e5), round(lo * 1e5)
+        saida += [a - ant_la, o - ant_lo]
+        ant_la, ant_lo = a, o
+    return saida
 
 
 SEMANA = ('monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday')
@@ -235,7 +245,7 @@ def main():
                 pontos_antes += len(lista)
                 simp = simplificar(lista, TOL)
                 pontos_depois += len(simp)
-                trajetos[sh] = [[round(la, 5), round(lo, 5)] for la, lo in simp]
+                trajetos[sh] = compactar(simp)
             horarios, especiais = {}, {}
             for dia in ('util', 'sab', 'dom'):
                 lista = sorted(x for sid, l in saidas[(rid, sentido)].items() if dia in vigentes.get(sid, ()) for x in l)

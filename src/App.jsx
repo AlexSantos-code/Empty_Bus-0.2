@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { AuthProvider, useAuth } from './lib/AuthContext.jsx';
 import { DataProvider } from './lib/DataContext.jsx';
 import { redirect, useRoute } from './lib/router.js';
@@ -39,6 +39,17 @@ function Screens() {
 
   useEffect(() => { document.title = TITLES[name] || 'Empty-Bus'; }, [name]);
   useEffect(() => { window.scrollTo(0, 0); }, [name]);
+  // ao trocar de tela o foco vai para o título da nova (o leitor de tela anuncia onde se está); não na primeira abertura
+  const lastName = useRef(name);
+  useEffect(() => {
+    const before = lastName.current;
+    lastName.current = name;
+    if (!before || before === name || document.activeElement?.matches('input, textarea, select')) return;
+    const title = document.querySelector('h1');
+    if (!title) return;
+    title.tabIndex = -1;
+    title.focus({ preventScroll: true });
+  }, [name]);
 
   if (target) return null;
   if (recovery && user) return <ResetPassword />; // veio do link "esqueci a senha": define a nova senha antes de tudo

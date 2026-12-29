@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
 import { applyStopNames } from './paradasNomes.js';
+import { decodeTrajetos } from './shape.js';
 
 /**
  * Dados reais do Grande Recife (GTFS reduzido por scripts/reduzir_gtfs.py), carregados sob demanda:
  *  - linhas.json    400 linhas com itinerário (ids de paradas) e horários por tipo de dia
  *  - paradas.json   paradas dos itinerários: id -> [lat, lon, nome, terminal]; na memória ganha o 5º item (nome original do GTFS, oculto)
  *    e o nome para mostrar vira o de paradas_nomes.json quando esse arquivo existe (src/lib/paradasNomes.js)
- *  - trajetos.json  traçado de cada itinerário (só o mapa precisa)
+ *  - trajetos.json  traçado de cada itinerário (mapa e planejador)
  *  - resumo.json    versão do feed, empresas
  * Cada arquivo vira um pedaço separado do build e só é baixado na primeira vez que uma tela precisa dele.
  */
@@ -25,7 +26,7 @@ async function loadParadas() {
 const loaders = {
   linhas: () => import('../data/gtfs/linhas.json'),
   paradas: loadParadas,
-  trajetos: () => import('../data/gtfs/trajetos.json'),
+  trajetos: () => import('../data/gtfs/trajetos.json').then((m) => ({ default: decodeTrajetos(m.default) })),
   resumo: () => import('../data/gtfs/resumo.json'),
 };
 const cache = {};

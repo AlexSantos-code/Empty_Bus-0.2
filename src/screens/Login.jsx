@@ -111,20 +111,29 @@ export default function Login() {
     });
   };
 
+  // padrão ARIA de abas: setas e Home/End trocam a aba; Tab sai do grupo
+  const onTabKey = (e) => {
+    const next = { ArrowLeft: isLogin ? 'register' : 'login', ArrowRight: isLogin ? 'register' : 'login', Home: 'login', End: 'register' }[e.key];
+    if (!next) return;
+    e.preventDefault();
+    showTab(next);
+    document.getElementById(`tab-${next}`)?.focus();
+  };
+
   const warn = !BACKEND_OK ? { background: '#FDECEA', color: '#B3261E' } : undefined;
 
   return (
     <main id="screen-login" className="app-container auth-screen">
       <header className="auth-header">
-        <div className="auth-logo"><i className="fa-solid fa-bus"></i></div>
+        <div className="auth-logo"><i className="fa-solid fa-bus" aria-hidden="true"></i></div>
         <h1>Empty-Bus</h1>
         <p>Horários e itinerários do Grande Recife</p>
       </header>
 
       <div className="auth-card">
-        <div className="tabs" role="tablist">
-          <button type="button" className={`tab${isLogin ? ' active' : ''}`} role="tab" id="tab-login" aria-selected={isLogin} aria-controls="form-login" onClick={() => showTab('login')}>Entrar</button>
-          <button type="button" className={`tab${tab === 'register' ? ' active' : ''}`} role="tab" id="tab-register" aria-selected={tab === 'register'} aria-controls="form-register" onClick={() => showTab('register')}>Cadastrar</button>
+        <div className="tabs" role="tablist" onKeyDown={onTabKey}>
+          <button type="button" className={`tab${isLogin ? ' active' : ''}`} role="tab" id="tab-login" aria-selected={isLogin} tabIndex={isLogin ? 0 : -1} aria-controls="form-login" onClick={() => showTab('login')}>Entrar</button>
+          <button type="button" className={`tab${tab === 'register' ? ' active' : ''}`} role="tab" id="tab-register" aria-selected={tab === 'register'} tabIndex={tab === 'register' ? 0 : -1} aria-controls="form-register" onClick={() => showTab('register')}>Cadastrar</button>
         </div>
 
         <p id="auth-message" className="auth-message" role="status" aria-live="polite" style={warn} hidden={!message}>{message}</p>

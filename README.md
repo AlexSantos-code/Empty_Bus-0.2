@@ -4,7 +4,7 @@ Protótipo web/mobile (largura máxima de 430 px) para acompanhar linhas de ôni
 
 > Status: protótipo/demonstração. Linhas, paradas, itinerários e trajetos são **reais** (GTFS do Grande Recife); a lotação é **simulada** e a espera é **estimada** pelos horários do feed. Os dados do usuário ficam no navegador (`localStorage`). Veja [`error.md`](error.md) para os problemas identificados e o andamento das correções.
 >
-> **Versão atual: v0.2.41** · veja o [histórico de versões](#histórico-de-versões).
+> **Versão atual: v0.2.42** · veja o [histórico de versões](#histórico-de-versões).
 >
 > Desde a v0.2.6 o projeto usa **Vite + React (JavaScript)**. A aparência e o comportamento são os mesmos da v0.2.5.
 
@@ -186,7 +186,8 @@ As cópias servem para abrir rápido e funcionar sem rede; quando há conexão, 
 
 | Versão | O que mudou |
 |--------|-------------|
-| **v0.2.41** | ✅ Lote 4 da auditoria (`error.md` A-10, A-14, A-17, A-21, A-22, A-24): botões de zoom no mapa; texto pequeno da tela da linha mais legível no tema claro; erros dos formulários ligados aos campos para leitor de tela; avisos lidos por leitor de tela; passo a pé de 0 m some do planejador. |
+| **v0.2.42** | ✅ Linhas do ônibus seguem o traçado oficial no mapa e no planejador (antes o planejador ligava as paradas com retas); Lote 5 da auditoria: abas por setas, foco no título ao trocar de tela, ícones ocultos para leitor de tela, um título principal e uma região principal por tela. |
+| v0.2.41 | ✅ Lote 4 da auditoria (`error.md` A-10, A-14, A-17, A-21, A-22, A-24): botões de zoom no mapa; texto pequeno da tela da linha mais legível no tema claro; erros dos formulários ligados aos campos para leitor de tela; avisos lidos por leitor de tela; passo a pé de 0 m some do planejador. |
 | v0.2.40 | ✅ Planejador: o passo a passo e o mapa abrem logo abaixo da opção escolhida e mudam de lugar ao escolher outra; e-mail de contato corrigido para outlook.com (`error.md` A-06); sem erro de console ao trocar de opção (A-23). |
 | v0.2.39 | ✅ Lote 2 da auditoria (`error.md` A-05, A-15, A-16): o Voltar da linha leva à tela de onde você veio; o planejador guarda a busca ao abrir uma linha e voltar; aviso quando a linha não existe; recarregar no meio da troca de senha mantém a tela de nova senha. |
 | v0.2.38 | ✅ Lote 1 da auditoria (`error.md` A-01 a A-04, A-08, A-09): cartões sem corte em celulares pequenos; lotação marcada como simulada e espera como estimativa do terminal; textos sem prometer tempo real. `error.md` ganha a auditoria completa e o plano de lotes. |

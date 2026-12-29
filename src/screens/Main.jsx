@@ -41,13 +41,13 @@ function Home() {
           <p>Para onde você quer ir hoje?</p>
         </div>
         <div className="header-actions">
-          <a href="#config" className="user-avatar" title="Configurações" aria-label="Configurações"><i className="fa-solid fa-gear"></i></a>
-          <a href="#perfil" className="user-avatar" title="Perfil" aria-label="Perfil"><i className="fa-solid fa-user"></i></a>
+          <a href="#config" className="user-avatar" title="Configurações" aria-label="Configurações"><i className="fa-solid fa-gear" aria-hidden="true"></i></a>
+          <a href="#perfil" className="user-avatar" title="Perfil" aria-label="Perfil"><i className="fa-solid fa-user" aria-hidden="true"></i></a>
         </div>
       </header>
 
       <label className="search-box">
-        <i className="fa-solid fa-magnifying-glass"></i>
+        <i className="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
         <input
           type="search"
           id="q-home"
@@ -64,13 +64,13 @@ function Home() {
 
       <div className="actions-grid">
         <a href="#mapa" className="action-card">
-          <i className="fa-solid fa-location-dot"></i>
-          <h3>Buscar no mapa</h3>
+          <i className="fa-solid fa-location-dot" aria-hidden="true"></i>
+          <h2>Buscar no mapa</h2>
           <p>Encontre pontos próximos</p>
         </a>
         <a href="#linhas" className="action-card">
-          <i className="fa-solid fa-bus"></i>
-          <h3>Linhas de ônibus</h3>
+          <i className="fa-solid fa-bus" aria-hidden="true"></i>
+          <h2>Linhas de ônibus</h2>
           <p>Veja horários e itinerários</p>
         </a>
       </div>
@@ -85,7 +85,7 @@ function Home() {
       </section>
 
       <a href="#planejar" className="footer-banner" id="banner-planejar">
-        <i className="fa-solid fa-bus-simple"></i>
+        <i className="fa-solid fa-bus-simple" aria-hidden="true"></i>
         <span>
           <strong>Planeje sua viagem</strong>
           <small>Veja rotas, horários e quanto tempo vai levar</small>
@@ -117,12 +117,12 @@ function Lines() {
   return (
     <section id="view-lines">
       <header className="topbar">
-        <a href="#inicio" className="back" aria-label="Voltar"><i className="fa-solid fa-arrow-left"></i></a>
+        <a href="#inicio" className="back" aria-label="Voltar"><i className="fa-solid fa-arrow-left" aria-hidden="true"></i></a>
         <h1>Linhas de ônibus</h1>
       </header>
 
       <label className="search-box">
-        <i className="fa-solid fa-magnifying-glass"></i>
+        <i className="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
         <input type="search" id="q-lines" placeholder="Buscar linhas, destinos ou região..." aria-label="Buscar linhas, destinos ou região" value={qLines} onChange={(e) => setQLines(e.target.value)} />
       </label>
 
@@ -150,8 +150,8 @@ function Lines() {
 /** Telas Início (#inicio) e Linhas (#linhas) */
 export default function Main({ name }) {
   return (
-    <div id="screen-app" className="app-container main-screen">
+    <main id="screen-app" className="app-container main-screen">
       {name === 'linhas' ? <Lines /> : <Home />}
-    </div>
+    </main>
   );
 }

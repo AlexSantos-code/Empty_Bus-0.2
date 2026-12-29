@@ -62,7 +62,7 @@ export function buildIndex(buses, paradas) {
       if (ids.length < 2) continue;
       const cum = [0];
       for (let i = 1; i < pts.length; i += 1) cum.push(cum[i - 1] + distanceM(pts[i - 1], pts[i]) * CFG.rideFactor);
-      const pat = { i: patterns.length, bus, sentido: s.sentido, ids, pts, cum, mode: bus.type === 3 ? 'bus' : 'metro' };
+      const pat = { i: patterns.length, bus, sentido: s.sentido, shape: s.trajeto, ids, pts, cum, mode: bus.type === 3 ? 'bus' : 'metro' };
       patterns.push(pat);
       ids.forEach((id, pos) => {
         let list = byStop.get(id);
@@ -123,6 +123,7 @@ function rideLeg(index, pat, a, b) {
     type: pat.mode, line: pat.bus.line, name: pat.bus.name, color: pat.bus.color, sentido: pat.sentido,
     boardId: pat.ids[a], alightId: pat.ids[b], boardName: stopName(index, pat.ids[a]), alightName: stopName(index, pat.ids[b]),
     stops, meters: Math.round(meters), min, coords: pat.pts.slice(a, b + 1),
+    shape: pat.shape, path: pat.pts, a, b, // para o mapa recortar o traçado pelas ruas
   };
 }
 
