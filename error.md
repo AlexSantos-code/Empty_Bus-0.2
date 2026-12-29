@@ -56,6 +56,7 @@ Gravidade: 🔴 alta · 🟠 média · 🟡 baixa
 | v0.2.40 | ✅ Planejador: passo a passo abre abaixo da opção escolhida (pedido do usuário); A-06 e A-23 corrigidos; A-24 registrado |
 | v0.2.41 | ✅ Lote 4 (seção 10): A-10, A-14, A-17, A-21, A-22, A-24 |
 | v0.2.42 | ✅ Lote 5 (seção 10): 5.5, 5.6, 5.8, 5.10; A-25 (linhas do ônibus fora das ruas no mapa) |
+| v0.2.43 | ✅ Lote 4b (seção 10): A-18; A-26 registrado |
 |--------|--------|
 | `js/auth.js` | `src/lib/auth.js` (+ `AuthContext.jsx`) |
 | `js/login.js` | `src/screens/Login.jsx` |
@@ -278,7 +279,7 @@ Limites que continuam: o feed só tem primeira e última saída (a espera nunca 
 
 Somente diagnóstico: nenhum código, versão, configuração ou dependência foi alterado. Versão conferida no `package.json` (0.2.37). A pasta analisada não é um repositório Git (sem branch nem histórico para conferir). Os itens abaixo são **novos**; o que já estava registrado está em "9.3" sem duplicar.
 
-Totais: **0 CRÍTICO**, 7 ALTO (um deles era suspeita; confirmado e corrigido; A-25 veio depois da auditoria, relatado pelo usuário), 8 MÉDIO, 10 BAIXO, 4 MELHORIA. Situação de cada um: ver o plano de lotes (seção 10).
+Totais: **0 CRÍTICO**, 7 ALTO (um deles era suspeita; confirmado e corrigido; A-25 veio depois da auditoria, relatado pelo usuário), 8 MÉDIO, 11 BAIXO, 4 MELHORIA. Situação de cada um: ver o plano de lotes (seção 10).
 
 ### 9.1 Problemas novos
 
@@ -439,7 +440,8 @@ Totais: **0 CRÍTICO**, 7 ALTO (um deles era suspeita; confirmado e corrigido; A
 - Verificar: enviar o cadastro vazio e inspecionar. Impacto: leitor de tela não informa qual campo errou. Causa: atributos ausentes.
 - Solução: adicionar os dois atributos. Teste: leitor de tela anuncia o erro no campo.
 
-**A-18 · BAIXO · UI · ⏳ pendente · comprovado**
+**A-18 · BAIXO · UI · ✅ v0.2.43 · comprovado**
+- Feito: mínimo de 12 px; subtítulos de Configurações e Perfil agora quebram linha em vez de cortar com "…".
 - Local: `style.css` (Início, Linhas, Linha, Configurações, Perfil, Reportar).
 - Problema: textos de 10,9 a 11,5 px. A WCAG não fixa mínimo; é questão de legibilidade.
 - Verificar: estilos computados. Impacto: leitura difícil para baixa visão. Causa: valores em `rem` pequenos.
@@ -496,6 +498,11 @@ Totais: **0 CRÍTICO**, 7 ALTO (um deles era suspeita; confirmado e corrigido; A
 - Feito: o planejador desenha o trecho recortado do traçado da linha (`src/lib/shape.js`); tolerância de ~2 m no `scripts/reduzir_gtfs.py` e dados regerados (mesmo feed e mesma data).
 - Medido contra o feed oficial: desvio máximo de 2,8 m (antes 11,5 m). Em 3.985 trechos conferidos, 3 não casam com o traçado e continuam em retas (linhas 159, 1906 e 2441).
 - Limite: o desenho não fica melhor que o do feed. Há 946 retas com mais de 300 m no próprio `shapes.txt` (a maior com 2 km), que podem sair da rua em curvas. Não conferido sobre o mapa de ruas (tiles bloqueados no ambiente de teste).
+
+**A-26 · BAIXO · UI · ⏳ pendente · comprovado no navegador (achado no Lote 4b)**
+- Local: tabela "Horários" da tela da linha (`.bd-sched`).
+- Problema: em 280 px de largura a tabela passa cerca de 3 px da borda direita. Já acontecia na v0.2.42.
+- Solução: reduzir o espaçamento das colunas em telas muito estreitas. Teste: tabela dentro da tela em 280 px.
 
 ### 9.2 Melhorias (não são erros; aguardam autorização)
 
@@ -559,11 +566,11 @@ Não verificadas como problema: o mapa abriu em 0,3 s (CPU normal) e 0,8 s (CPU 
 | 2. Navegação | v0.2.39 | A-05, A-15, A-16 | médio | A-16: teste do usuário com o Supabase real | ✅ entregue; conferir no Vercel |
 | 3. Privacidade e contato | a definir | A-07, A-20 | médio | A-07: adiado por decisão do usuário (viagens com mais de 3 h entram depois como rota opcional); precisa de migração no Supabase | ⏳ A-06 já saiu na v0.2.40 |
 | 4. Acessibilidade e leitura | v0.2.41 | A-10, A-14, A-17, A-21, A-22, A-24 | baixo | A-21: leitor de tela do usuário | ✅ entregue; conferir no Vercel |
-| 4b. Tamanho das fontes | a definir | A-18 | médio (muda muitas telas; medir corte em 280 a 430 px) | — | ⏳ separado do Lote 4 pela regra de no máximo 6 itens |
+| 4b. Tamanho das fontes | v0.2.43 | A-18 | médio (muda muitas telas) | — | ✅ entregue; conferir no Vercel |
 | 5. Acessibilidade antiga | v0.2.42 | 5.5, 5.6, 5.8, 5.10 | baixo | — | ✅ entregue; conferir no Vercel |
-| 6. Limpeza de código | v0.2.43 | A-11, A-19, 2.12 | médio | — | ⏳ |
-| 7. Uso sem internet | v0.2.44 | A-12 | alto (cache pode prender versão antiga) | autorização própria | ⏳ |
-| 8. Documentos e mapa | v0.2.45 | A-13, 4.4, 4.6 | baixo | — | ⏳ |
+| 6. Limpeza de código | v0.2.44 | A-11, A-19, 2.12 | médio | — | ⏳ |
+| 7. Uso sem internet | v0.2.45 | A-12 | alto (cache pode prender versão antiga) | autorização própria | ⏳ |
+| 8. Documentos e mapa | v0.2.46 | A-13, 4.4, 4.6 | baixo | — | ⏳ |
 | Final: antes de abrir ao público | a definir | 3.8, 4.2, 4.3, 3.5, 3.7 | alto | decisões do usuário | ⏳ |
 
 Melhorias M-01 a M-04 ficam fora dos lotes até serem autorizadas. Itens não reavaliados na auditoria (2.6, 2.8, 2.9, 3.2, 3.4, 4.1) devem ser conferidos antes de entrar em um lote.
@@ -601,3 +608,9 @@ Melhorias M-01 a M-04 ficam fora dos lotes até serem autorizadas. Itens não re
 - Regressão: fluxo 29/29, viagem 26/26, linhas 22/22, horários 34/34, navegação 74/74, planejador 144/144, telas do Lote 4 163/163, cartões (108 telas) sem corte; contraste sem falha em texto visível; 36 testes JavaScript e 21 Python; build sem erro.
 - Custo: os trajetos (baixados só no mapa e no planejador) passaram de ~218 para ~259 kB comprimidos.
 - Limites: ruas do mapa, Vercel, aparelho físico, Safari e leitor de tela não testados.
+
+### Lote 4b — resultado dos testes (29/12/2026)
+- 288 medições (claro e escuro; 280 a 1280 px e celular deitado; todas as telas, planejador, aviso "Entrei no ônibus" e mapa): nenhum texto abaixo de 12 px.
+- Cortes: os dos subtítulos de Configurações e Perfil sumiram; sobra só a tabela de horários em 280 px (A-26, já existia).
+- Regressão e contraste sem falha; 36 testes JavaScript; build sem erro.
+- Limites: Vercel, aparelho físico, Safari e leitor de tela não testados.
