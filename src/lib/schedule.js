@@ -1,5 +1,6 @@
 import resumo from '../data/gtfs/resumo.json';
 import { hash01 } from './hash.js';
+import { recife } from './recife.js';
 
 /**
  * Horários reais do GTFS e a espera estimada a partir deles.
@@ -16,17 +17,8 @@ export const DAY_LABEL = { util: 'Dias úteis', sab: 'Sábado', dom: 'Domingo e 
 export const DAY_ORDER = ['util', 'sab', 'dom'];
 export const MAX_RELIABLE_GAP = 30; // acima disso (min entre saídas) a espera não é mostrada como contagem
 const STALE_AFTER_DAYS = 60; // dados gerados há mais que isso ganham aviso de possível desatualização
-const TZ = 'America/Recife';
 
-const fmtParts = new Intl.DateTimeFormat('en-US', {
-  timeZone: TZ, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit',
-});
-
-/** Data e hora em Recife: { y, m, d, min (minutos desde 00:00) }. */
-export function recife(date) {
-  const p = Object.fromEntries(fmtParts.formatToParts(date).map((x) => [x.type, x.value]));
-  return { y: +p.year, m: +p.month, d: +p.day, min: +p.hour * 60 + +p.minute };
-}
+export { recife };
 const shift = ({ y, m, d }, n) => {
   const t = new Date(Date.UTC(y, m - 1, d + n));
   return { y: t.getUTCFullYear(), m: t.getUTCMonth() + 1, d: t.getUTCDate() };

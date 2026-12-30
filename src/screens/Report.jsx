@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { dateTimeBR } from '../lib/recife.js';
 import Icon from '../components/Icon.jsx';
 import { useAuth } from '../lib/AuthContext.jsx';
 import { getPreviousHash } from '../lib/router.js';
@@ -67,7 +68,7 @@ export default function Report() {
         `Tela do aparelho: ${window.innerWidth}x${window.innerHeight}`,
         `Tema: ${document.documentElement.dataset.tema === 'escuro' ? 'escuro' : 'claro'}`,
         `Navegador: ${navigator.userAgent.slice(0, 140)}`,
-        `Data: ${new Date().toLocaleString('pt-BR')}`
+        `Data: ${dateTimeBR(new Date())} (horário do Recife)`
       );
       if (user) lines.push(`Conta: ${user.name} <${user.email}>`);
     }

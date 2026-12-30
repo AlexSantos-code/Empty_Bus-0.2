@@ -4,7 +4,7 @@ Protótipo web/mobile (largura máxima de 430 px) para acompanhar linhas de ôni
 
 > Status: protótipo/demonstração. Linhas, paradas, itinerários e trajetos são **reais** (GTFS do Grande Recife); a lotação é **simulada** e a espera é **estimada** pelos horários do feed. Contas, favoritos, viagem atual e foto ficam no Supabase, com cópia no navegador. Veja [`error.md`](error.md) para os problemas identificados e o andamento das correções.
 >
-> **Versão atual: v0.2.45** · veja o [histórico de versões](#histórico-de-versões).
+> **Versão atual: v0.2.46** · veja o [histórico de versões](#histórico-de-versões).
 >
 > Feito com **Vite + React (JavaScript)**, sem servidor próprio: o navegador fala direto com o Supabase e com os serviços do OpenStreetMap.
 
@@ -65,6 +65,7 @@ empty-bus/
 │   │   ├── geo.js            # distância entre pontos e crédito do OpenStreetMap
 │   │   ├── officialUrl.js    # valida links externos do domínio oficial do Grande Recife
 │   │   ├── text.js           # normalize (busca sem acento/maiúscula)
+│   │   ├── recife.js         # data, hora e saudação no fuso do Recife
 │   │   └── version.js        # APP_VERSION (vem do package.json)
 │   ├── components/       # BusItem, Icon, LoadState, ErrorBoundary, Fields (campos de formulário)
 │   └── screens/          # Login, ResetPassword, Privacy, Main (início e linhas), Bus, MapScreen, Planner, Config, Profile, Report
@@ -197,7 +198,8 @@ As cópias servem para abrir rápido e funcionar sem rede; quando há conexão, 
 
 | Versão | O que mudou |
 |--------|-------------|
-| **v0.2.45** | ✅ Lote 8 da auditoria (`error.md` A-13, 4.4, 4.6): documentos atualizados, crédito do OpenStreetMap com link, ícone na aba e cor da barra do navegador. |
+| **v0.2.46** | ✅ `error.md` A-20 e A-26: saudação, arquivo exportado e data do relato no horário do Recife; tela da linha cabe em celulares estreitos. |
+| v0.2.45 | ✅ Lote 8 da auditoria (`error.md` A-13, 4.4, 4.6): documentos atualizados, crédito do OpenStreetMap com link, ícone na aba e cor da barra do navegador. |
 | v0.2.44 | ✅ Lote 6 da auditoria (`error.md` A-11, A-19, 2.12): mapa e planejador usam a mesma busca de endereço; código sem uso removido; ids dos ícones com prefixo. |
 | v0.2.43 | ✅ Lote 4b da auditoria (`error.md` A-18): nenhum texto abaixo de 12 px; descrições de Configurações e Perfil aparecem inteiras. |
 | v0.2.42 | ✅ Linhas do ônibus seguem o traçado oficial no mapa e no planejador (antes o planejador ligava as paradas com retas); Lote 5 da auditoria: abas por setas, foco no título ao trocar de tela, ícones ocultos para leitor de tela, um título principal e uma região principal por tela. |

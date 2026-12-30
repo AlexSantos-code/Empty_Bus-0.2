@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { greeting } from '../lib/recife.js';
 import BusItem from '../components/BusItem.jsx';
 import LoadState from '../components/LoadState.jsx';
 import { useAuth } from '../lib/AuthContext.jsx';
@@ -24,8 +25,7 @@ function Home() {
   const { user } = useAuth();
   const { buses, favorites, status, qHome, setQHome } = useData();
 
-  const h = new Date().getHours();
-  const greet = h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite';
+  const greet = greeting(new Date()); // hora do Recife
   const first = user && user.name ? user.name.split(' ')[0] : 'usuário';
 
   const searching = qHome.trim() !== '';

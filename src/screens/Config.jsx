@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import Icon from '../components/Icon.jsx';
 import { useAuth } from '../lib/AuthContext.jsx';
+import { isoDay } from '../lib/recife.js';
 import { applyTheme, LOC_KEY, store, THEME_KEY } from '../lib/store.js';
 import { useToast } from '../lib/ToastContext.jsx';
 import { APP_VERSION } from '../lib/version.js';
@@ -52,7 +53,7 @@ export default function Config() {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `empty-bus-meus-dados-${new Date().toISOString().slice(0, 10)}.json`;
+      a.download = `empty-bus-meus-dados-${isoDay(new Date())}.json`;
       document.body.appendChild(a);
       a.click();
       a.remove();

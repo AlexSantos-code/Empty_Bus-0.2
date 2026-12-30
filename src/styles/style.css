@@ -824,6 +824,7 @@ body { background-color: #6f10ad; min-height: 100vh; min-height: 100dvh; }
 .cf-stale { opacity: 1; font-weight: 600; }
 .bd-sched thead th small { font-weight: 400; }
 .bd-sched td { white-space: nowrap; }
+.bd-sched thead th small { overflow-wrap: anywhere; } /* nome de destino longo não alarga a tabela */
 
 /* Privacidade e dados (Configurações) e política */
 .cf-wide.danger { background: #b3261e; color: #fff; }
@@ -937,3 +938,20 @@ h1[tabindex="-1"]:focus { outline: none; }
 
 /* crédito do mapa: versão curta em telas muito estreitas, para não encostar no zoom */
 @media (max-width: 319px) { .osm-col { display: none; } }
+
+/* tabela de horários em telas estreitas: as duas colunas precisam caber */
+@media (max-width: 359px) {
+  .bd-sched { font-size: 12px; }
+  .bd-sched th, .bd-sched td { padding-inline: 3px; }
+}
+/* resto da tela da linha em telas estreitas: nome longo quebra e nada é espremido */
+.bd-fav, .bd-tag { flex: none; }
+.bd-tag { white-space: nowrap; }
+.bd-stop { min-width: 0; overflow-wrap: anywhere; }
+.bd-top-left { min-width: 0; }
+.bd-top h1 { min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 319px) {
+  .bd-card { grid-template-columns: minmax(0, 1fr); }
+  .bd-badge { justify-self: start; }
+  .bd-top h1 { font-size: 18px; }
+}

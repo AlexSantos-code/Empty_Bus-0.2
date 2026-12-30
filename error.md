@@ -59,6 +59,7 @@ Gravidade: 🔴 alta · 🟠 média · 🟡 baixa
 | v0.2.43 | ✅ Lote 4b (seção 10): A-18; A-26 registrado |
 | v0.2.44 | ✅ Lote 6 (seção 10): A-11, A-19, 2.12; M-05 registrada (melhoria opcional) |
 | v0.2.45 | ✅ Lote 8 (seção 10): A-13, 4.4, 4.6; uso sem internet (A-12) adiado pelo usuário |
+| v0.2.46 | ✅ A-20 (data e saudação no fuso do Recife) e A-26 (tela da linha em telas estreitas) |
 |--------|--------|
 | `js/auth.js` | `src/lib/auth.js` (+ `AuthContext.jsx`) |
 | `js/login.js` | `src/screens/Login.jsx` |
@@ -457,7 +458,8 @@ Totais: **0 CRÍTICO**, 7 ALTO (um deles era suspeita; confirmado e corrigido; A
 - Problema: estilos e função sem uso. Verificar: `grep` em `src`. Impacto: só manutenção. Causa: sobras do fluxo antigo de relatos.
 - Solução: remover. Teste: build e telas sem diferença.
 
-**A-20 · BAIXO · dados · ⏳ pendente · comprovado no código**
+**A-20 · BAIXO · dados · ✅ v0.2.46 · comprovado no código**
+- Feito: nome do arquivo exportado, saudação e data do relato por e-mail usam o fuso do Recife (`src/lib/recife.js`).
 - Local: `Config.jsx` (linha 55) e saudação em `Main.jsx`.
 - Problema: o nome do arquivo exportado usa a data em UTC (depois das 21 h sai com o dia seguinte) e a saudação usa o fuso do aparelho, não o do Recife.
 - Verificar: exportar às 22 h. Impacto: pequeno. Causa: `toISOString()`.
@@ -504,7 +506,9 @@ Totais: **0 CRÍTICO**, 7 ALTO (um deles era suspeita; confirmado e corrigido; A
 - Medido contra o feed oficial: desvio máximo de 2,8 m (antes 11,5 m). Em 3.985 trechos conferidos, 3 não casam com o traçado e continuam em retas (linhas 159, 1906 e 2441).
 - Limite: o desenho não fica melhor que o do feed. Há 946 retas com mais de 300 m no próprio `shapes.txt` (a maior com 2 km), que podem sair da rua em curvas. Não conferido sobre o mapa de ruas (tiles bloqueados no ambiente de teste).
 
-**A-26 · BAIXO · UI · ⏳ pendente · comprovado no navegador (achado no Lote 4b)**
+**A-26 · BAIXO · UI · ✅ v0.2.46 · comprovado no navegador (achado no Lote 4b)**
+- Era maior que o registrado: medindo todas as linhas, a tabela passava da área em 371 de 397 em 280 px e saía da tela em 3 linhas (245, 255, 256) em 320 px; havia ainda o cartão de código longo, a etiqueta "Início" e o botão de favorito apertados.
+- Feito: nomes longos quebram linha; abaixo de 360 px a tabela fica mais compacta; abaixo de 320 px o código da linha vai para cima do nome.
 - Local: tabela "Horários" da tela da linha (`.bd-sched`).
 - Problema: em 280 px de largura a tabela passa cerca de 3 px da borda direita. Já acontecia na v0.2.42.
 - Solução: reduzir o espaçamento das colunas em telas muito estreitas. Teste: tabela dentro da tela em 280 px.
@@ -577,6 +581,7 @@ Não verificadas como problema: o mapa abriu em 0,3 s (CPU normal) e 0,8 s (CPU 
 | 6. Limpeza de código | v0.2.44 | A-11, A-19, 2.12 | médio | — | ✅ entregue; conferir no Vercel |
 | 7. Uso sem internet | a definir | A-12 | alto (cache pode prender versão antiga) | autorização própria | ⏸️ adiado pelo usuário |
 | 8. Documentos e mapa | v0.2.45 | A-13, 4.4, 4.6 | baixo | — | ✅ entregue; conferir no Vercel |
+| Ajustes pontuais | v0.2.46 | A-20, A-26 | baixo | — | ✅ entregue; conferir no Vercel |
 | Final: antes de abrir ao público | a definir | 3.8, 4.2, 4.3, 3.5, 3.7 | alto | decisões do usuário | ⏳ |
 
 Melhorias M-01 a M-05 ficam fora dos lotes até serem autorizadas. Itens não reavaliados na auditoria (2.6, 2.8, 2.9, 3.2, 3.4, 4.1) devem ser conferidos antes de entrar em um lote.
@@ -633,3 +638,10 @@ Melhorias M-01 a M-05 ficam fora dos lotes até serem autorizadas. Itens não re
 - Ícone da aba carregado sem erro; `theme-color` muda com o tema, na abertura e no interruptor.
 - 39 testes JavaScript e 21 Python; regressão sem falha; build sem erro.
 - Limites: Vercel, aparelho físico (cor da barra do navegador) e Safari não testados. O `THREAT-MODEL.md` precisa da revisão do dono.
+
+### A-20 e A-26 — resultado dos testes (30/12/2026)
+- Tela da linha: as 397 linhas com horários em 280, 300, 320, 360, 390, 900 e 1280 px, sem nada fora da borda.
+- Fuso: aparelho em 6 fusos, inclusive virada de ano: saudação, nome do arquivo e data do relato seguem o Recife.
+- Telas em 360, 390 e 1280 px (claro e escuro) idênticas às da v0.2.45.
+- 42 testes JavaScript (rodados em 4 fusos) e 21 Python; regressão sem falha; build sem erro.
+- Limites: Vercel, aparelho físico e Safari não testados.
