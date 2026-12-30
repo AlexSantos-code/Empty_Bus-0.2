@@ -2,17 +2,17 @@
 
 Protótipo web/mobile (largura máxima de 430 px) para acompanhar linhas de ônibus, ver a lotação (simulada) e reportar a ocupação do veículo. Interface em português (BR), centrada no Recife-PE.
 
-> Status: protótipo/demonstração. Linhas, paradas, itinerários e trajetos são **reais** (GTFS do Grande Recife); a lotação é **simulada** e a espera é **estimada** pelos horários do feed. Os dados do usuário ficam no navegador (`localStorage`). Veja [`error.md`](error.md) para os problemas identificados e o andamento das correções.
+> Status: protótipo/demonstração. Linhas, paradas, itinerários e trajetos são **reais** (GTFS do Grande Recife); a lotação é **simulada** e a espera é **estimada** pelos horários do feed. Contas, favoritos, viagem atual e foto ficam no Supabase, com cópia no navegador. Veja [`error.md`](error.md) para os problemas identificados e o andamento das correções.
 >
-> **Versão atual: v0.2.44** · veja o [histórico de versões](#histórico-de-versões).
+> **Versão atual: v0.2.45** · veja o [histórico de versões](#histórico-de-versões).
 >
-> Desde a v0.2.6 o projeto usa **Vite + React (JavaScript)**. A aparência e o comportamento são os mesmos da v0.2.5.
+> Feito com **Vite + React (JavaScript)**, sem servidor próprio: o navegador fala direto com o Supabase e com os serviços do OpenStreetMap.
 
 ## Funcionalidades
 
 - **Conta (Supabase):** cadastro com confirmação de e-mail, login, "Esqueci minha senha" e opção "Manter conectado". As senhas ficam só no servidor.
 - **Privacidade (LGPD):** Política de Privacidade (`#privacidade`, aberta também sem login), **Exportar meus dados** (arquivo JSON) e **Excluir minha conta** (pede a senha; apaga conta, perfil, foto, favoritos e viagem). Ao sair, as cópias locais dos dados saem do aparelho.
-- **Dados na conta:** linhas favoritas, paradas favoritas, viagem atual e foto de perfil são salvos na conta e aparecem em qualquer aparelho. Sem internet o app abre com a última cópia e avisa que não consegue salvar.
+- **Dados na conta:** linhas favoritas, paradas favoritas, viagem atual e foto de perfil são salvos na conta e aparecem em qualquer aparelho. Se a conexão cair com o app aberto, ele continua mostrando a última cópia e avisa que não consegue salvar. **Abrir o app sem internet ainda não funciona** (`error.md` A-12).
 - **Início:** saudação por horário, busca e os próximos ônibus com espera estimada e lotação (Vazio / Moderado / Cheio).
 - **Linhas de ônibus:** as 400 linhas reais do Grande Recife (lista de 40 em 40 com "Mostrar mais"), busca por número, nome, destino ou parada, filtros (Todas / Saem em breve / Favoritos) e favoritar linhas.
 - **Detalhe da linha:** ocupação (pessoas a bordo e faixas Vazio/Moderado/Cheio), **reportar lotação** num fluxo só (veja abaixo), itinerário real (Ida/Volta, com as paradas sem nome agrupadas), **horários reais** (primeira e última saída por tipo de dia e sentido, com horário especial de feriado quando o feed informa), aviso de horários desatualizados, link para o site oficial e atalho para o mapa.
@@ -31,40 +31,49 @@ Protótipo web/mobile (largura máxima de 430 px) para acompanhar linhas de ôni
 
 ```
 empty-bus/
-├── index.html            # página única do Vite (div#root + sprite de ícones)
+├── index.html            # página única do Vite (div#root, ícone, theme-color e sprite de ícones)
 ├── package.json          # dependências, scripts e a VERSÃO do app ("version")
 ├── vite.config.js        # Vite + React; injeta a versão do package.json
 ├── vercel.json           # Vercel: framework Vite, build, saída `dist` e cabeçalhos de segurança (CSP etc.)
-├── public/tema.js        # aplica o tema salvo antes da primeira pintura (arquivo próprio por causa da CSP)
+├── public/               # tema.js (tema antes da primeira pintura, por causa da CSP), favicon.svg e favicon.ico
 ├── src/
 │   ├── main.jsx          # ponto de entrada (CSS, Font Awesome, Leaflet)
-│   ├── App.jsx           # rotas, proteção de telas privadas, tema e título da página
-│   ├── styles/style.css  # estilos (o mesmo CSS da v0.2.5)
+│   ├── App.jsx           # rotas, proteção de telas privadas, tema, foco e título da página
+│   ├── styles/style.css  # estilos
 │   ├── data/             # stops.js (centro do mapa) e gtfs/ (JSON gerados do feed: linhas, paradas, trajetos, resumo)
 │   ├── lib/
 │   │   ├── supabase.js       # cliente Supabase (URL e chave pública vindas de variáveis do Vite; sessão em local/sessionStorage)
-│   │   ├── cloud.js          # dados da conta: favoritos, viagem, foto (sempre devolve {ok, data|error}, nunca lança erro)
+│   │   ├── auth.js           # cadastro, login, recuperação de senha, sessão (Supabase Auth) e cópias locais por usuário
+│   │   ├── AuthContext.jsx   # usuário logado para a interface
+│   │   ├── cloud.js          # dados da conta: favoritos, viagem, foto (devolve {ok, data|error}, nunca lança erro)
 │   │   ├── favSync.js        # sincroniza favoritos entre o navegador e a conta; fila de gravações
-│   │   ├── auth.js           # cadastro, login, recuperação de senha, sessão (Supabase Auth) e dados por usuário (localStorage)
-│   │   ├── AuthContext.jsx   # usuário logado para a interface (login/logout/atualizar nome)
-│   │   ├── DataContext.jsx   # linhas: favoritos, viagem atual, tempo de espera, buscas e filtro
+│   │   ├── profile.js        # cópia local da foto de perfil
+│   │   ├── DataContext.jsx   # linhas: favoritos, viagem atual, espera, buscas e filtro
 │   │   ├── ToastContext.jsx  # avisos curtos
 │   │   ├── router.js         # roteador por hash (useRoute)
 │   │   ├── store.js          # localStorage seguro e tema
 │   │   ├── gtfs.js           # carrega os JSON do GTFS sob demanda (useGtfs)
-│   │   ├── lines.js          # monta as linhas (cores, nomes de paradas, números simulados)
-│   │   ├── officialUrl.js    # valida links externos do domínio oficial do Grande Recife
+│   │   ├── lines.js          # monta as linhas (cores, nomes de paradas)
+│   │   ├── paradasNomes.js   # aplica os nomes de parada por rua e sentido
+│   │   ├── occupancy.js      # faixas de lotação e viagem do usuário
 │   │   ├── hash.js           # hash estável (números simulados)
 │   │   ├── schedule.js       # horários (fuso de Recife, feriados, validação) e espera estimada
+│   │   ├── planner.js        # cálculo das rotas do "Planeje sua viagem"
+│   │   ├── shape.js          # decodifica e recorta o traçado das linhas
+│   │   ├── walkroute.js      # trecho a pé pelas ruas (routing.openstreetmap.de)
+│   │   ├── geocode.js        # busca de endereços (Nominatim), usada pelo mapa e pelo planejador
+│   │   ├── geo.js            # distância entre pontos e crédito do OpenStreetMap
+│   │   ├── officialUrl.js    # valida links externos do domínio oficial do Grande Recife
 │   │   ├── text.js           # normalize (busca sem acento/maiúscula)
 │   │   └── version.js        # APP_VERSION (vem do package.json)
 │   ├── components/       # BusItem, Icon, LoadState, ErrorBoundary, Fields (campos de formulário)
-│   └── screens/          # Login, ResetPassword, Privacy, Main (início e linhas), Bus, MapScreen, Config, Profile, Report
-├── scripts/reduzir_gtfs.py  # reduz o feed GTFS e valida route_url antes de gerar os JSON
-├── scripts/nomear_paradas.py # gera src/data/gtfs/paradas_nomes.json (nomes por rua e sentido; veja "Nomes de parada")
-├── tests/                   # testes automatizados das validações de URL (Node e Python)
-├── .env.example             # nomes das variáveis do Supabase (copie para .env.local)
-├── supabase/                # banco do backend: migrations/ (aplicadas à mão no SQL Editor), tests/ (94 testes de RLS) e README próprio
+│   └── screens/          # Login, ResetPassword, Privacy, Main (início e linhas), Bus, MapScreen, Planner, Config, Profile, Report
+├── scripts/reduzir_gtfs.py   # reduz o feed GTFS e valida route_url antes de gerar os JSON
+├── scripts/nomear_paradas.py # gera src/data/gtfs/paradas_nomes.json (veja "Nomes de parada")
+├── tests/                # testes de unidade (Node: links, nomes, planejador, traçado, busca; Python: scripts)
+├── supabase/             # banco: migrations/ (aplicadas à mão no SQL Editor), tests/ (94 testes de RLS) e README próprio
+├── .env.example          # nomes das variáveis do Supabase (copie para .env.local)
+├── THREAT-MODEL.md       # rascunho do modelo de ameaças
 ├── error.md              # erros e problemas encontrados na revisão
 └── README.md
 ```
@@ -79,7 +88,7 @@ As URLs são as mesmas da v0.2 (o roteador por hash está em `src/lib/router.js`
 | `#inicio` | Próximas saídas |
 | `#linhas` (`?filtro=fav`) | Linhas de ônibus |
 | `#linha?linha=201` | Detalhe da linha e reportar lotação |
-| `#mapa` (`?q=`, `?linha=`, `?parada=`) | Mapa |
+| `#mapa` (`?q=`, `?linha=`, `?parada=`, `?painel=favoritas`) | Mapa |
 | `#planejar` | Planeje sua viagem (rotas entre dois pontos) |
 | `#config` | Configurações |
 | `#perfil` | Perfil |
@@ -89,11 +98,11 @@ Sem sessão só existe `#login`; com sessão, qualquer rota desconhecida vai par
 
 ## Reportar problema
 
-Em **Configurações > Suporte > Reportar um problema** o usuário escolhe o tipo (erro, dado incorreto, sugestão ou outro), escreve a mensagem (de 10 a 1000 caracteres) e envia. Como o app não tem backend, o envio monta um link `mailto:` e abre o aplicativo de e-mail do usuário já endereçado a **etealexsantos@outlook.com**, com assunto `[Empty-Bus v<versão>] <tipo>`.
+Em **Configurações > Suporte > Reportar um problema** o usuário escolhe o tipo (erro, dado incorreto, sugestão ou outro), escreve a mensagem (de 10 a 1000 caracteres) e envia. O app não envia o relato a nenhum servidor: ele monta um link `mailto:` e abre o aplicativo de e-mail do usuário já endereçado a **etealexsantos@outlook.com**, com assunto `[Empty-Bus v<versão>] <tipo>`.
 
 - Por padrão a mensagem inclui informações técnicas (versão do app, tela anterior, tamanho da tela, tema, navegador, data e nome/e-mail da conta). O usuário pode desmarcar essa opção e vê tudo no próprio e-mail antes de enviar. Senhas nunca entram no relato.
 - Se o aplicativo de e-mail não abrir, ou a mensagem for grande demais para caber num link, **Copiar mensagem** copia o texto pronto para colar num e-mail.
-- O endereço de destino fica em `src/screens/Report.jsx` (`REPORT_EMAIL`) e, por estar no código do site, é público. Quando houver backend, troque o envio por uma chamada `fetch()` à API (por exemplo, uma função serverless que envie o e-mail).
+- O endereço de destino fica em `src/screens/Report.jsx` (`REPORT_EMAIL`) e, por estar no código do site, é público. Para enviar sem abrir o e-mail do usuário seria preciso uma função no servidor.
 
 ## Reportar lotação (tela da linha)
 
@@ -103,7 +112,7 @@ Tudo na mesma tela, sem trocar de página:
 2. **Sentado(a)** ou **Em pé**.
 3. Aparece na hora um **aviso** (região `role="status"`, lido por leitores de tela) com a lotação atual da linha: status, pessoas a bordo (de 70), quantas sentadas e quantas em pé. Dali dá para mudar de lugar (sentado/em pé) ou tocar em **Desembarquei**.
 
-O usuário soma 1 pessoa na linha em que está. Só existe uma viagem por vez: entrar em outra linha encerra a anterior, e uma viagem esquecida termina sozinha depois de 3 h. O status vem do total de pessoas a bordo: Vazio 0 a 15, Moderado 16 a 40, Cheio 41 a 70. Os números de pessoas a bordo de cada linha são simulados (fixos por linha, calculados a partir do número). A viagem do usuário é salva na conta (hora do servidor). Os relatos de todos os passageiros ainda não alimentam essa contagem (próxima etapa, fora do escopo do backend atual).
+O usuário soma 1 pessoa na linha em que está. Só existe uma viagem por vez: entrar em outra linha encerra a anterior, e uma viagem esquecida termina sozinha depois de 3 h. O status vem do total de pessoas a bordo: Vazio 0 a 15, Moderado 16 a 40, Cheio 41 a 70. Os números de pessoas a bordo de cada linha são simulados (fixos por linha, calculados a partir do número). A viagem do usuário é salva na conta (hora do servidor). Os relatos de todos os passageiros ainda não alimentam essa contagem (próxima etapa).
 
 ## Como publicar uma versão nova
 
@@ -127,7 +136,7 @@ Também há regras para celular deitado (altura até 500 px) no mapa.
 
 ## Modo escuro
 
-O tema é guardado em `painel:tema` e aplicado em `<html data-tema="escuro">`. Um script curto no `<head>` do `index.html` aplica o tema salvo antes da primeira pintura; `src/screens/Config.jsx` cuida do interruptor. As cores do tema escuro ficam no bloco "MODO ESCURO" no final de `src/styles/style.css`. No mapa, só a camada de ruas é escurecida (classe `tiles-ruas`); o satélite não muda.
+O tema é guardado em `painel:tema` e aplicado em `<html data-tema="escuro">`. Um script curto no `<head>` do `index.html` aplica o tema salvo antes da primeira pintura; `src/screens/Config.jsx` cuida do interruptor. O tema vale só no aparelho (não vai para a conta) e a cor da barra do navegador (`theme-color`) acompanha. As cores do tema escuro ficam no bloco "MODO ESCURO" no final de `src/styles/style.css`. No mapa, só a camada de ruas é escurecida (classe `tiles-ruas`); o satélite não muda.
 
 ## Como executar
 
@@ -167,17 +176,19 @@ O `vercel.json` envia, em todas as páginas: **Content-Security-Policy** (script
 | `painel:favoritos:<id>` | cópia das paradas favoritas (a original fica na conta) |
 | `painel:relatos:<id>` | cópia da viagem atual: linha, sentado(a)/em pé e horário (termina sozinha em 3 h) |
 | `painel:*:sync:<id>` | marca de que os favoritos deste navegador já subiram para a conta |
+| `painel:recuperacao` | marca de que há uma troca de senha em andamento |
+| `painel:tema` / `painel:localizacao` | preferências de tema e localização (são do aparelho: valem para todas as contas deste navegador) |
 
 Ao **sair da conta** todas essas cópias (as terminadas em `:<id>`) são apagadas do aparelho; ao abrir o app, cópias de outras contas também são apagadas. Tema e localização (preferências do aparelho) ficam.
 
 As cópias servem para abrir rápido e funcionar sem rede; quando há conexão, a conta (servidor) prevalece. Favoritos que só existiam neste navegador (da v0.2.27) sobem para a conta uma única vez. Dados de contas locais antigas (versões até a v0.2.26) não são importados.
-| `painel:tema` / `painel:localizacao` | preferências de tema e localização (são do aparelho: valem para todas as contas deste navegador) |
 
 ## Observações
 
-- A autenticação é apenas client-side e **não oferece segurança real**; para produção é necessário um backend (trocar `register()/login()` em `src/lib/auth.js` por chamadas à API).
+- Contas e senhas ficam no Supabase e o acesso aos dados é limitado por usuário (RLS). O token da sessão fica no navegador; os limites conhecidos estão no `error.md` (3.2 e 3.8).
+- A lotação não é real: os relatos dos passageiros ainda não são somados entre usuários.
 - **Atualizar os dados do GTFS:** baixe o feed (Mobility Database, `mdb-3704`), extraia a pasta e rode `python3 scripts/reduzir_gtfs.py <pasta-do-gtfs> [--data AAAAMMDD]` (só biblioteca padrão do Python, ~10 s). Ele regrava `src/data/gtfs/*.json`. Feed atual: v2026.12.14, Grande Recife Consórcio de Transporte Metropolitano.
-- Só a lotação é simulada. A espera é uma **estimativa** para o **terminal de origem** (não para a parada do usuário): dentro do serviço usa o intervalo médio entre a primeira e a última saída (com fase fixa por linha); com intervalo maior que 30 min mostra "a cada ~N min"; fora do serviço, "Volta HH:MM" ou "Sem serviço hoje"; linha sem horário no feed, "Sem horário". Datas e horas usam sempre o fuso de Recife. Viagens depois da meia-noite (24:10) contam para o dia anterior. Para tempo real é preciso um backend/GTFS-realtime.
+- A espera é uma **estimativa** para o **terminal de origem** (não para a parada do usuário): dentro do serviço usa o intervalo médio entre a primeira e a última saída (com fase fixa por linha); com intervalo maior que 30 min mostra "a cada ~N min"; fora do serviço, "Volta HH:MM" ou "Sem serviço hoje"; linha sem horário no feed, "Sem horário". Datas e horas usam sempre o fuso de Recife. Viagens depois da meia-noite (24:10) contam para o dia anterior. Para tempo real é preciso um backend/GTFS-realtime.
 - **Feriados e vigência:** o script lê `calendar_dates.txt` e guarda um horário especial para cada data com exceção a partir da data de referência (`resumo.json`: `calendario` e `gerado_em`; por sentido, `especiais`). Só entram serviços vigentes na data de referência (`--data AAAAMMDD`, padrão hoje). Datas sem exceção no feed usam o horário do dia da semana. **Regenere os dados antes do vencimento do feed**: o app avisa na tela quando o feed venceu ou quando os dados têm mais de 60 dias.
 - Os horários do feed são validados ao carregar (`cleanSentidos`): janela inválida é descartada e a linha segue funcionando.
 - As correções estão sendo feitas **uma de cada vez**, na ordem de gravidade do `error.md`, e cada uma só avança depois de testada. O que já foi corrigido está marcado com ✅ no `error.md`.
@@ -186,7 +197,8 @@ As cópias servem para abrir rápido e funcionar sem rede; quando há conexão, 
 
 | Versão | O que mudou |
 |--------|-------------|
-| **v0.2.44** | ✅ Lote 6 da auditoria (`error.md` A-11, A-19, 2.12): mapa e planejador usam a mesma busca de endereço; código sem uso removido; ids dos ícones com prefixo. |
+| **v0.2.45** | ✅ Lote 8 da auditoria (`error.md` A-13, 4.4, 4.6): documentos atualizados, crédito do OpenStreetMap com link, ícone na aba e cor da barra do navegador. |
+| v0.2.44 | ✅ Lote 6 da auditoria (`error.md` A-11, A-19, 2.12): mapa e planejador usam a mesma busca de endereço; código sem uso removido; ids dos ícones com prefixo. |
 | v0.2.43 | ✅ Lote 4b da auditoria (`error.md` A-18): nenhum texto abaixo de 12 px; descrições de Configurações e Perfil aparecem inteiras. |
 | v0.2.42 | ✅ Linhas do ônibus seguem o traçado oficial no mapa e no planejador (antes o planejador ligava as paradas com retas); Lote 5 da auditoria: abas por setas, foco no título ao trocar de tela, ícones ocultos para leitor de tela, um título principal e uma região principal por tela. |
 | v0.2.41 | ✅ Lote 4 da auditoria (`error.md` A-10, A-14, A-17, A-21, A-22, A-24): botões de zoom no mapa; texto pequeno da tela da linha mais legível no tema claro; erros dos formulários ligados aos campos para leitor de tela; avisos lidos por leitor de tela; passo a pé de 0 m some do planejador. |
@@ -234,7 +246,7 @@ As cópias servem para abrir rápido e funcionar sem rede; quando há conexão, 
 
 ## Nomes de parada
 
-O GTFS tem 6,7 mil paradas sem nome. O script `scripts/nomear_paradas.py` dá um nome a cada uma com base na rua onde ela está (OpenStreetMap) e no sentido do ônibus.
+O GTFS tem cerca de 6,3 mil paradas sem nome (de 6,8 mil). O script `scripts/nomear_paradas.py` dá um nome a cada uma com base na rua onde ela está (OpenStreetMap) e no sentido do ônibus.
 
 **Como gerar (no seu computador, precisa de internet e Python 3, sem instalar nada):**
 

@@ -8,6 +8,7 @@ import { currentUser, subscribe as subscribeAuth } from '../lib/auth.js';
 import { useAuth } from '../lib/AuthContext.jsx';
 import { useGtfs } from '../lib/gtfs.js';
 import { cutShape } from '../lib/shape.js';
+import { OSM_ATTRIBUTION } from '../lib/geo.js';
 import { applyWalk, CFG, distanceM, plan, planArriveBy, tagOptions } from '../lib/planner.js';
 import { estimateWait, recife } from '../lib/schedule.js';
 import { normalize } from '../lib/text.js';
@@ -140,7 +141,7 @@ function RouteMap({ option, from, to }) {
 
   useEffect(() => {
     const map = L.map(elRef.current, { zoomControl: true, preferCanvas: true, attributionControl: true }).setView([-8.05, -34.9], 12);
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap' }).addTo(map);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: OSM_ATTRIBUTION }).addTo(map);
     layerRef.current = L.layerGroup().addTo(map);
     mapRef.current = map;
     return () => { map.remove(); mapRef.current = null; };

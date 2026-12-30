@@ -13,7 +13,7 @@ import { RECIFE } from '../data/stops.js';
 import { useRoute, getBackHash, markBack } from '../lib/router.js';
 import { useToast } from '../lib/ToastContext.jsx';
 import { geocodeAddress, GEO_MESSAGES } from '../lib/geocode.js';
-import { distanceM } from '../lib/geo.js';
+import { distanceM, OSM_ATTRIBUTION } from '../lib/geo.js';
 
 /**
  * Mapa (#mapa) - Leaflet + OpenStreetMap
@@ -395,7 +395,7 @@ export default function MapScreen() {
       ruas: L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
         maxZoom: 19,
         className: 'tiles-ruas', // permite escurecer só esta camada no modo escuro
-        attribution: '&copy; OpenStreetMap',
+        attribution: OSM_ATTRIBUTION,
       }),
       satelite: L.tileLayer(
         'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',

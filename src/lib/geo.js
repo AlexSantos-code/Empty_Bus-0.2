@@ -6,3 +6,6 @@ export function distanceM(a, b) {
   const h = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(a[0])) * Math.cos(toRad(b[0])) * Math.sin(dLng / 2) ** 2;
   return 2 * 6371000 * Math.asin(Math.sqrt(h));
 }
+
+/** Crédito exigido pelo OpenStreetMap nos mapas, com link para a página de direitos autorais. */
+export const OSM_ATTRIBUTION = '&copy; <span class="osm-col">colaboradores do </span><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>';

@@ -1,7 +1,7 @@
 # Threat model: Empty-Bus
 <!-- threat-model-format: 1 -->
 
-> RASCUNHO escrito por um agente a partir do código (v0.2.36). Ainda não foi lido pelo dono do projeto.
+> RASCUNHO escrito por um agente a partir do código (v0.2.36) e atualizado na v0.2.45. Ainda não foi lido pelo dono do projeto.
 > Entradas marcadas `(assumed)` são suposições a corrigir.
 
 ## System
@@ -43,7 +43,7 @@
 
 ## Surfaces
 ### S1 Cabeçalhos e CSP do site
-- paths: `vercel.json`, `index.html`, `vite.config.js`, `public/**`
+- paths: `vercel.json`, `index.html`, `vite.config.js`, `public/**` (tema.js e favicons)
 - reached by: P1, P2
 - input: qualquer conteúdo que o navegador carregue na origem do app.
 - invariants:
@@ -76,14 +76,14 @@
 - sinks: INSERT/UPDATE/DELETE em `public.*`, RPC `delete_my_account` (apaga `auth.users`), upload ao Storage.
 
 ### S4 Interface e dados externos exibidos
-- paths: `src/screens/**`, `src/components/**`, `src/lib/officialUrl.js`, `src/lib/geocode.js`, `src/lib/walkroute.js`, `src/lib/planner.js`
+- paths: `src/screens/**`, `src/components/**`, `src/lib/officialUrl.js`, `src/lib/geocode.js`, `src/lib/geo.js`, `src/lib/walkroute.js`, `src/lib/planner.js`, `src/lib/shape.js`
 - reached by: P1, P2, P4
 - input: hash da URL (`#mapa?q=`, `#linha?linha=`), texto digitado, nomes de linha/parada do GTFS, respostas do Nominatim e do roteador.
 - invariants:
-  - I13 Nada é inserido com `innerHTML`/`dangerouslySetInnerHTML`; o React escapa e os popups do Leaflet usam `textContent`. Enforced: `src/screens/MapScreen.jsx` `el`.
+  - I13 Nada é inserido com `innerHTML`/`dangerouslySetInnerHTML`; o React escapa e os popups do Leaflet usam `textContent`; o único HTML fixo passado ao Leaflet são os ícones e o crédito do mapa (sem dado externo). Enforced: `src/screens/MapScreen.jsx` `el`, `src/lib/geo.js` `OSM_ATTRIBUTION`.
   - I14 Links externos vindos do GTFS só abrem em `https://virtual.granderecife.pe.gov.br`, com `rel="noopener noreferrer"`. Enforced: `src/lib/officialUrl.js` `officialGranderecifeUrl`.
   - I15 Respostas de Nominatim e do roteador são validadas (números finitos, tamanhos cortados) antes do uso. Enforced: `src/lib/geocode.js` `parseGeoResults`.
-  - I16 Busca de endereço só ao apertar Enter, com intervalo mínimo de 1,1 s e cache. Enforced: `src/lib/geocode.js`.
+  - I16 Busca de endereço só ao apertar Enter, com intervalo mínimo de 1,1 s (um só para mapa e planejador) e cache. Enforced: `src/lib/geocode.js`.
 - sinks: DOM, `window.location`, pedidos a serviços do OSM.
 
 ### S5 Foto de perfil e reporte
@@ -106,6 +106,6 @@
 - sinks: bundle publicado no Vercel.
 
 ## Global invariants
-- G1 Nenhum dado pessoal é guardado fora do Supabase e do navegador do próprio usuário. Enforced: `src/lib/cloud.js`.
+- G1 O app não guarda dado pessoal fora do Supabase e do navegador do próprio usuário. O texto de uma busca de endereço vai ao Nominatim e as coordenadas de um trecho a pé vão ao serviço de rotas (está na Política de Privacidade). Enforced: `src/lib/cloud.js`, `src/screens/Privacy.jsx`.
 - G2 Toda leitura/escrita de dados da conta passa por RLS; o cliente nunca é a única barreira. Enforced: `supabase/migrations/*.sql`.
 - G3 O app abre sem backend configurado (login indisponível) sem expor erro. Enforced: `src/lib/supabase.js` `BACKEND_OK`.

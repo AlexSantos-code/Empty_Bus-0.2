@@ -934,3 +934,6 @@ body { background-color: #6f10ad; min-height: 100vh; min-height: 100dvh; }
 
 /* título que recebe o foco na troca de tela (não é um controle) */
 h1[tabindex="-1"]:focus { outline: none; }
+
+/* crédito do mapa: versão curta em telas muito estreitas, para não encostar no zoom */
+@media (max-width: 319px) { .osm-col { display: none; } }

@@ -58,6 +58,7 @@ Gravidade: 🔴 alta · 🟠 média · 🟡 baixa
 | v0.2.42 | ✅ Lote 5 (seção 10): 5.5, 5.6, 5.8, 5.10; A-25 (linhas do ônibus fora das ruas no mapa) |
 | v0.2.43 | ✅ Lote 4b (seção 10): A-18; A-26 registrado |
 | v0.2.44 | ✅ Lote 6 (seção 10): A-11, A-19, 2.12; M-05 registrada (melhoria opcional) |
+| v0.2.45 | ✅ Lote 8 (seção 10): A-13, 4.4, 4.6; uso sem internet (A-12) adiado pelo usuário |
 |--------|--------|
 | `js/auth.js` | `src/lib/auth.js` (+ `AuthContext.jsx`) |
 | `js/login.js` | `src/screens/Login.jsx` |
@@ -71,7 +72,7 @@ Gravidade: 🔴 alta · 🟠 média · 🟡 baixa
 
 **Ordem de trabalho atual: seção 10 (lotes).**
 
-Pendentes de gravidade 🔴: nenhum (o **3.1** foi resolvido com o backend Supabase em 4 entregas, v0.2.26 a v0.2.29). S2 e S3 foram corrigidos na v0.2.25. Próximos pela ordem: os 🟠 de ambiente/licença 4.1 a 4.3 (não são de código) e depois o 🟠 3.8 (migração no final, antes de abrir ao público) e os 🟡 restantes (2.4 a 2.9,  3.5 a 3.7, 4.4, 4.6, 5.5, 5.6, 5.8, 5.10).
+Pendentes de gravidade 🔴: nenhum (o **3.1** foi resolvido com o backend Supabase em 4 entregas, v0.2.26 a v0.2.29). A ordem atual de trabalho está no plano de lotes (seção 10). O **3.8** (exclusão de conta) fica para antes de abrir ao público.
 
 Achados novos na varredura da v0.2.19 (código e interface, 7 telas em 320, 390 e 1280 px, tema claro e escuro, rotas inválidas, armazenamento corrompido): **1.22** a **1.26** e **5.10**; também há atualização de status nos itens 2.2, 2.4, 2.5, 3.3, 3.4, 5.2, 5.7, 5.8 (marcados "varredura v0.2.19"). Ainda abertos de antes: **1.18** e **5.9**.
 
@@ -130,7 +131,7 @@ Auditoria da v0.2.22 (seção 8): **F1** a **F9** corrigidos na v0.2.23; **S1** 
 
 ## 3. Segurança
 
-Observação: o próprio código avisa que é protótipo 100% client-side. Os pontos abaixo valem para qualquer uso além de demonstração.
+Observação: a tabela nasceu quando o app não tinha servidor. Desde a v0.2.27 as contas e os dados ficam no Supabase, com regras de acesso por usuário (RLS); cada linha abaixo diz o que ainda vale. O modelo de ameaças está em `THREAT-MODEL.md` (rascunho).
 
 | # | Gravidade | Arquivo | Problema |
 |---|-----------|---------|----------|
@@ -150,9 +151,9 @@ Observação: o próprio código avisa que é protótipo 100% client-side. Os po
 | 4.1 | 🟠 | `js/mapa.js` | **Abrir via `file:///` quebra o mapa:** os tiles do OpenStreetMap exigem `Referer`, que `file://` não envia (tiles podem vir bloqueados). Também limita geolocalização e armazenamento. Rodar com servidor local (`localhost`). |
 | 4.2 | 🟠 | `js/mapa.js` | Servidor público `tile.openstreetmap.org` é proibido para uso em produção/volume pela política de tiles. Usar provedor próprio ou pago. |
 | 4.3 | 🟠 | `js/mapa.js` | Camada de satélite usa o endpoint público da Esri/ArcGIS sem chave; verificar termos de uso. |
-| 4.4 | 🟡 | `js/mapa.js` | Atribuição escrita `&copy; OpenStreetMap` sem link e sem "contributors" (o padrão pede link para o copyright). |
+| 4.4 | ✅ 🟡 | `js/mapa.js` | Atribuição escrita `&copy; OpenStreetMap` sem link e sem "contributors" (o padrão pede link para o copyright). | **✅ v0.2.45:** "© colaboradores do OpenStreetMap" com link, no mapa e no planejador. |
 | 4.5 | ✅ 🟡 | `css/style.css` | `min-height: 100dvh` sem fallback `vh` para navegadores antigos. | **✅ v0.2.35:** `min-height`/`height`/`max-height` com `100dvh` agora têm antes uma linha com `100vh` de reserva.
-| 4.6 | 🟡 (confirmado) | `index.html` | Sem favicon (gera 404 no console) e sem `theme-color`. **Varredura v0.2.19:** continua sem favicon (não há pasta `public/`) e sem `theme-color`. |
+| 4.6 | ✅ 🟡 | `index.html` | Sem favicon (gera 404 no console) e sem `theme-color`. **Varredura v0.2.19:** continua sem favicon (não há pasta `public/`) e sem `theme-color`. | **✅ v0.2.45:** `favicon.svg`, `favicon.ico` e `theme-color` que acompanha o tema. |
 | 4.7 | ✅ 🟡 | `index.html` | Pesos 500 usados no CSS (`.bd-tag`, `.bd-count`), mas a fonte Inter só carrega 400/600/700. | **✅ v0.2.35:** a fonte Inter passa a carregar também o peso 500 (`wght@400;500;600;700`).
 
 ## 5. Acessibilidade
@@ -402,7 +403,8 @@ Totais: **0 CRÍTICO**, 7 ALTO (um deles era suspeita; confirmado e corrigido; A
 - Solução: service worker para o app e os dados (PWA); enquanto isso, não prometer abertura offline no README.
 - Teste: recarregar offline abre linhas e horários.
 
-**A-13 · MÉDIO · programação (documentação) · ⏳ pendente · comprovado**
+**A-13 · MÉDIO · programação (documentação) · ✅ v0.2.45 · comprovado**
+- Feito: README (status, contas, uso sem internet, estrutura, rotas, dados salvos, observações, nomes de parada), introdução da seção 3 e `THREAT-MODEL.md` atualizados pelo código. O modelo de ameaças continua rascunho até o dono revisar.
 - Local: `README.md` (linhas 15 e "Dados salvos"/estrutura/testes), introdução da seção 3 deste arquivo, `THREAT-MODEL.md`.
 - Problema: trechos desatualizados: "Sem internet o app abre com a última cópia" (só vale com o app já aberto); estrutura e testes incompletos; a seção 3 ainda diz "100% client-side"; o modelo de ameaças é rascunho.
 - Verificar: comparar com o código.
@@ -526,7 +528,7 @@ Não verificadas como problema: o mapa abriu em 0,3 s (CPU normal) e 0,8 s (CPU 
 | 2.7 | ✅ resolvido: `formatTime`/`formatEta` não existem mais no código. |
 | 2.12 | ✅ resolvido na v0.2.44 (o sprite continua no `index.html`, com ids `ic-`). |
 | 3.5 (parcial), 3.7, 3.8 | ⏳ pendentes. |
-| 4.4, 4.6 | ⏳ pendentes: atribuição sem link; sem favicon e `theme-color` (a pasta `public/` existe, só com `tema.js`). |
+| 4.4, 4.6 | ✅ resolvidos na v0.2.45. |
 | 5.8 | ✅ resolvido na v0.2.42. |
 | 5.10 | ✅ resolvido na v0.2.42. |
 | 2.6, 2.8, 2.9, 3.2, 3.4, 4.1 a 4.3 | não reavaliados; situação registrada mantida. |
@@ -573,8 +575,8 @@ Não verificadas como problema: o mapa abriu em 0,3 s (CPU normal) e 0,8 s (CPU 
 | 4b. Tamanho das fontes | v0.2.43 | A-18 | médio (muda muitas telas) | — | ✅ entregue; conferir no Vercel |
 | 5. Acessibilidade antiga | v0.2.42 | 5.5, 5.6, 5.8, 5.10 | baixo | — | ✅ entregue; conferir no Vercel |
 | 6. Limpeza de código | v0.2.44 | A-11, A-19, 2.12 | médio | — | ✅ entregue; conferir no Vercel |
-| 7. Uso sem internet | v0.2.45 | A-12 | alto (cache pode prender versão antiga) | autorização própria | ⏳ |
-| 8. Documentos e mapa | v0.2.46 | A-13, 4.4, 4.6 | baixo | — | ⏳ |
+| 7. Uso sem internet | a definir | A-12 | alto (cache pode prender versão antiga) | autorização própria | ⏸️ adiado pelo usuário |
+| 8. Documentos e mapa | v0.2.45 | A-13, 4.4, 4.6 | baixo | — | ✅ entregue; conferir no Vercel |
 | Final: antes de abrir ao público | a definir | 3.8, 4.2, 4.3, 3.5, 3.7 | alto | decisões do usuário | ⏳ |
 
 Melhorias M-01 a M-05 ficam fora dos lotes até serem autorizadas. Itens não reavaliados na auditoria (2.6, 2.8, 2.9, 3.2, 3.4, 4.1) devem ser conferidos antes de entrar em um lote.
@@ -624,3 +626,10 @@ Melhorias M-01 a M-05 ficam fora dos lotes até serem autorizadas. Itens não re
 - Busca de endereço no mapa (serviço simulado): pino e popup, cache, intervalo de 1 s, busca abandonada não enviada, aviso de excesso e intervalo dividido com o planejador.
 - 39 testes JavaScript (3 novos, da busca de endereço); regressão sem falha; build sem erro.
 - Limites: Nominatim real, Vercel, aparelho físico e Safari não testados.
+
+### Lote 8 — resultado dos testes (30/12/2026)
+- Documentos conferidos contra o código; os 94 testes de regras do banco rodaram num Postgres local (94/94).
+- Mapa e planejador: crédito com link, sem sobrepor botões (280 a 1280 px e celular deitado, claro e escuro).
+- Ícone da aba carregado sem erro; `theme-color` muda com o tema, na abertura e no interruptor.
+- 39 testes JavaScript e 21 Python; regressão sem falha; build sem erro.
+- Limites: Vercel, aparelho físico (cor da barra do navegador) e Safari não testados. O `THREAT-MODEL.md` precisa da revisão do dono.

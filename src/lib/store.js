@@ -6,4 +6,8 @@ export const store = {
 export const THEME_KEY = 'painel:tema';
 export const LOC_KEY = 'painel:localizacao';
 
-export const applyTheme = (dark) => { document.documentElement.dataset.tema = dark ? 'escuro' : 'claro'; };
+export const applyTheme = (dark) => {
+  document.documentElement.dataset.tema = dark ? 'escuro' : 'claro';
+  // a barra do navegador acompanha o fundo do app
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#120c1c' : '#6f10ad');
+};
