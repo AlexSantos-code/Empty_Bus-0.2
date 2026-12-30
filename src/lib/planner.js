@@ -10,6 +10,8 @@
  *  - o trecho a pé começa como linha reta x fator de rua; a tela refina com uma rota real pelas ruas (applyWalk).
  * Por isso a tela sempre rotula o resultado como estimativa.
  */
+import { distanceM } from './geo.js';
+
 export const CFG = {
   walkFactor: 1.3, // rua real costuma ser ~30% maior que a linha reta
   walkSpeed: 75, // m/min (4,5 km/h)
@@ -28,13 +30,8 @@ export const CFG = {
   maxNearStops: 60,
 };
 
+export { distanceM };
 const toRad = (d) => (d * Math.PI) / 180;
-export function distanceM(a, b) {
-  const dLat = toRad(b[0] - a[0]);
-  const dLng = toRad(b[1] - a[1]);
-  const h = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(a[0])) * Math.cos(toRad(b[0])) * Math.sin(dLng / 2) ** 2;
-  return 2 * 6371000 * Math.asin(Math.sqrt(h));
-}
 const walkMeters = (straight) => straight * CFG.walkFactor;
 const walkMin = (meters) => meters / CFG.walkSpeed;
 const validPoint = (p) => Array.isArray(p) && Number.isFinite(p[0]) && Number.isFinite(p[1]) && Math.abs(p[0]) <= 90 && Math.abs(p[1]) <= 180;

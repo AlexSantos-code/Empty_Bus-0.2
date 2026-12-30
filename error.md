@@ -57,6 +57,7 @@ Gravidade: 🔴 alta · 🟠 média · 🟡 baixa
 | v0.2.41 | ✅ Lote 4 (seção 10): A-10, A-14, A-17, A-21, A-22, A-24 |
 | v0.2.42 | ✅ Lote 5 (seção 10): 5.5, 5.6, 5.8, 5.10; A-25 (linhas do ônibus fora das ruas no mapa) |
 | v0.2.43 | ✅ Lote 4b (seção 10): A-18; A-26 registrado |
+| v0.2.44 | ✅ Lote 6 (seção 10): A-11, A-19, 2.12; M-05 registrada (melhoria opcional) |
 |--------|--------|
 | `js/auth.js` | `src/lib/auth.js` (+ `AuthContext.jsx`) |
 | `js/login.js` | `src/screens/Login.jsx` |
@@ -70,7 +71,7 @@ Gravidade: 🔴 alta · 🟠 média · 🟡 baixa
 
 **Ordem de trabalho atual: seção 10 (lotes).**
 
-Pendentes de gravidade 🔴: nenhum (o **3.1** foi resolvido com o backend Supabase em 4 entregas, v0.2.26 a v0.2.29). S2 e S3 foram corrigidos na v0.2.25. Próximos pela ordem: os 🟠 de ambiente/licença 4.1 a 4.3 (não são de código) e depois o 🟠 3.8 (migração no final, antes de abrir ao público) e os 🟡 restantes (2.4 a 2.9, 2.12, 3.5 a 3.7, 4.4, 4.6, 5.5, 5.6, 5.8, 5.10).
+Pendentes de gravidade 🔴: nenhum (o **3.1** foi resolvido com o backend Supabase em 4 entregas, v0.2.26 a v0.2.29). S2 e S3 foram corrigidos na v0.2.25. Próximos pela ordem: os 🟠 de ambiente/licença 4.1 a 4.3 (não são de código) e depois o 🟠 3.8 (migração no final, antes de abrir ao público) e os 🟡 restantes (2.4 a 2.9,  3.5 a 3.7, 4.4, 4.6, 5.5, 5.6, 5.8, 5.10).
 
 Achados novos na varredura da v0.2.19 (código e interface, 7 telas em 320, 390 e 1280 px, tema claro e escuro, rotas inválidas, armazenamento corrompido): **1.22** a **1.26** e **5.10**; também há atualização de status nos itens 2.2, 2.4, 2.5, 3.3, 3.4, 5.2, 5.7, 5.8 (marcados "varredura v0.2.19"). Ainda abertos de antes: **1.18** e **5.9**.
 
@@ -125,7 +126,7 @@ Auditoria da v0.2.22 (seção 8): **F1** a **F9** corrigidos na v0.2.23; **S1** 
 | 2.9 | 🟡 | cabeçalhos | Comentário de `linhas.js` cita "Próximos ônibus (#)", mas a rota real é `#inicio`; o de `mapa.js` não cita `?parada=`. |
 | 2.10 | ✅ 🟡 | `css/style.css` | `z-index: 10` dos controles do mapa é inútil (abaixo dos painéis do Leaflet) e é sobrescrito por JS (`1000`). Deveria estar no CSS. | **✅ v0.2.35:** `z-index: 1000` agora está no CSS (barra de busca, botões flutuantes, cartão da linha e painel); removidos o `z-index: 10` inútil e os estilos inline que o sobrescreviam.
 | 2.11 | ✅ 🟡 | `js/mapa.js` | Estilos inline extensos (`cssText`) para painel, linhas e popup em vez de classes no CSS. | **✅ v0.2.35:** estilos do painel (`.sheet-list`, `.sheet-row`, `.sheet-msg`), do mapa e do botão do popup (`.popup-btn`) movidos de estilos inline/`cssText` para o CSS. Restam inline só as cores dinâmicas (cor da linha, ida/volta).
-| 2.12 | 🟡 | `index.html` | Ids genéricos no sprite SVG (`user`, `out`, `info`, `back`, `star`, `help`...) podem colidir com outros ids. |
+| 2.12 | ✅ 🟡 | `index.html` | Ids genéricos no sprite SVG (`user`, `out`, `info`, `back`, `star`, `help`...) podem colidir com outros ids. | **✅ v0.2.44:** ids do sprite com o prefixo `ic-`. |
 
 ## 3. Segurança
 
@@ -382,7 +383,8 @@ Totais: **0 CRÍTICO**, 7 ALTO (um deles era suspeita; confirmado e corrigido; A
 - Solução: escurecer no cartão claro e clarear sobre o roxo.
 - Teste: 4,5:1 ou mais nos dois temas.
 
-**A-11 · MÉDIO · programação · ⏳ pendente · comprovado no código**
+**A-11 · MÉDIO · programação · ✅ v0.2.44 · comprovado no código**
+- Feito: o mapa usa `geocode.js` (um só intervalo e cache para as duas telas) e `distanceM` (agora em `src/lib/geo.js`).
 - Local: `src/screens/MapScreen.jsx` (linhas 36 a 100 e ~388), `src/lib/geocode.js`, `src/lib/planner.js`.
 - Problema: a busca de endereço e o cálculo de distância estão duplicados; mapa e planejador têm limites de frequência independentes e podem, juntos, passar de 1 requisição por segundo ao Nominatim.
 - Verificar: comparar os arquivos.
@@ -447,7 +449,8 @@ Totais: **0 CRÍTICO**, 7 ALTO (um deles era suspeita; confirmado e corrigido; A
 - Verificar: estilos computados. Impacto: leitura difícil para baixa visão. Causa: valores em `rem` pequenos.
 - Solução: mínimo de 12 px. Teste: nenhum texto abaixo de 12 px e sem novos cortes.
 
-**A-19 · BAIXO · programação · ⏳ pendente · comprovado por busca no código**
+**A-19 · BAIXO · programação · ✅ v0.2.44 · comprovado por busca no código**
+- Feito: estilos `.bd-dot`, `.bd-count`, `.bd-total`, `.bd-thanks` e a função `stopHasName` removidos.
 - Local: `style.css` (`.bd-dot`, `.bd-count`, `.bd-total`, `.bd-thanks`), `src/lib/lines.js` (`stopHasName`).
 - Problema: estilos e função sem uso. Verificar: `grep` em `src`. Impacto: só manutenção. Causa: sobras do fluxo antigo de relatos.
 - Solução: remover. Teste: build e telas sem diferença.
@@ -512,6 +515,7 @@ Totais: **0 CRÍTICO**, 7 ALTO (um deles era suspeita; confirmado e corrigido; A
 | M-02 | UX | Mapa, "Localização" | avisar quando o usuário está fora do Grande Recife. | localização simulada fora da região |
 | M-03 | desempenho | build | carregar só os ícones usados do Font Awesome (CSS de 146 kB e várias fontes). | comparar tamanho do build |
 | M-04 | programação | repositório | adicionar linter e testes de tela (hoje só 31 testes de unidade, 21 Python e os de RLS). | comando único no `package.json` |
+| M-05 | UX (opcional) | tema claro/escuro | salvar o tema na conta (Supabase), mantendo a cópia local; hoje vale só no aparelho (`painel:tema`). Precisa de um SQL no painel. | entrar em outro aparelho e ver o mesmo tema |
 
 Não verificadas como problema: o mapa abriu em 0,3 s (CPU normal) e 0,8 s (CPU 4× mais lenta, maior tarefa 214 ms) no computador de teste, sem os tiles.
 
@@ -520,7 +524,7 @@ Não verificadas como problema: o mapa abriu em 0,3 s (CPU normal) e 0,8 s (CPU 
 | Item | Situação conferida nesta auditoria |
 |---|---|
 | 2.7 | ✅ resolvido: `formatTime`/`formatEta` não existem mais no código. |
-| 2.12 | ⏳ pendente: o sprite de ícones continua no `index.html`. |
+| 2.12 | ✅ resolvido na v0.2.44 (o sprite continua no `index.html`, com ids `ic-`). |
 | 3.5 (parcial), 3.7, 3.8 | ⏳ pendentes. |
 | 4.4, 4.6 | ⏳ pendentes: atribuição sem link; sem favicon e `theme-color` (a pasta `public/` existe, só com `tema.js`). |
 | 5.8 | ✅ resolvido na v0.2.42. |
@@ -568,12 +572,12 @@ Não verificadas como problema: o mapa abriu em 0,3 s (CPU normal) e 0,8 s (CPU 
 | 4. Acessibilidade e leitura | v0.2.41 | A-10, A-14, A-17, A-21, A-22, A-24 | baixo | A-21: leitor de tela do usuário | ✅ entregue; conferir no Vercel |
 | 4b. Tamanho das fontes | v0.2.43 | A-18 | médio (muda muitas telas) | — | ✅ entregue; conferir no Vercel |
 | 5. Acessibilidade antiga | v0.2.42 | 5.5, 5.6, 5.8, 5.10 | baixo | — | ✅ entregue; conferir no Vercel |
-| 6. Limpeza de código | v0.2.44 | A-11, A-19, 2.12 | médio | — | ⏳ |
+| 6. Limpeza de código | v0.2.44 | A-11, A-19, 2.12 | médio | — | ✅ entregue; conferir no Vercel |
 | 7. Uso sem internet | v0.2.45 | A-12 | alto (cache pode prender versão antiga) | autorização própria | ⏳ |
 | 8. Documentos e mapa | v0.2.46 | A-13, 4.4, 4.6 | baixo | — | ⏳ |
 | Final: antes de abrir ao público | a definir | 3.8, 4.2, 4.3, 3.5, 3.7 | alto | decisões do usuário | ⏳ |
 
-Melhorias M-01 a M-04 ficam fora dos lotes até serem autorizadas. Itens não reavaliados na auditoria (2.6, 2.8, 2.9, 3.2, 3.4, 4.1) devem ser conferidos antes de entrar em um lote.
+Melhorias M-01 a M-05 ficam fora dos lotes até serem autorizadas. Itens não reavaliados na auditoria (2.6, 2.8, 2.9, 3.2, 3.4, 4.1) devem ser conferidos antes de entrar em um lote.
 
 ### Lote 1 — resultado dos testes (27/12/2026)
 - Medição elemento por elemento (corte e sobreposição) em 280, 320, 360, 390, 430, 768, 900, 1280 e 844×390, claro e escuro, Início, Linhas e 3 linhas, incluindo o aviso "Entrei no ônibus": nenhuma falha e nenhum erro no console.
@@ -614,3 +618,9 @@ Melhorias M-01 a M-04 ficam fora dos lotes até serem autorizadas. Itens não re
 - Cortes: os dos subtítulos de Configurações e Perfil sumiram; sobra só a tabela de horários em 280 px (A-26, já existia).
 - Regressão e contraste sem falha; 36 testes JavaScript; build sem erro.
 - Limites: Vercel, aparelho físico, Safari e leitor de tela não testados.
+
+### Lote 6 — resultado dos testes (29/12/2026)
+- Telas comparadas pixel a pixel com a v0.2.43 (320, 390 e 1280 px, claro e escuro): Perfil, Reportar, Privacidade, Planejar e duas linhas idênticas; Configurações só muda na versão.
+- Busca de endereço no mapa (serviço simulado): pino e popup, cache, intervalo de 1 s, busca abandonada não enviada, aviso de excesso e intervalo dividido com o planejador.
+- 39 testes JavaScript (3 novos, da busca de endereço); regressão sem falha; build sem erro.
+- Limites: Nominatim real, Vercel, aparelho físico e Safari não testados.

@@ -12,6 +12,8 @@ import { normalize } from '../lib/text.js';
 import { RECIFE } from '../data/stops.js';
 import { useRoute, getBackHash, markBack } from '../lib/router.js';
 import { useToast } from '../lib/ToastContext.jsx';
+import { geocodeAddress, GEO_MESSAGES } from '../lib/geocode.js';
+import { distanceM } from '../lib/geo.js';
 
 /**
  * Mapa (#mapa) - Leaflet + OpenStreetMap
@@ -30,34 +32,12 @@ const DOTS_MIN_ZOOM = 15; // paradas sem nome só aparecem a partir deste zoom (
 const MAX_LINE_ROWS = 40;
 const DIR_COLORS = ['#8000D6', '#00897B']; // ida e volta
 
-// Busca de endereços: Nominatim (OpenStreetMap), chamado direto do navegador, sem chave.
-// Política de uso do serviço público: no máximo 1 requisição por segundo, sem autocompletar e sem
-// repetir buscas iguais. Por isso: só no Enter, intervalo mínimo entre pedidos e cache em memória.
-const GEOCODER = 'https://nominatim.openstreetmap.org/search';
-const GEO_VIEWBOX = '-35.15,-7.90,-34.80,-8.30'; // esquerda,topo,direita,base: Grande Recife
-const GEO_LIMIT = 5;
-const GEO_MIN_INTERVAL = 1100; // ms entre pedidos
-const GEO_TIMEOUT = 8000; // ms
-const GEO_MESSAGES = {
-  network: 'Sem conexão para buscar o endereço. Tente novamente.',
-  timeout: 'A busca de endereço demorou demais. Tente novamente.',
-  rate: 'Muitas buscas seguidas. Aguarde alguns segundos e tente de novo.',
-  http: 'O serviço de busca de endereços está indisponível no momento.',
-};
-
 // ---------- Funções puras ----------
 const readFavorites = () => {
   const saved = Auth.readUserData(FAV_KEY, []);
   return new Set(Array.isArray(saved) ? saved.map(String) : []);
 };
 
-const toRad = (d) => (d * Math.PI) / 180;
-function distanceM(a, b) {
-  const dLat = toRad(b[0] - a[0]);
-  const dLng = toRad(b[1] - a[1]);
-  const h = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(a[0])) * Math.cos(toRad(b[0])) * Math.sin(dLng / 2) ** 2;
-  return 2 * 6371000 * Math.asin(Math.sqrt(h));
-}
 const formatDistance = (m) => (m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toFixed(1).replace('.', ',')} km`);
 
 function nearestStop(stops, lat, lng) {
@@ -67,28 +47,6 @@ function nearestStop(stops, lat, lng) {
     if (!best || d < best.dist) best = { stop: s, dist: d };
   });
   return best;
-}
-
-// Converte a resposta do Nominatim em itens seguros: valida coordenadas e mantém só texto (nunca HTML).
-function parseGeoResults(data) {
-  if (!Array.isArray(data)) return [];
-  const out = [];
-  data.forEach((item) => {
-    const lat = parseFloat(item?.lat);
-    const lng = parseFloat(item?.lon);
-    if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
-    if (lat < -90 || lat > 90 || lng < -180 || lng > 180) return;
-    const full = String(item.display_name || '').trim();
-    if (!full) return;
-    const parts = full.split(',').map((p) => p.trim()).filter(Boolean);
-    out.push({
-      lat,
-      lng,
-      label: parts.slice(0, 2).join(', ').slice(0, 120),
-      detail: parts.slice(2, 5).join(', ').slice(0, 140),
-    });
-  });
-  return out;
 }
 
 const el = (tag, className, text) => {
@@ -171,7 +129,7 @@ export default function MapScreen() {
   const addressMarkerRef = useRef(null);
   const userMarkerRef = useRef(null);
   const lineToken = useRef(0);
-  const geo = useRef({ cache: new Map(), token: 0, abort: null, lastCall: 0 });
+  const geo = useRef({ token: 0, abort: null }); // busca de endereço em andamento
   const live = useRef({});
   live.current.favorites = favorites;
   live.current.userId = user.id;
@@ -356,63 +314,16 @@ export default function MapScreen() {
   live.current.showLine = showLine;
 
   // ---------- Busca de endereço ----------
-  async function geocode(query, token) {
-    const g = geo.current;
-    const key = normalize(query);
-    if (g.cache.has(key)) return g.cache.get(key);
-
-    const wait = g.lastCall + GEO_MIN_INTERVAL - Date.now();
-    if (wait > 0) await new Promise((r) => setTimeout(r, wait));
-    if (token !== g.token) return null; // outra busca começou enquanto esperava
-
-    if (g.abort) g.abort.abort();
-    const ctrl = new AbortController();
-    g.abort = ctrl;
-    let timedOut = false;
-    const timer = setTimeout(() => { timedOut = true; ctrl.abort(); }, GEO_TIMEOUT);
-    g.lastCall = Date.now();
-
-    const qs = new URLSearchParams({
-      format: 'jsonv2',
-      q: query,
-      limit: String(GEO_LIMIT),
-      countrycodes: 'br',
-      'accept-language': 'pt-BR',
-      viewbox: GEO_VIEWBOX,
-      bounded: '1',
-    });
-    try {
-      const res = await fetch(`${GEOCODER}?${qs}`, { signal: ctrl.signal, headers: { Accept: 'application/json' } });
-      if (res.status === 429) throw Object.assign(new Error('rate'), { kind: 'rate' });
-      if (!res.ok) throw Object.assign(new Error('http'), { kind: 'http' });
-      const results = parseGeoResults(await res.json());
-      g.cache.set(key, results);
-      return results;
-    } catch (err) {
-      if (err.kind) throw err;
-      if (err.name === 'AbortError') {
-        if (timedOut) throw Object.assign(err, { kind: 'timeout' });
-        return null; // cancelada por uma busca mais nova
-      }
-      throw Object.assign(err, { kind: 'network' });
-    } finally {
-      clearTimeout(timer);
-      if (g.abort === ctrl) g.abort = null;
-    }
-  }
-
   async function searchAddress(query) {
     const g = geo.current;
     const token = ++g.token;
     toast('Buscando endereço…');
-    let results;
-    try {
-      results = await geocode(query, token);
-    } catch (err) {
-      if (token === g.token) toast(GEO_MESSAGES[err.kind] || GEO_MESSAGES.network);
-      return;
-    }
-    if (token !== g.token || results === null || !mapRef.current) return; // resposta antiga: ignora
+    const ctrl = new AbortController();
+    g.abort = ctrl;
+    const r = await geocodeAddress(query, { signal: ctrl.signal, isStale: () => token !== g.token });
+    if (token !== g.token || !mapRef.current) return; // resposta antiga: ignora
+    if (!r.ok) return toast(GEO_MESSAGES[r.kind] || GEO_MESSAGES.network);
+    const { results } = r;
     live.current.hideToast();
     if (!results.length) return toast('Nenhuma parada, linha ou endereço encontrado na região do Recife.');
 

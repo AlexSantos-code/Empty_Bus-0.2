@@ -2,7 +2,7 @@
 export default function Icon({ id }) {
   return (
     <svg aria-hidden="true">
-      <use href={`#${id}`} />
+      <use href={`#ic-${id}`} />
     </svg>
   );
 }

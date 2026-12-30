@@ -128,7 +128,7 @@ export default function Profile() {
       <section className="cf-sheet">
         <div className="cf-who">
           <div className="cf-av">
-            <svg id="perfil-icon" aria-hidden="true" hidden={!!profile.photo}><use href="#user" /></svg>
+            <svg id="perfil-icon" aria-hidden="true" hidden={!!profile.photo}><use href="#ic-user" /></svg>
             <img id="perfil-img" alt="Foto do perfil" src={profile.photo || undefined} hidden={!profile.photo} />
             <button type="button" className="cf-cam" id="perfil-foto" aria-label="Alterar foto" onClick={() => fileRef.current.click()}><Icon id="cam" /></button>
             <input type="file" id="perfil-file" accept="image/*" hidden ref={fileRef} onChange={onFile} />

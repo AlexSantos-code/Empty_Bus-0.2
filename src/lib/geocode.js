@@ -1,7 +1,7 @@
 import { normalize } from './text.js';
 
 /**
- * Busca de endereços (Nominatim / OpenStreetMap) para o planejador, só na região do Grande Recife.
+ * Busca de endereços (Nominatim / OpenStreetMap), usada pelo mapa e pelo planejador, só na região do Grande Recife.
  * Política de uso do serviço público: no máximo 1 pedido por segundo, sem autocompletar, sem repetir buscas iguais.
  * Por isso: só quando a pessoa aperta Buscar/Enter, intervalo mínimo entre pedidos e cache em memória.
  * Devolve sempre { ok:true, results } ou { ok:false, kind } e nunca lança erro.
@@ -36,13 +36,20 @@ export function parseGeoResults(data) {
   return out;
 }
 
-export async function geocodeAddress(query) {
+// Um pedido por vez respeita o intervalo, venha do mapa ou do planejador. `isStale` desiste sem pedir nada
+// quando a tela já não quer a resposta; `signal` cancela um pedido em andamento.
+export async function geocodeAddress(query, { signal, isStale } = {}) {
   const key = normalize(query);
   if (cache.has(key)) return { ok: true, results: cache.get(key) };
-  const wait = lastCall + MIN_INTERVAL - Date.now();
-  if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+  // confere de novo depois de esperar: outra busca pode ter usado a vez nesse meio-tempo
+  for (let wait = lastCall + MIN_INTERVAL - Date.now(); wait > 0; wait = lastCall + MIN_INTERVAL - Date.now()) {
+    await new Promise((r) => setTimeout(r, wait));
+  }
+  if (signal?.aborted || isStale?.()) return { ok: false, kind: 'stale' };
   lastCall = Date.now();
   const ctrl = new AbortController();
+  const cancel = () => ctrl.abort();
+  signal?.addEventListener('abort', cancel);
   let timedOut = false;
   const timer = setTimeout(() => { timedOut = true; ctrl.abort(); }, TIMEOUT);
   const qs = new URLSearchParams({ format: 'jsonv2', q: query, limit: String(LIMIT), countrycodes: 'br', 'accept-language': 'pt-BR', viewbox: VIEWBOX, bounded: '1' });
@@ -57,5 +64,6 @@ export async function geocodeAddress(query) {
     return { ok: false, kind: err && err.name === 'AbortError' && timedOut ? 'timeout' : 'network' };
   } finally {
     clearTimeout(timer);
+    signal?.removeEventListener('abort', cancel);
   }
 }

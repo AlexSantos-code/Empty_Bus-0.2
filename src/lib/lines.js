@@ -18,7 +18,6 @@ const FALLBACK_COLOR = '#4527A0';
 
 /** Nome para mostrar de uma parada: o do GTFS ou "Parada 010001". */
 export const stopLabel = (id, paradas) => (paradas[id] && paradas[id][2]) || `Parada ${id}`;
-export const stopHasName = (id, paradas) => !!(paradas[id] && paradas[id][2]);
 
 const lastSegment = (name) => name.split(' / ').pop();
 
