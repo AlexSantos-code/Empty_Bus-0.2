@@ -1,3 +1,4 @@
+import { lineLabel } from '../lib/lineLabel.js';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import L from 'leaflet';
 import * as Auth from '../lib/auth.js';
@@ -13,7 +14,8 @@ import { RECIFE } from '../data/stops.js';
 import { useRoute, getBackHash, markBack } from '../lib/router.js';
 import { useToast } from '../lib/ToastContext.jsx';
 import { geocodeAddress, GEO_MESSAGES } from '../lib/geocode.js';
-import { distanceM, OSM_ATTRIBUTION } from '../lib/geo.js';
+import { distanceM } from '../lib/geo.js';
+import { SATELLITE, STREETS } from '../lib/tiles.js';
 
 /**
  * Mapa (#mapa) - Leaflet + OpenStreetMap
@@ -204,7 +206,7 @@ export default function MapScreen() {
     const lines = live.current.linesByStop.get(stop.id) || [];
     if (lines.length) {
       const sorted = [...lines].sort((a, b) => a.localeCompare(b, 'pt-BR', { numeric: true }));
-      const shown = sorted.slice(0, 8).join(', ');
+      const shown = sorted.slice(0, 8).map(lineLabel).join(', ');
       box.append(el('span', '', `Linhas: ${shown}${sorted.length > 8 ? ` e mais ${sorted.length - 8}` : ''}`), el('br'));
     }
     const label = () => (live.current.favorites.has(stop.id) ? '★ Remover das favoritas' : '☆ Favoritar parada');
@@ -392,15 +394,9 @@ export default function MapScreen() {
     mapRef.current = map;
 
     const layers = {
-      ruas: L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        maxZoom: 19,
-        className: 'tiles-ruas', // permite escurecer só esta camada no modo escuro
-        attribution: OSM_ATTRIBUTION,
-      }),
-      satelite: L.tileLayer(
-        'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
-        { maxZoom: 19, attribution: 'Tiles &copy; Esri' }
-      ),
+      // a classe permite escurecer só esta camada no modo escuro
+      ruas: L.tileLayer(STREETS.url, { ...STREETS.options, className: 'tiles-ruas' }),
+      satelite: SATELLITE && L.tileLayer(SATELLITE.url, SATELLITE.options),
     };
     baseRef.current = { layers, current: 'ruas' };
     layers.ruas.addTo(map);
@@ -514,7 +510,7 @@ export default function MapScreen() {
       return () => clearTimeout(t);
     }
     const initial = p.get('linha') || p.get('q') || '';
-    setText(initial);
+    setText(p.get('linha') ? lineLabel(initial) : initial); // na caixa aparece o nome legível
     if (initial) live.current.search(initial);
     else resetView();
     return undefined;
@@ -613,7 +609,7 @@ export default function MapScreen() {
         {!ready && <p className="map-loading" role="status" aria-live="polite"><i className="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> Carregando paradas…</p>}
         {activeLine && (
           <div className="line-chip" id="line-chip" ref={chipRef}>
-            <span className="line-chip-badge" style={{ background: activeLine.color }}>{activeLine.line}</span>
+            <span className="line-chip-badge" style={{ background: activeLine.color }}>{lineLabel(activeLine.line)}</span>
             <span className="line-chip-text">
               <strong>{activeLine.name}</strong>
               <small><span style={{ color: DIR_COLORS[0] }}>●</span> ida <span style={{ color: DIR_COLORS[1] }}>●</span> volta</small>
@@ -623,7 +619,7 @@ export default function MapScreen() {
         )}
         <div className="floating-controls">
           <button type="button" className="control-btn" aria-label="Minha localização" onClick={onLocate}><i className="fa-solid fa-location-crosshairs" aria-hidden="true"></i></button>
-          <button type="button" className="control-btn" aria-label="Trocar camada do mapa" onClick={onLayer}><i className="fa-solid fa-layer-group" aria-hidden="true"></i></button>
+          {SATELLITE && <button type="button" className="control-btn" aria-label="Trocar camada do mapa" onClick={onLayer}><i className="fa-solid fa-layer-group" aria-hidden="true"></i></button>}
         </div>
         <div className="floating-controls zoom-controls" role="group" aria-label="Zoom do mapa">
           <button type="button" className="control-btn" id="zoom-in" aria-label="Aproximar o mapa" onClick={() => mapRef.current?.zoomIn()}><i className="fa-solid fa-plus" aria-hidden="true"></i></button>
@@ -660,8 +656,8 @@ export default function MapScreen() {
                 {lineResults.length > MAX_LINE_ROWS ? `${lineResults.length} linhas encontradas (mostrando ${MAX_LINE_ROWS}). Refine a busca ou escolha:` : 'Escolha uma linha para ver o traçado:'}
               </p>
               {lineResults.slice(0, MAX_LINE_ROWS).map((b) => (
-                <button key={b.line} type="button" className="sheet-row" onClick={() => { closePanel(); setText(b.line); showLine(b); }}>
-                  <span><strong>{b.line}</strong> · {b.name}</span>
+                <button key={b.line} type="button" className="sheet-row" onClick={() => { closePanel(); setText(lineLabel(b.line)); showLine(b); }}>
+                  <span><strong>{lineLabel(b.line)}</strong> · {b.name}</span>
                 </button>
               ))}
             </>

@@ -7,6 +7,8 @@ Ele recria o banco `emptybus_test` a cada execução. NUNCA aponte para um banco
 
     python3 supabase/tests/run_rls_tests.py
 """
+import json
+import time
 import os
 import re
 import subprocess
@@ -19,6 +21,7 @@ MIGRACAO = AQUI.parent / 'migrations' / '20261224120000_base.sql'
 MIGRACAO2 = AQUI.parent / 'migrations' / '20261224180000_perfil_so_nome.sql'
 MIGRACAO3 = AQUI.parent / 'migrations' / '20261224230000_paradas_favoritas.sql'
 MIGRACAO4 = AQUI.parent / 'migrations' / '20261225100000_excluir_conta.sql'
+MIGRACAO5 = AQUI.parent / 'migrations' / '20261230100000_excluir_conta_login_recente.sql'
 SHIM = AQUI / 'shim.sql'
 DB = 'emptybus_test'
 ENV = {**os.environ, 'PGHOST': os.environ.get('PGHOST', '127.0.0.1'), 'PGUSER': os.environ.get('PGUSER', 'postgres')}
@@ -29,13 +32,15 @@ A, B = str(uuid.uuid4()), str(uuid.uuid4())
 resultados = []
 
 
-def psql(sql, db=DB, role=None, uid=None):
+def psql(sql, db=DB, role=None, uid=None, claims=None):
     """Roda `sql` numa transação, como `role` (anon/authenticated) e com o usuário `uid` no JWT. -> (sqlstate|None, linhas)"""
     cab = ['\\set VERBOSITY verbose', 'begin;']
     if role:
         cab.append(f'set local role {role};')
     if uid:
         cab.append(f"set local request.jwt.claim.sub = '{uid}';")
+    if claims is not None:
+        cab.append(f"set local request.jwt.claims = '{json.dumps(claims)}';")
     r = subprocess.run(['psql', '-X', '-q', '-A', '-t', '-F', '|', '-v', 'ON_ERROR_STOP=1', '-d', db, '-f', '-'],
                        input='\n'.join(cab) + '\n' + sql.strip().rstrip(';') + ';\ncommit;\n', capture_output=True, text=True, env=ENV)
     m = re.search(r'ERROR:\s+(\w{5}):', r.stderr)
@@ -49,6 +54,12 @@ def ck(nome, ok, extra=''):
 
 def como(uid, sql):  # usuário logado
     return psql(sql, role='authenticated', uid=uid)
+
+
+def excluir(uid, *amr):  # chama delete_my_account com os métodos de login (método, segundos atrás)
+    agora = int(time.time())
+    return psql('select public.delete_my_account()', role='authenticated', uid=uid,
+                claims={'sub': uid, 'amr': [{'method': m, 'timestamp': agora - s} for m, s in amr]})
 
 
 def anonimo(sql):
@@ -84,6 +95,10 @@ def main():
     ck(f'aplica {MIGRACAO4.name}', r.returncode == 0, r.stderr[:300])
     r = aplica(MIGRACAO4)
     ck('a migração de excluir conta pode rodar de novo (idempotente)', r.returncode == 0, r.stderr[:300])
+    r = aplica(MIGRACAO5)
+    ck(f'aplica {MIGRACAO5.name}', r.returncode == 0, r.stderr[:300])
+    r = aplica(MIGRACAO5)
+    ck('a migração do login recente pode rodar de novo (idempotente)', r.returncode == 0, r.stderr[:300])
 
     # ------------------------------------------------ cadastro -> perfil
     adm(f"insert into auth.users (id,email,raw_user_meta_data) values ('{A}','ana@teste.com','{{\"name\":\"Ana Souza\"}}'), ('{B}','bia@teste.com','{{\"name\":\"Bia Lima\"}}');", DB)
@@ -196,7 +211,13 @@ def main():
     antes_b = adm(f"select (select count(*) from public.profiles where id='{B}') || '/' || (select count(*) from public.favorites where user_id='{B}')", DB)[1]
     ck('anônimo não executa delete_my_account', negado(anonimo('select public.delete_my_account()')))
     ck('sem usuário (auth.uid nulo) delete_my_account recusa', psql('select public.delete_my_account()', DB, 'authenticated', '')[0] in ('28000', None) and adm(f"select count(*) from auth.users where id='{C}'", DB)[1] == ['1'])
-    ck('C exclui a própria conta', como(C, 'select public.delete_my_account()')[0] is None)
+    existe = lambda: adm(f"select count(*) from auth.users where id='{C}'", DB)[1] == ['1']
+    ck('sem registro de login no token, não exclui', como(C, 'select public.delete_my_account()')[0] == '28000' and existe())
+    ck('senha digitada há 6 minutos não vale', excluir(C, ('password', 360))[0] == '28000' and existe())
+    ck('só renovar o token não vale', excluir(C, ('password', 3600), ('token_refresh', 5))[0] == '28000' and existe())
+    ck('outro método recente (link por e-mail) não vale', excluir(C, ('otp', 5))[0] == '28000' and existe())
+    ck('amr em formato inesperado não vale', psql('select public.delete_my_account()', DB, 'authenticated', C, {'amr': ['password']})[0] == '28000' and existe())
+    ck('C exclui a própria conta com a senha recém-digitada', excluir(C, ('password', 30))[0] is None)
     ck('a conta de C sumiu com perfil, favoritos e paradas (cascade)', adm(f"select (select count(*) from auth.users where id='{C}') + (select count(*) from public.profiles where id='{C}') + (select count(*) from public.favorites where user_id='{C}') + (select count(*) from public.favorite_stops where user_id='{C}')", DB)[1] == ['0'])
     ck('a conta de B continua intacta', adm(f"select (select count(*) from public.profiles where id='{B}') || '/' || (select count(*) from public.favorites where user_id='{B}')", DB)[1] == antes_b)
     ck('não existe jeito de apagar a conta de outra pessoa (a função não recebe id)', adm("select pronargs from pg_proc where proname='delete_my_account'", DB)[1] == ['0'])

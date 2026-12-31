@@ -4,7 +4,7 @@ Protótipo web/mobile (largura máxima de 430 px) para acompanhar linhas de ôni
 
 > Status: protótipo/demonstração. Linhas, paradas, itinerários e trajetos são **reais** (GTFS do Grande Recife); a lotação é **simulada** e a espera é **estimada** pelos horários do feed. Contas, favoritos, viagem atual e foto ficam no Supabase, com cópia no navegador. Veja [`error.md`](error.md) para os problemas identificados e o andamento das correções.
 >
-> **Versão atual: v0.2.46** · veja o [histórico de versões](#histórico-de-versões).
+> **Versão atual: v0.2.47** · veja o [histórico de versões](#histórico-de-versões).
 >
 > Feito com **Vite + React (JavaScript)**, sem servidor próprio: o navegador fala direto com o Supabase e com os serviços do OpenStreetMap.
 
@@ -62,6 +62,9 @@ empty-bus/
 │   │   ├── shape.js          # decodifica e recorta o traçado das linhas
 │   │   ├── walkroute.js      # trecho a pé pelas ruas (routing.openstreetmap.de)
 │   │   ├── geocode.js        # busca de endereços (Nominatim), usada pelo mapa e pelo planejador
+│   │   ├── tiles.js          # provedores do mapa e do satélite (configuráveis)
+│   │   ├── photo.js          # formatos e tamanho aceitos na foto
+│   │   ├── lineLabel.js      # nomes legíveis de metrô e VLT
 │   │   ├── geo.js            # distância entre pontos e crédito do OpenStreetMap
 │   │   ├── officialUrl.js    # valida links externos do domínio oficial do Grande Recife
 │   │   ├── text.js           # normalize (busca sem acento/maiúscula)
@@ -72,7 +75,7 @@ empty-bus/
 ├── scripts/reduzir_gtfs.py   # reduz o feed GTFS e valida route_url antes de gerar os JSON
 ├── scripts/nomear_paradas.py # gera src/data/gtfs/paradas_nomes.json (veja "Nomes de parada")
 ├── tests/                # testes de unidade (Node: links, nomes, planejador, traçado, busca; Python: scripts)
-├── supabase/             # banco: migrations/ (aplicadas à mão no SQL Editor), tests/ (94 testes de RLS) e README próprio
+├── supabase/             # banco: migrations/ (aplicadas à mão no SQL Editor), tests/ (101 testes de banco) e README próprio
 ├── .env.example          # nomes das variáveis do Supabase (copie para .env.local)
 ├── THREAT-MODEL.md       # rascunho do modelo de ameaças
 ├── error.md              # erros e problemas encontrados na revisão
@@ -158,6 +161,10 @@ Requer internet para o Google Fonts e os tiles do mapa (OpenStreetMap/Esri). Lea
 
 O arquivo `vercel.json` já indica o framework (Vite), o comando de build e a pasta de saída. Se o projeto no Vercel foi criado antes (como site estático), confira em **Settings > Build & Development Settings** que o *Framework Preset* é **Vite** (ou deixe os campos em "Override" vazios para valer o `vercel.json`). Cadastre em **Settings > Environment Variables** as variáveis `VITE_SUPABASE_URL` e `VITE_SUPABASE_KEY` (valores públicos) e faça um novo deploy: elas entram no build. Produção usa o projeto de produção; previews, o de desenvolvimento. Os dados do `localStorage` são separados por endereço: cada URL (produção e cada preview) tem os próprios favoritos, viagem e tema; as **contas** ficam no Supabase e valem em qualquer endereço do mesmo projeto.
 
+### Provedor do mapa
+
+O padrão é `tile.openstreetmap.org` (ruas) e a Esri (satélite), sem chave. Para trocar, cadastre no Vercel `VITE_TILES_URL` e `VITE_TILES_ATTRIBUTION` (ou `VITE_SATELLITE_URL` e `VITE_SATELLITE_ATTRIBUTION`; `VITE_SATELLITE_URL=off` esconde o satélite) e **inclua o novo domínio em `img-src` no `vercel.json`**.
+
 ## Segurança (cabeçalhos HTTP)
 
 O `vercel.json` envia, em todas as páginas: **Content-Security-Policy** (scripts só do próprio site, sem inline e sem `eval`; imagens só do próprio site, `data:`/`blob:`, tiles do OpenStreetMap e da Esri; `fetch` só ao próprio site, ao Nominatim, ao serviço de rotas a pé (`routing.openstreetmap.de`) e ao Supabase (`*.supabase.co`); sem `<object>`; `frame-ancestors 'none'`), `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` (só geolocalização, e só do próprio site) e `Cross-Origin-Opener-Policy: same-origin`. O HTTPS e o HSTS já vêm do Vercel.
@@ -198,7 +205,8 @@ As cópias servem para abrir rápido e funcionar sem rede; quando há conexão, 
 
 | Versão | O que mudou |
 |--------|-------------|
-| **v0.2.46** | ✅ `error.md` A-20 e A-26: saudação, arquivo exportado e data do relato no horário do Recife; tela da linha cabe em celulares estreitos. |
+| **v0.2.47** | ✅ Lote final (`error.md` 3.7, 3.8, 4.2, 4.3): foto só JPG/PNG/WebP até 15 MB; exclusão de conta exige senha recente no servidor (migração 5); mapa no endereço oficial do OpenStreetMap e provedores configuráveis; metrô e VLT com nomes legíveis. |
+| v0.2.46 | ✅ `error.md` A-20 e A-26: saudação, arquivo exportado e data do relato no horário do Recife; tela da linha cabe em celulares estreitos. |
 | v0.2.45 | ✅ Lote 8 da auditoria (`error.md` A-13, 4.4, 4.6): documentos atualizados, crédito do OpenStreetMap com link, ícone na aba e cor da barra do navegador. |
 | v0.2.44 | ✅ Lote 6 da auditoria (`error.md` A-11, A-19, 2.12): mapa e planejador usam a mesma busca de endereço; código sem uso removido; ids dos ícones com prefixo. |
 | v0.2.43 | ✅ Lote 4b da auditoria (`error.md` A-18): nenhum texto abaixo de 12 px; descrições de Configurações e Perfil aparecem inteiras. |

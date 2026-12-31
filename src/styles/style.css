@@ -955,3 +955,6 @@ h1[tabindex="-1"]:focus { outline: none; }
   .bd-badge { justify-self: start; }
   .bd-top h1 { font-size: 18px; }
 }
+
+/* selo com nome longo (metrô/VLT) no cartão do mapa: quebra em duas linhas em telas estreitas */
+@media (max-width: 359px) { .line-chip { gap: 8px; padding-inline: 10px; } .line-chip-badge { max-width: 68px; } }

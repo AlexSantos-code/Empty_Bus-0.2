@@ -1,3 +1,4 @@
+import { lineLabel, lineTitle } from '../lib/lineLabel.js';
 import { STATUS_CLASS, useData } from '../lib/DataContext.jsx';
 
 /** Espera para mostrar: "Chegando", "7 min", "a cada ~45 min" (intervalo longo), "Volta 04:15", "Sem serviço hoje" ou "Sem horário". */
@@ -18,10 +19,10 @@ export default function BusItem({ bus, theme }) {
   // (não fica dentro dele), então leitor de tela e teclado veem um link e um botão separados.
   return (
     <div className={`bus-item ${theme}`}>
-      <div className={`bus-number${bus.line.length > 3 ? ' long' : ''}`} style={{ background: bus.color }}>{bus.line}</div>
+      <div className={`bus-number${bus.line.length > 3 ? ' long' : ''}`} style={{ background: bus.color }}>{lineLabel(bus.line)}</div>
       <div className="bus-details">
         <a className="bus-link" href={href}>
-          <span className="sr-only">Linha {bus.line}: </span><strong>{bus.name}</strong>
+          <span className="sr-only">{lineTitle(bus.line)}: </span><strong>{bus.name}</strong>
         </a>
         <span>Sentido: {bus.direction}</span>
         {theme === 'dark' && <span>A bordo: cerca de {bus.people}</span>}
@@ -33,7 +34,7 @@ export default function BusItem({ bus, theme }) {
               type="button"
               className="fav"
               aria-pressed={isFav}
-              aria-label={isFav ? `Remover linha ${bus.line} dos favoritos` : `Favoritar linha ${bus.line}`}
+              aria-label={isFav ? `Remover linha ${lineLabel(bus.line)} dos favoritos` : `Favoritar linha ${lineLabel(bus.line)}`}
               onClick={(e) => { e.stopPropagation(); toggleFavorite(bus.line); }}
             >
               <i className={`${isFav ? 'fa-solid' : 'fa-regular'} fa-star`} aria-hidden="true"></i>

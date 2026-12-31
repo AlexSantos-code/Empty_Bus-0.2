@@ -60,6 +60,7 @@ Gravidade: 🔴 alta · 🟠 média · 🟡 baixa
 | v0.2.44 | ✅ Lote 6 (seção 10): A-11, A-19, 2.12; M-05 registrada (melhoria opcional) |
 | v0.2.45 | ✅ Lote 8 (seção 10): A-13, 4.4, 4.6; uso sem internet (A-12) adiado pelo usuário |
 | v0.2.46 | ✅ A-20 (data e saudação no fuso do Recife) e A-26 (tela da linha em telas estreitas) |
+| v0.2.47 | ✅ Lote final (seção 10): 3.7 e nomes legíveis; 3.8, 4.2 e 4.3 com o código pronto e passos do dono pendentes; 3.5 depende do painel |
 |--------|--------|
 | `js/auth.js` | `src/lib/auth.js` (+ `AuthContext.jsx`) |
 | `js/login.js` | `src/screens/Login.jsx` |
@@ -140,18 +141,18 @@ Observação: a tabela nasceu quando o app não tinha servidor. Desde a v0.2.27 
 | 3.2 | 🟠 (parcial) | `src/lib/auth.js` | Sessão sem expiração; sem limite de tentativas ou bloqueio no login. **v0.2.27 (parcial):** o limite de tentativas e de envio de e-mails passa a ser do servidor (Supabase) e o app mostra a mensagem "Muitas tentativas"; o token de acesso vale 1 h e é renovado. Sem expiração absoluta da sessão (recurso de plano pago do Supabase) e sem bloqueio de conta por tentativas. |
 | 3.3 | ✅ 🟠 | `js/linhas.js` | **XSS latente em `renderBus()`:** monta HTML com `innerHTML` interpolando `bus.name`, `bus.via`, `bus.color` e `bus.line`. Hoje os dados são constantes locais, mas ao trocar `BUSES` por uma API isso vira injeção de HTML/JS. Usar `textContent`/`el()`. **✅ Já resolvido pela migração (v0.2.6):** o React escapa todo texto; não há mais `innerHTML` com dados (os popups do mapa usam `textContent`). Testado com `<img onerror>` em `#mapa?q=`. |
 | 3.4 | 🟠 (parcial) | `index.html` | Scripts e estilos de CDN (Font Awesome 6.4.0, Leaflet 1.9.4) e Google Fonts **sem SRI** (`integrity`) e sem `crossorigin`. **Varredura v0.2.19:** Font Awesome e Leaflet agora vêm do npm (sem CDN). Resta só a fonte Inter do Google Fonts, que não aceita SRI. |
-| 3.5 | 🟡 (parcial) | `src/lib/auth.js` | Cadastro revela se o e-mail já existe (esperado em app comum, mas permite enumeração). Política de senha fraca (8 caracteres, letra + número). **v0.2.27:** ✅ o cadastro responde igual para e-mail novo e já existente (mesmo aviso de confirmação) e o login e a recuperação de senha também não revelam se a conta existe. Resta a política de senha: o app exige 8 caracteres com letra e número, mas o servidor aceita o mínimo configurado no painel (defina 8 e "letras e números" em Authentication > Sign In / Providers > Email). |
+| 3.5 | 🟡 (parcial) | `src/lib/auth.js` | Cadastro revela se o e-mail já existe (esperado em app comum, mas permite enumeração). Política de senha fraca (8 caracteres, letra + número). **v0.2.27:** ✅ o cadastro responde igual para e-mail novo e já existente (mesmo aviso de confirmação) e o login e a recuperação de senha também não revelam se a conta existe. Resta a política de senha: o app exige 8 caracteres com letra e número, mas o servidor aceita o mínimo configurado no painel (defina 8 e "letras e números" em Authentication > Sign In / Providers > Email). **v0.2.47:** nada a mudar no código; falta conferir o painel. |
 | 3.6 | ✅ 🟡 | `vercel.json`, `index.html` | Sem Content-Security-Policy. **✅ Corrigido na v0.2.24** (veja S1, seção 8). |
-| 3.8 | 🟠 (obrigatório antes de abrir ao público) | `supabase/migrations/20261225100000_excluir_conta.sql` | **Excluir conta só confere a senha no navegador.** A função `delete_my_account` aceita qualquer sessão válida: quem roubar o token pode apagar a conta chamando a API direto, sem a senha. *(achado na auditoria de segurança da v0.2.36; decisão do usuário: fazer a migração no final, antes de qualquer abertura em produção)* | **A fazer:** nova migração que só permite a exclusão se o login for recente (por exemplo, `iat` do token nos últimos 5 minutos, com o app fazendo `signInWithPassword` logo antes) e item no roteiro de produção. |
-| 3.7 | 🟡 | `js/config.js` | Foto do perfil aceita qualquer `image/*` (inclui SVG), sem limite de tamanho antes da leitura. |
+| 3.8 | 🟠 (obrigatório antes de abrir ao público) | `supabase/migrations/20261225100000_excluir_conta.sql` | **Excluir conta só confere a senha no navegador.** A função `delete_my_account` aceita qualquer sessão válida: quem roubar o token pode apagar a conta chamando a API direto, sem a senha. *(achado na auditoria de segurança da v0.2.36; decisão do usuário: fazer a migração no final, antes de qualquer abertura em produção)* | **A fazer:** nova migração que só permite a exclusão se o login for recente (por exemplo, `iat` do token nos últimos 5 minutos, com o app fazendo `signInWithPassword` logo antes) e item no roteiro de produção. **v0.2.47:** migração `20261230100000_excluir_conta_login_recente.sql` escrita e testada no Postgres local (exige senha digitada há menos de 5 minutos, pelo campo `amr` do token; o `iat` sugerido antes se renova sozinho). **Falta rodar no `emptybus-dev` e testar.** Limite: um token roubado até 5 minutos depois do login ainda passa. |
+| 3.7 | ✅ 🟡 | `js/config.js` | Foto do perfil aceita qualquer `image/*` (inclui SVG), sem limite de tamanho antes da leitura. **✅ v0.2.47:** só JPG, PNG ou WebP, até 15 MB. |
 
 ## 4. Mapa, licenças e ambiente
 
 | # | Gravidade | Arquivo | Problema |
 |---|-----------|---------|----------|
 | 4.1 | 🟠 | `js/mapa.js` | **Abrir via `file:///` quebra o mapa:** os tiles do OpenStreetMap exigem `Referer`, que `file://` não envia (tiles podem vir bloqueados). Também limita geolocalização e armazenamento. Rodar com servidor local (`localhost`). |
-| 4.2 | 🟠 | `js/mapa.js` | Servidor público `tile.openstreetmap.org` é proibido para uso em produção/volume pela política de tiles. Usar provedor próprio ou pago. |
-| 4.3 | 🟠 | `js/mapa.js` | Camada de satélite usa o endpoint público da Esri/ArcGIS sem chave; verificar termos de uso. |
+| 4.2 | 🟠 | `js/mapa.js` | Servidor público `tile.openstreetmap.org` é proibido para uso em produção/volume pela política de tiles. Usar provedor próprio ou pago. **v0.2.47 (parcial):** endereço sem subdomínios, como a política pede, e provedor trocável por variável (`src/lib/tiles.js`). A política atual não proíbe produção, mas não garante o serviço e desaconselha uso comercial sem alternativa. **Decisão do dono:** manter ou contratar um provedor antes de ter público grande. |
+| 4.3 | 🟠 | `js/mapa.js` | Camada de satélite usa o endpoint público da Esri/ArcGIS sem chave; verificar termos de uso. **v0.2.47 (parcial):** satélite trocável ou desligável (`VITE_SATELLITE_URL=off`). Os termos da Esri para uso sem chave **não foram confirmados**. **Decisão do dono.** |
 | 4.4 | ✅ 🟡 | `js/mapa.js` | Atribuição escrita `&copy; OpenStreetMap` sem link e sem "contributors" (o padrão pede link para o copyright). | **✅ v0.2.45:** "© colaboradores do OpenStreetMap" com link, no mapa e no planejador. |
 | 4.5 | ✅ 🟡 | `css/style.css` | `min-height: 100dvh` sem fallback `vh` para navegadores antigos. | **✅ v0.2.35:** `min-height`/`height`/`max-height` com `100dvh` agora têm antes uma linha com `100vh` de reserva.
 | 4.6 | ✅ 🟡 | `index.html` | Sem favicon (gera 404 no console) e sem `theme-color`. **Varredura v0.2.19:** continua sem favicon (não há pasta `public/`) e sem `theme-color`. | **✅ v0.2.45:** `favicon.svg`, `favicon.ico` e `theme-color` que acompanha o tema. |
@@ -531,7 +532,7 @@ Não verificadas como problema: o mapa abriu em 0,3 s (CPU normal) e 0,8 s (CPU 
 |---|---|
 | 2.7 | ✅ resolvido: `formatTime`/`formatEta` não existem mais no código. |
 | 2.12 | ✅ resolvido na v0.2.44 (o sprite continua no `index.html`, com ids `ic-`). |
-| 3.5 (parcial), 3.7, 3.8 | ⏳ pendentes. |
+| 3.5 (parcial), 3.7, 3.8 | 3.7 ✅ v0.2.47; 3.8 aguarda rodar o SQL; 3.5 depende do painel. |
 | 4.4, 4.6 | ✅ resolvidos na v0.2.45. |
 | 5.8 | ✅ resolvido na v0.2.42. |
 | 5.10 | ✅ resolvido na v0.2.42. |
@@ -582,7 +583,7 @@ Não verificadas como problema: o mapa abriu em 0,3 s (CPU normal) e 0,8 s (CPU 
 | 7. Uso sem internet | a definir | A-12 | alto (cache pode prender versão antiga) | autorização própria | ⏸️ adiado pelo usuário |
 | 8. Documentos e mapa | v0.2.45 | A-13, 4.4, 4.6 | baixo | — | ✅ entregue; conferir no Vercel |
 | Ajustes pontuais | v0.2.46 | A-20, A-26 | baixo | — | ✅ entregue; conferir no Vercel |
-| Final: antes de abrir ao público | a definir | 3.8, 4.2, 4.3, 3.5, 3.7 | alto | decisões do usuário | ⏳ |
+| Final: antes de abrir ao público | v0.2.47 | 3.8, 4.2, 4.3, 3.5, 3.7 | alto | decisões do usuário | ✅ código entregue; faltam os passos do dono |
 
 Melhorias M-01 a M-05 ficam fora dos lotes até serem autorizadas. Itens não reavaliados na auditoria (2.6, 2.8, 2.9, 3.2, 3.4, 4.1) devem ser conferidos antes de entrar em um lote.
 
@@ -645,3 +646,11 @@ Melhorias M-01 a M-05 ficam fora dos lotes até serem autorizadas. Itens não re
 - Telas em 360, 390 e 1280 px (claro e escuro) idênticas às da v0.2.45.
 - 42 testes JavaScript (rodados em 4 fusos) e 21 Python; regressão sem falha; build sem erro.
 - Limites: Vercel, aparelho físico e Safari não testados.
+
+### Lote final — resultado dos testes (30/12/2026)
+- Nomes legíveis: "Metrô Centro 1", "Metrô Centro 2", "Metrô Sul", "VLT Cabo" e "VLT Curado" (o código continua nos endereços, favoritos e viagem).
+- Banco: 101/101 no Postgres local (7 novos sobre o login recente).
+- Navegador com os cabeçalhos do `vercel.json`: mapas sem bloqueio, metrô em 280 a 1280 px, busca, foto (recusas e formatos aceitos), exclusão de conta no servidor falso.
+- 47 testes JavaScript; regressão sem falha.
+
+**Passos do dono:** (1) rodar a migração 5 no `emptybus-dev` e testar "Excluir minha conta" numa conta de teste; (2) em Authentication > Providers > Email, senha mínima 8 com letras e números; (3) decidir provedor de mapa e satélite antes de abrir ao público.

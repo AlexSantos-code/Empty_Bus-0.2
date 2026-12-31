@@ -1,3 +1,4 @@
+import { lineLabel, lineTitle } from '../lib/lineLabel.js';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import L from 'leaflet';
 import Icon from '../components/Icon.jsx';
@@ -8,7 +9,7 @@ import { currentUser, subscribe as subscribeAuth } from '../lib/auth.js';
 import { useAuth } from '../lib/AuthContext.jsx';
 import { useGtfs } from '../lib/gtfs.js';
 import { cutShape } from '../lib/shape.js';
-import { OSM_ATTRIBUTION } from '../lib/geo.js';
+import { STREETS } from '../lib/tiles.js';
 import { applyWalk, CFG, distanceM, plan, planArriveBy, tagOptions } from '../lib/planner.js';
 import { estimateWait, recife } from '../lib/schedule.js';
 import { normalize } from '../lib/text.js';
@@ -141,7 +142,7 @@ function RouteMap({ option, from, to }) {
 
   useEffect(() => {
     const map = L.map(elRef.current, { zoomControl: true, preferCanvas: true, attributionControl: true }).setView([-8.05, -34.9], 12);
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: OSM_ATTRIBUTION }).addTo(map);
+    L.tileLayer(STREETS.url, STREETS.options).addTo(map);
     layerRef.current = L.layerGroup().addTo(map);
     mapRef.current = map;
     return () => { map.remove(); mapRef.current = null; };
@@ -166,7 +167,7 @@ function RouteMap({ option, from, to }) {
         L.polyline(coords, { color: l.color || '#7b2cbf', weight: 6, opacity: 0.9, interactive: false }).addTo(layer);
         [l.coords[0], l.coords[l.coords.length - 1]].forEach((c, i) => {
           L.circleMarker(c, { radius: 6, color: '#fff', weight: 2, fillColor: l.color || '#7b2cbf', fillOpacity: 1 })
-            .bindTooltip(tip(`${i === 0 ? 'Embarque' : 'Desembarque'}: linha ${l.line}`)).addTo(layer);
+            .bindTooltip(tip(`${i === 0 ? 'Embarque' : 'Desembarque'}: linha ${lineLabel(l.line)}`)).addTo(layer);
         });
       }
     });
@@ -195,7 +196,7 @@ function LegChips({ option }) {
 
 // trecho a pé de menos de 30 m (partida ou destino na própria parada) não vira passo nem selo
 const isShortWalk = (l) => l.type === 'walk' && l.meters < 30;
-const lineName = (l) => (l.type === 'metro' ? 'Metrô' : l.line);
+const lineName = (l) => lineLabel(l.line);
 const waitLabel = (w) => (w.approx ? `a cada ~${Math.round(w.headway)} min (espera média ~${w.min} min)` : w.min <= 0 ? 'passando agora' : `espera ~${w.min} min`);
 
 function Steps({ option }) {
@@ -219,11 +220,11 @@ function Steps({ option }) {
           <li key={i} className="ride">
             <i className={`fa-solid ${l.type === 'metro' ? 'fa-train-subway' : 'fa-bus'}`} aria-hidden="true" style={{ background: l.color }}></i>
             <span>
-              <b><a href={`#linha?linha=${encodeURIComponent(l.line)}`}>{l.type === 'metro' ? 'Metrô' : `Linha ${l.line}`}</a> · {l.name}</b>
+              <b><a href={`#linha?linha=${encodeURIComponent(l.line)}`}>{lineTitle(l.line)}</a> · {l.name}</b>
               <small>Embarque em {l.boardName} ({waitLabel(l.wait)})</small>
               <small>{l.stops} {l.stops === 1 ? 'parada' : 'paradas'} até {l.alightName} · ~{Math.round(l.min)} min</small>
               {l.alts.length > 0 && (
-                <small className="pl-alts">Também servem esse trecho: {l.alts.slice(0, CFG.maxAlts).map((a) => a.line).join(', ')}{l.alts.length > CFG.maxAlts ? ` +${l.alts.length - CFG.maxAlts}` : ''}</small>
+                <small className="pl-alts">Também servem esse trecho: {l.alts.slice(0, CFG.maxAlts).map((a) => lineLabel(a.line)).join(', ')}{l.alts.length > CFG.maxAlts ? ` +${l.alts.length - CFG.maxAlts}` : ''}</small>
               )}
             </span>
           </li>

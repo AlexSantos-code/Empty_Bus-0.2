@@ -1,3 +1,4 @@
+import { lineLabel, lineTitle } from '../lib/lineLabel.js';
 import { useEffect, useRef, useState } from 'react';
 import LoadState from '../components/LoadState.jsx';
 import { STATUS_CLASS, useData } from '../lib/DataContext.jsx';
@@ -51,7 +52,7 @@ function RidePanel({ bus }) {
           <div className={`bd-notice ${cls}`} id="bd-notice" role="status" aria-live="polite" tabIndex={-1} ref={noticeRef}>
             <i className="fa-solid fa-bell" aria-hidden="true"></i>
             <div>
-              <strong>Lotação estimada da linha {bus.line}: {bus.status} (simulada)</strong>
+              <strong>Lotação estimada da linha {lineLabel(bus.line)}: {bus.status} (simulada)</strong>
               <span>Cerca de {peopleText(bus.people)} a bordo (de {CAPACITY}): {bus.seated} {bus.seated === 1 ? 'sentada' : 'sentadas'} e {bus.standing} em pé.</span>
               <span>Você está {POSTURES[mine.posture]}. Boa viagem!</span>
             </div>
@@ -81,7 +82,7 @@ function RidePanel({ bus }) {
       ) : (
         <>
           <p>Você está neste ônibus agora? Seu registro muda só a lotação que você vê.</p>
-          {other && <p className="bd-other" id="bd-other">Você está registrado na linha {other.line}. Ao entrar neste, aquela viagem termina.</p>}
+          {other && <p className="bd-other" id="bd-other">Você está registrado na linha {lineLabel(other.line)}. Ao entrar neste, aquela viagem termina.</p>}
           <button type="button" className="bd-board" id="bd-board" ref={boardRef} onClick={() => { focusNext.current = 'posture'; setChoosing(true); }}>
             <i className="fa-solid fa-bus-simple" aria-hidden="true"></i> Entrei no ônibus
           </button>
@@ -256,7 +257,7 @@ export default function Bus() {
       <header className="bd-top">
         <div className="bd-top-left">
           <a className="bd-back" href={backHash()} onClick={markBack} aria-label="Voltar"><i className="fa-solid fa-arrow-left" aria-hidden="true"></i></a>
-          <h1>Linha {bus.line}</h1>
+          <h1>{lineTitle(bus.line)}</h1>
         </div>
         <button type="button" className="bd-fav" id="bd-fav" aria-pressed={isFav} aria-label={isFav ? 'Remover dos favoritos' : 'Favoritar linha'} onClick={() => toggleFavorite(bus.line)}>
           <i className={`${isFav ? 'fa-solid' : 'fa-regular'} fa-star`} aria-hidden="true"></i>
@@ -264,7 +265,7 @@ export default function Bus() {
       </header>
 
       <section className="bd-card">
-        <div className={`bd-badge${bus.line.length > 3 ? ' long' : ''}`} style={{ background: bus.color }}>{bus.line}</div>
+        <div className={`bd-badge${bus.line.length > 3 ? ' long' : ''}`} style={{ background: bus.color }}>{lineLabel(bus.line)}</div>
         <div className="bd-info">
           <span className="bd-name">{bus.name}</span>
           <span className="bd-dir">Sentido: {bus.direction}</span>

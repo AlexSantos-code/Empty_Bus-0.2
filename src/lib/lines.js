@@ -1,5 +1,6 @@
 import { stopOriginal } from './paradasNomes.js';
 import { hash01 } from './hash.js';
+import { lineLabel } from './lineLabel.js';
 import { cleanSentidos, hasSchedule } from './schedule.js';
 import { normalize } from './text.js';
 import { officialGranderecifeUrl } from './officialUrl.js';
@@ -53,7 +54,7 @@ export function buildBuses(linhas, paradas) {
       sentidos: l.sentidos,
       hasSchedule: hasSchedule(l.sentidos),
       // texto da busca: número, nome e paradas com nome do itinerário (normalizado uma vez só)
-      haystack: [l.id, l.nome, direction, ...named].map(normalize).join('\n'),
+      haystack: [l.id, lineLabel(l.id), l.nome, direction, ...named].map(normalize).join('\n'),
     };
   });
 }

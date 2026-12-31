@@ -1,3 +1,4 @@
+import { PHOTO_TYPES, photoProblem } from '../lib/photo.js';
 import { useEffect, useRef, useState } from 'react';
 import Icon from '../components/Icon.jsx';
 import { useAuth } from '../lib/AuthContext.jsx';
@@ -90,7 +91,9 @@ export default function Profile() {
   const onFile = (e) => {
     const file = e.target.files[0];
     e.target.value = '';
-    if (!file || !file.type.startsWith('image/')) return;
+    if (!file) return;
+    const problem = photoProblem(file);
+    if (problem) { showToast(problem); return; }
 
     const url = URL.createObjectURL(file);
     const img = new Image();
@@ -100,6 +103,7 @@ export default function Profile() {
       const canvas = document.createElement('canvas');
       canvas.width = canvas.height = SIZE;
       const side = Math.min(img.width, img.height);
+      if (!side) { showToast('Não foi possível ler a imagem.'); return; }
       canvas.getContext('2d').drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, SIZE, SIZE);
 
       const photo = canvas.toDataURL('image/jpeg', 0.85);
@@ -131,7 +135,7 @@ export default function Profile() {
             <svg id="perfil-icon" aria-hidden="true" hidden={!!profile.photo}><use href="#ic-user" /></svg>
             <img id="perfil-img" alt="Foto do perfil" src={profile.photo || undefined} hidden={!profile.photo} />
             <button type="button" className="cf-cam" id="perfil-foto" aria-label="Alterar foto" onClick={() => fileRef.current.click()}><Icon id="cam" /></button>
-            <input type="file" id="perfil-file" accept="image/*" hidden ref={fileRef} onChange={onFile} />
+            <input type="file" id="perfil-file" accept={PHOTO_TYPES.join(',')} hidden ref={fileRef} onChange={onFile} />
           </div>
           <div>
             <p id="perfil-nome">{user.name}</p>

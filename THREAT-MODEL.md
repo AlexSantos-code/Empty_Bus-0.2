@@ -1,7 +1,7 @@
 # Threat model: Empty-Bus
 <!-- threat-model-format: 1 -->
 
-> RASCUNHO escrito por um agente a partir do código (v0.2.36) e atualizado na v0.2.45. Ainda não foi lido pelo dono do projeto.
+> RASCUNHO escrito por um agente a partir do código (v0.2.36) e atualizado na v0.2.47. Ainda não foi lido pelo dono do projeto.
 > Entradas marcadas `(assumed)` são suposições a corrigir.
 
 ## System
@@ -73,6 +73,7 @@
   - I10 `rides` só é gravada por `board_ride`/`change_ride_posture`, que usam `auth.uid()` e `search_path = ''`. Enforced: `20261224120000_base.sql`.
   - I11 O bucket `avatars` é privado, JPEG, 500 KB, e cada usuário só acessa o objeto `<uid>/foto.jpg`. Enforced: políticas `avatars_*_own`.
   - I12 Favoritos e paradas favoritas têm formato validado e limite por usuário (400 e 500). Enforced: checks e triggers `limit_favorites`, `limit_favorite_stops`.
+  - I22 `delete_my_account` só vale com login por senha nos últimos 5 minutos (`amr` do token). Enforced: `20261230100000_excluir_conta_login_recente.sql` (precisa estar aplicada no projeto).
 - sinks: INSERT/UPDATE/DELETE em `public.*`, RPC `delete_my_account` (apaga `auth.users`), upload ao Storage.
 
 ### S4 Interface e dados externos exibidos
@@ -91,7 +92,7 @@
 - reached by: P2
 - input: arquivo de imagem escolhido; texto do relato.
 - invariants:
-  - I17 A foto é redesenhada em canvas 256×256 e reenviada como JPEG antes do upload. Enforced: `src/screens/Profile.jsx` `onFile`.
+  - I17 Só JPEG, PNG ou WebP de até 15 MB (`src/lib/photo.js`); a foto é redesenhada em canvas 256×256 e reenviada como JPEG antes do upload. Enforced: `src/screens/Profile.jsx` `onFile`.
   - I18 O relato vira `mailto:` com `encodeURIComponent`; nada é enviado a servidor. Enforced: `src/screens/Report.jsx`.
 - sinks: Storage `avatars`, aplicativo de e-mail do usuário.
 
