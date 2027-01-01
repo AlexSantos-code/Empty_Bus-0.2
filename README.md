@@ -4,7 +4,7 @@ Protótipo web/mobile (largura máxima de 430 px) para acompanhar linhas de ôni
 
 > Status: protótipo/demonstração. Linhas, paradas, itinerários e trajetos são **reais** (GTFS do Grande Recife); a lotação é **simulada** e a espera é **estimada** pelos horários do feed. Contas, favoritos, viagem atual e foto ficam no Supabase, com cópia no navegador. Veja [`error.md`](error.md) para os problemas identificados e o andamento das correções.
 >
-> **Versão atual: v0.2.47** · veja o [histórico de versões](#histórico-de-versões).
+> **Versão atual: v0.2.48** · veja o [histórico de versões](#histórico-de-versões).
 >
 > Feito com **Vite + React (JavaScript)**, sem servidor próprio: o navegador fala direto com o Supabase e com os serviços do OpenStreetMap.
 
@@ -205,7 +205,8 @@ As cópias servem para abrir rápido e funcionar sem rede; quando há conexão, 
 
 | Versão | O que mudou |
 |--------|-------------|
-| **v0.2.47** | ✅ Lote final (`error.md` 3.7, 3.8, 4.2, 4.3): foto só JPG/PNG/WebP até 15 MB; exclusão de conta exige senha recente no servidor (migração 5); mapa no endereço oficial do OpenStreetMap e provedores configuráveis; metrô e VLT com nomes legíveis. |
+| **v0.2.48** | 🔍 Só documentação: nova verificação registrada no `error.md` (seção 11). |
+| v0.2.47 | ✅ Lote final (`error.md` 3.7, 3.8, 4.2, 4.3): foto só JPG/PNG/WebP até 15 MB; exclusão de conta exige senha recente no servidor (migração 5); mapa no endereço oficial do OpenStreetMap e provedores configuráveis; metrô e VLT com nomes legíveis. |
 | v0.2.46 | ✅ `error.md` A-20 e A-26: saudação, arquivo exportado e data do relato no horário do Recife; tela da linha cabe em celulares estreitos. |
 | v0.2.45 | ✅ Lote 8 da auditoria (`error.md` A-13, 4.4, 4.6): documentos atualizados, crédito do OpenStreetMap com link, ícone na aba e cor da barra do navegador. |
 | v0.2.44 | ✅ Lote 6 da auditoria (`error.md` A-11, A-19, 2.12): mapa e planejador usam a mesma busca de endereço; código sem uso removido; ids dos ícones com prefixo. |

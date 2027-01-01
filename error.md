@@ -61,6 +61,7 @@ Gravidade: 🔴 alta · 🟠 média · 🟡 baixa
 | v0.2.45 | ✅ Lote 8 (seção 10): A-13, 4.4, 4.6; uso sem internet (A-12) adiado pelo usuário |
 | v0.2.46 | ✅ A-20 (data e saudação no fuso do Recife) e A-26 (tela da linha em telas estreitas) |
 | v0.2.47 | ✅ Lote final (seção 10): 3.7 e nomes legíveis; 3.8, 4.2 e 4.3 com o código pronto e passos do dono pendentes; 3.5 depende do painel |
+| v0.2.48 | 🔍 Nova verificação depois do lote final (seção 11): A-27 a A-38 registrados; A-23 reaberto. Só documentação |
 |--------|--------|
 | `js/auth.js` | `src/lib/auth.js` (+ `AuthContext.jsx`) |
 | `js/login.js` | `src/screens/Login.jsx` |
@@ -283,7 +284,7 @@ Limites que continuam: o feed só tem primeira e última saída (a espera nunca 
 
 Somente diagnóstico: nenhum código, versão, configuração ou dependência foi alterado. Versão conferida no `package.json` (0.2.37). A pasta analisada não é um repositório Git (sem branch nem histórico para conferir). Os itens abaixo são **novos**; o que já estava registrado está em "9.3" sem duplicar.
 
-Totais: **0 CRÍTICO**, 7 ALTO (um deles era suspeita; confirmado e corrigido; A-25 veio depois da auditoria, relatado pelo usuário), 8 MÉDIO, 11 BAIXO, 4 MELHORIA. Situação de cada um: ver o plano de lotes (seção 10).
+Totais: **0 CRÍTICO**, 7 ALTO (um deles era suspeita; confirmado e corrigido; A-25 veio depois da auditoria, relatado pelo usuário), 8 MÉDIO, 11 BAIXO, 4 MELHORIA. Situação de cada um: ver o plano de lotes (seção 10). Depois da v0.2.47 entraram A-27 a A-38 (4 ALTO, 3 MÉDIO, 5 BAIXO), na seção 11.
 
 ### 9.1 Problemas novos
 
@@ -480,7 +481,7 @@ Totais: **0 CRÍTICO**, 7 ALTO (um deles era suspeita; confirmado e corrigido; A
 - Verificar: abrir uma linha cheia em 390 px. Impacto: só visual. Causa: a frase quebra para a linha de baixo do ícone.
 - Solução: ícone e frase sem quebra entre si. Teste: ícone ao lado do texto de 280 a 430 px.
 
-**A-23 · BAIXO · programação · ✅ v0.2.40 · comprovado no navegador (achado no Lote 2)**
+**A-23 · BAIXO · programação · ⚠️ reaberto na v0.2.48 (ver A-34) · v0.2.40 · comprovado no navegador (achado no Lote 2)**
 - Feito: `fitBounds` sem animação no `RouteMap`; o gesto que gerava o erro não gera mais (testado de 280 a 1280 px, claro e escuro).
 - Local: `src/screens/Planner.jsx`, componente `RouteMap` (cria e remove o mapa Leaflet).
 - Problema: sair do planejador logo depois de trocar de opção (o mapa ainda está animando) gera no console "Cannot read properties of undefined (reading '_leaflet_pos')". Reproduz igual na v0.2.38.
@@ -654,3 +655,91 @@ Melhorias M-01 a M-05 ficam fora dos lotes até serem autorizadas. Itens não re
 - 47 testes JavaScript; regressão sem falha.
 
 **Passos do dono:** (1) rodar a migração 5 no `emptybus-dev` e testar "Excluir minha conta" numa conta de teste; (2) em Authentication > Providers > Email, senha mínima 8 com letras e números; (3) decidir provedor de mapa e satélite antes de abrir ao público.
+
+## 11. Verificação pós-lote final (v0.2.47, 30/12/2026)
+
+Revisão independente do código mais testes de cenários não cobertos antes (servidores simulados). **Nada foi corrigido.** "Comprovado" = reproduzido em execução; "no código" = só lido.
+
+**A-27 · ALTO · contas · ⏳ pendente · no código (e reproduzido pelo revisor)**
+- Problema: "Esqueci minha senha" pode falhar depois de uma tentativa de login sem "Manter conectado".
+- Local: `src/lib/supabase.js` (`storage.setItem`), `src/lib/auth.js`
+- Cenário: errar a senha com a caixa desmarcada, pedir o link e abri-lo em aba nova: o verificador ficou no `sessionStorage` e o link não conclui. O cadastro usa o mesmo caminho.
+- Solução: gravar o verificador (`code-verifier`) sempre no `localStorage`.
+
+**A-28 · ALTO · planejador · ⏳ pendente · comprovado**
+- Problema: "Chegar até" diz que não há opção quando há.
+- Local: `src/lib/planner.js` (`planArriveBy`)
+- Cenário: Joana Bezerra → Cajueiro Seco, chegar até 10h de 30/12: responde que nada chega a tempo, mas saindo 125 min antes chega às 09:55. O revisor mediu 193 falsos "não há" em 1.350 consultas (14%).
+- Solução: testar saídas progressivamente mais cedo e manter tudo o que chega a tempo.
+
+**A-29 · ALTO · planejador · ⏳ pendente · comprovado**
+- Problema: "Chegar até" sugere saída que já passou e não reconfere depois da rota a pé real.
+- Local: `src/lib/planner.js` (`planArriveBy`, `applyWalk`)
+- Cenário: às 15:00, pedir chegada até 15:10 mostra "13:10 → ~15:08". O revisor também mostrou opção passando 9,7 min do prazo quando a caminhada real é maior que a estimada.
+- Solução: descartar saídas anteriores a agora; depois de `applyWalk`, recalcular ou avisar o atraso.
+
+**A-30 · ALTO · contas · ⏳ pendente · no código (e reproduzido pelo revisor)**
+- Problema: Se a exclusão da conta falha, a foto já foi apagada e "Exportar meus dados" passa a falhar.
+- Local: `src/lib/cloud.js` (`deleteAccount`, `downloadPhoto`)
+- Cenário: a remoção da foto funciona e `delete_my_account` falha (rede ou recusa). A migração 5 da v0.2.47 cria mais um motivo de recusa: **corrigir antes de levar à produção.**
+- Solução: tratar arquivo ausente como "sem foto" e limpar `photo_path` quando a exclusão falhar.
+
+**A-31 · MÉDIO · contas · ⏳ pendente · no código (e reproduzido pelo revisor)**
+- Problema: Sessão vencida com o servidor inacessível cai no login e apaga as cópias locais.
+- Local: `src/lib/auth.js` (início)
+- Cenário: abrir com token vencido e Supabase sem resposta: tela de login e cópias de favoritos e foto apagadas.
+- Solução: não chamar `purgeLocalData` quando `getSession` falhar.
+
+**A-32 · MÉDIO · planejador · ⏳ pendente · no código (e reproduzido pelo revisor)**
+- Problema: Resposta de uma busca de endereço antiga aparece sob um texto novo.
+- Local: `src/screens/Planner.jsx` (`PlacePicker.search`)
+- Cenário: buscar um endereço e digitar outro antes da resposta: a sugestão antiga aparece e dá para escolher o ponto errado.
+- Solução: numerar as buscas e ignorar a resposta se o texto mudou.
+
+**A-33 · MÉDIO · dados · ⏳ pendente · no código (linhas reproduzidas pelo revisor)**
+- Problema: Favoritar e desfavoritar com rede que falha deixa a estrela no estado errado.
+- Local: `src/lib/DataContext.jsx`, `src/screens/MapScreen.jsx` (mesmo padrão em paradas e viagem, só lido)
+- Cenário: dois toques antes da primeira resposta e as duas gravações falham: a estrela fica marcada sem nada salvo.
+- Solução: voltar ao último estado confirmado pelo servidor.
+
+**A-34 · BAIXO · mapa · ⏳ pendente · comprovado**
+- Problema: O erro `_leaflet_pos` do A-23 continua no mapa principal (a correção da v0.2.41 cobriu só o planejador).
+- Local: `src/screens/MapScreen.jsx`
+- Cenário: tocar em "+" e sair logo da tela: erro no console em 8 de 8 tentativas. Sem efeito visível.
+- Solução: desligar a animação de zoom ou parar o mapa antes de removê-lo. Observado à parte, só com relógio simulado: erro `clearRect` no desenho do mapa; conferir junto.
+
+**A-35 · BAIXO · perfil · ⏳ pendente · no código (e reproduzido pelo revisor)**
+- Problema: Foto PNG ou WebP transparente fica com fundo preto.
+- Local: `src/screens/Profile.jsx` (`onFile`)
+- Cenário: enviar um PNG com fundo transparente.
+- Solução: pintar o fundo de branco antes de desenhar.
+
+**A-36 · BAIXO · desenvolvimento · ⏳ pendente · no código (e reproduzido pelo revisor)**
+- Problema: Busca de endereço do planejador trava em `npm run dev` (o site publicado não é afetado).
+- Local: `src/screens/Planner.jsx` (`alive`)
+- Cenário: em `StrictMode` o indicador fica falso e o botão continua em "Buscando endereço…".
+- Solução: marcar `alive.current = true` dentro do efeito.
+
+**A-37 · BAIXO · perfil · ⏳ pendente · suspeita, só lida**
+- Problema: Download atrasado da foto antiga pode sobrepor uma foto nova.
+- Local: `src/screens/Profile.jsx`
+- Cenário: envio de foto enquanto a anterior ainda baixa.
+- Solução: ignorar o download se já houve envio.
+
+**A-38 · BAIXO · UI (acessibilidade) · ⏳ pendente · comprovado em teste, a conferir no aparelho**
+- Problema: Com a fonte do navegador em 200%, um filtro da tela Linhas passa da borda.
+- Local: `src/styles/style.css` (filtros)
+- Cenário: largura de 390 px e fonte raiz em 200%.
+- Solução: permitir que os filtros quebrem de linha.
+
+### 11.1 Sem problema encontrado
+Endereços inválidos na barra (11 casos), 60 trocas rápidas de tela, armazenamento local corrompido, sair em uma aba com outra aberta, fonte 200% nas demais telas; `shape.js`, `recife.js`, `lineLabel.js`, `tiles.js`, `vercel.json` e a migração 5 (só leitura).
+
+### 11.2 Lotes propostos (aguardam autorização)
+| Lote | Itens | Risco |
+|---|---|---|
+| 9 | A-27, A-30, A-31 (contas) | médio |
+| 10 | A-28, A-29, A-32 (planejador) | médio |
+| 11 | A-33 a A-38 | baixo |
+
+Não testado: Supabase real, e-mails, Vercel, aparelho físico e Safari.
