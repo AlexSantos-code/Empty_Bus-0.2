@@ -64,6 +64,7 @@ Gravidade: 🔴 alta · 🟠 média · 🟡 baixa
 | v0.2.48 | 🔍 Nova verificação depois do lote final (seção 11): A-27 a A-38 registrados; A-23 reaberto. Só documentação |
 | v0.2.49 | ✅ Lote 9 (contas): A-27, A-30 e A-31 corrigidos |
 | v0.2.50 | ✅ Lote 10 (planejador): A-28, A-29 e A-32 corrigidos |
+| v0.2.51 | ✅ A-40 (ida e volta paralelas); 🟡 A-39 (script para ajustar traçados às ruas) |
 |--------|--------|
 | `js/auth.js` | `src/lib/auth.js` (+ `AuthContext.jsx`) |
 | `js/login.js` | `src/screens/Login.jsx` |
@@ -757,3 +758,16 @@ Não testado: Supabase real, e-mails, Vercel, aparelho físico e Safari.
 **v0.2.50 (lote 10):** 49 testes JavaScript; 48 verificações novas no navegador (280, 390 e 1280 px, claro e escuro) e 90 do planejador, sem erro no console, com serviços externos simulados.
 
 **Sugestão M-06 (aguarda autorização):** em feriado ou dia especial, o planejador diz "Tente outro horário" mesmo quando nenhum horário do dia serve (ex.: 31/12, com linhas que só rodam em dias úteis). Sugerir outro dia e avisar que a data tem horário especial.
+
+## 12. Traçados no mapa (relatado pelo usuário, 01/01/2027)
+
+**A-39 · MÉDIO · mapa · 🟡 script pronto, falta rodar · comprovado**
+- Problema: linhas passam fora das ruas, cortam quadras ou parecem usar caminhos que não existem (visto na 2437).
+- Causa: o `shapes.txt` do feed é aproximado (na 2437, 104 pontos para 9,6 km, com vãos de até 697 m). O app desenha o que está no feed.
+- Solução: `scripts/ajustar_trajetos.py` encaixa os traçados de ônibus nas ruas do OpenStreetMap (serviço Valhalla) e só aceita o resultado que bate com o original. Testado apenas com servidor simulado.
+- Falta: rodar no computador do dono (`--linha 2437` primeiro), conferir no mapa e rodar para todas.
+
+**A-40 · BAIXO · mapa · ✅ v0.2.51**
+- Problema: ida e volta na mesma rua se sobrepunham ou se cruzavam.
+- Feito: cada sentido é desenhado 3,5 px à direita do seu percurso, em qualquer zoom (`src/lib/offset.js`).
+

@@ -16,6 +16,7 @@ import { useToast } from '../lib/ToastContext.jsx';
 import { geocodeAddress, GEO_MESSAGES } from '../lib/geocode.js';
 import { distanceM } from '../lib/geo.js';
 import { SATELLITE, STREETS } from '../lib/tiles.js';
+import { offsetRight } from '../lib/offset.js';
 
 /**
  * Mapa (#mapa) - Leaflet + OpenStreetMap
@@ -68,6 +69,14 @@ const stopIcon = (isFav) =>
     iconAnchor: [15, 15],
     popupAnchor: [0, -14],
   });
+
+const LINE_OFFSET = 3.5; // px para cada lado: ida e volta na mesma rua ficam paralelas
+/** Redesenha o traçado deslocado à direita do sentido, em pixels do zoom atual. */
+function placeLine(map, line) {
+  const zoom = map.getZoom();
+  const pixels = L.LineUtil.simplify(line.base.map((p) => map.project(p, zoom)), 1);
+  line.setLatLngs(offsetRight(pixels, LINE_OFFSET).map((p) => map.unproject([p.x, p.y], zoom)));
+}
 
 const DOT_BASE = { radius: 6, color: '#fff', weight: 2, fillOpacity: 1 };
 const dotStyle = (isFav) => ({ ...DOT_BASE, fillColor: isFav ? '#f1c40f' : '#1e6fff' });
@@ -302,7 +311,10 @@ export default function MapScreen() {
     bus.sentidos.forEach((sn) => {
       const pts = trajetos[sn.trajeto];
       if (pts && pts.length) {
-        L.polyline(pts, { color: DIR_COLORS[sn.sentido] || DIR_COLORS[0], weight: 5, opacity: 0.85, interactive: false }).addTo(lineLayerRef.current);
+        const line = L.polyline(pts, { color: DIR_COLORS[sn.sentido] || DIR_COLORS[0], weight: 5, opacity: 0.85, interactive: false });
+        line.base = pts; // traçado original; o desenho é deslocado para o lado (veja placeLine)
+        placeLine(map, line);
+        line.addTo(lineLayerRef.current);
         pts.forEach((pt) => bounds.push(pt));
       }
       sn.paradas.forEach((id) => {
@@ -405,6 +417,7 @@ export default function MapScreen() {
     stopsLayerRef.current = L.layerGroup().addTo(map);
     dotsLayerRef.current = L.layerGroup();
     map.on('zoomend', syncDots);
+    map.on('zoomend', () => lineLayerRef.current?.eachLayer((l) => l.base && placeLine(map, l)));
 
     const geoState = geo.current;
     const markers = markersRef.current;
