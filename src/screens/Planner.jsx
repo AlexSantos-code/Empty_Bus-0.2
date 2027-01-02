@@ -62,6 +62,7 @@ function PlacePicker({ id, label, value, onChange, stops, disabled }) {
   const [addr, setAddr] = useState({ busy: false, msg: '', list: [], done: false });
   const alive = useRef(true);
   useEffect(() => () => { alive.current = false; }, []);
+  const seq = useRef(0); // muda a cada busca, digitação ou escolha: resposta de busca antiga é descartada
 
   const local = useMemo(() => {
     const q = normalize(text);
@@ -69,14 +70,16 @@ function PlacePicker({ id, label, value, onChange, stops, disabled }) {
     return stops.filter((s) => s.norm.includes(q)).slice(0, 6);
   }, [text, stops]);
 
-  const pick = (p) => { onChange(p); setText(''); setAddr({ busy: false, msg: '', list: [], done: false }); };
+  const pick = (p) => { seq.current += 1; onChange(p); setText(''); setAddr({ busy: false, msg: '', list: [], done: false }); };
 
   async function search() {
     const q = text.trim();
+    seq.current += 1;
+    const mine = seq.current;
     if (q.length < 3) return setAddr({ busy: false, msg: 'Digite pelo menos 3 letras para buscar.', list: [], done: false });
     setAddr({ busy: true, msg: 'Buscando endereço…', list: [], done: false });
-    const r = await geocodeAddress(q);
-    if (!alive.current) return;
+    const r = await geocodeAddress(q, { isStale: () => mine !== seq.current });
+    if (!alive.current || mine !== seq.current) return;
     if (!r.ok) return setAddr({ busy: false, msg: GEO_MESSAGES[r.kind] || GEO_MESSAGES.network, list: [], done: false });
     setAddr({ busy: false, msg: r.results.length ? '' : 'Nenhum endereço encontrado na região do Recife.', list: r.results, done: true });
   }
@@ -100,7 +103,7 @@ function PlacePicker({ id, label, value, onChange, stops, disabled }) {
         <input
           id={id} type="text" inputMode="search" autoComplete="off" maxLength={120} value={text}
           placeholder="Parada, terminal ou endereço"
-          onChange={(e) => { setText(e.target.value); if (addr.done || addr.msg) setAddr({ busy: false, msg: '', list: [], done: false }); }}
+          onChange={(e) => { seq.current += 1; setText(e.target.value); if (addr.done || addr.msg) setAddr({ busy: false, msg: '', list: [], done: false }); }}
           onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); search(); } }}
         />
         <button type="button" className="pl-go" id={`${id}-buscar`} onClick={search} disabled={addr.busy} aria-label={`Buscar endereço para ${label.toLowerCase()}`}>
@@ -309,6 +312,8 @@ export default function Planner() {
   }
 
   const selected = result && result.options.find((o) => o.id === selId);
+  // "chegar até": o trecho a pé real (pelas ruas) pode ser maior que o estimado e passar do horário pedido
+  const lateMin = (o) => (result && result.mode === 'arrive' && o.arrive - result.when > 60000 ? Math.ceil((o.arrive - result.when) / 60000) : 0);
 
   // refina os trechos a pé da opção aberta com a rota real pelas ruas
   useEffect(() => {
@@ -401,7 +406,7 @@ export default function Planner() {
                   <li key={o.id}>
                     <button
                       type="button" className={`pl-opt${o.id === selId ? ' on' : ''}`} aria-expanded={o.id === selId} aria-controls={o.id === selId ? 'pl-detalhe' : undefined} onClick={(e) => choose(e, o.id)}
-                      aria-label={`${o.key === 'a-pe' ? 'A pé' : `Linhas ${o.legs.filter((l) => l.type !== 'walk').map(lineName).join(' e ')}`}, ${dur(o.totalMin)}, sai às ${hm(o.depart)}, chega por volta de ${hm(o.arrive)}`}
+                      aria-label={`${o.key === 'a-pe' ? 'A pé' : `Linhas ${o.legs.filter((l) => l.type !== 'walk').map(lineName).join(' e ')}`}, ${dur(o.totalMin)}, sai às ${hm(o.depart)}, chega por volta de ${hm(o.arrive)}${lateMin(o) ? `, ${lateMin(o)} minutos depois do horário pedido` : ''}`}
                     >
                       <span className="pl-top">
                         <b className="pl-dur">{dur(o.totalMin)}</b>
@@ -411,11 +416,17 @@ export default function Planner() {
                       <span className="pl-meta">
                         A pé {meters(o.walkM)}{o.transfers ? ` · ${o.transfers} baldeação` : ''}
                         {(o.tags || []).map((t) => <em key={t} className="pl-tag">{t}</em>)}
+                        {lateMin(o) > 0 && <em className="pl-tag pl-late">Passa do horário</em>}
                       </span>
                     </button>
                     {o.id === selId && (
                       <div className="pl-detail" id="pl-detalhe">
                         <h3>Passo a passo</h3>
+                        {lateMin(o) > 0 && (
+                          <p className="pl-late-msg" id="pl-atraso" role="alert">
+                            Com o trecho a pé pelas ruas, você chegaria cerca de {lateMin(o)} min depois das {hm(result.when)}. Saia mais cedo ou escolha outra opção.
+                          </p>
+                        )}
                         <Steps option={o} />
                         <p className="pl-walkst" id="pl-walkst" role="status">
                           {walk[o.id] === 'loading' ? 'Ajustando o trecho a pé pelas ruas…' : walk[o.id] === 'fail' ? 'Não foi possível traçar o trecho a pé pelas ruas agora; ele está estimado em linha reta.' : ''}

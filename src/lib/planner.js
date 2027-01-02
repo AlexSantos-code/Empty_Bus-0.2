@@ -177,22 +177,20 @@ export function tagOptions(options) {
 
 // ---------- cálculo ----------
 /**
- * plan({ buses, paradas, wait, origin:[lat,lng], dest:[lat,lng], depart:Date })
- * -> { options, reason, closed }
- *   options: até CFG.maxOptions, ordenadas (tempo + penalidade por baldeação); reason (quando vazio): 'no-origin' | 'no-dest' | 'none' | 'closed'
+ * Rotas possíveis entre dois pontos, sem horário: cada `build(depart)` devolve a opção saindo naquele momento,
+ * ou null se alguma linha estiver fora de serviço.
  */
-export function plan({ buses, paradas, wait, origin, dest, depart }) {
-  if (!validPoint(origin) || !validPoint(dest)) return { options: [], reason: 'none', closed: 0 };
+function candidates({ buses, paradas, wait, origin, dest }) {
+  if (!validPoint(origin) || !validPoint(dest)) return { builders: [], oStops: [], dStops: [], invalid: true };
   const index = buildIndex(buses, paradas);
   const oStops = nearStops(index, origin, CFG.accessRadius);
   const dStops = nearStops(index, dest, CFG.accessRadius);
   const straightOD = distanceM(origin, dest);
-  const raw = [];
-  let closed = 0;
+  const builders = [];
 
   // --- só a pé
   if (walkMeters(straightOD) <= CFG.walkOnlyMax) {
-    raw.push(finish({ legs: [walkLeg(origin, dest, 'Origem', 'Destino', straightOD)], id: 'a-pe' }, depart));
+    builders.push((depart) => finish({ legs: [walkLeg(origin, dest, 'Origem', 'Destino', straightOD)], id: 'a-pe' }, depart));
   }
 
   const byPat = (stops) => {
@@ -230,12 +228,13 @@ export function plan({ buses, paradas, wait, origin, dest, depart }) {
   for (const c of directList) {
     const { pat, a, b } = c;
     const w1 = walkLeg(origin, stopPt(index, pat.ids[a.pos]), 'Origem', stopName(index, pat.ids[a.pos]), a.d);
-    const tBoard = addMin(depart, w1.min);
-    const wait1 = waitFor(wait, pat.bus, tBoard);
-    if (!wait1) { closed += 1; continue; }
     const ride = rideLeg(index, pat, a.pos, b.pos);
     const w2 = walkLeg(stopPt(index, pat.ids[b.pos]), dest, stopName(index, pat.ids[b.pos]), 'Destino', b.d);
-    raw.push(finish({ legs: [w1, { ...ride, wait: wait1 }, w2], id: '' }, depart));
+    builders.push((depart) => {
+      const wait1 = waitFor(wait, pat.bus, addMin(depart, w1.min));
+      if (!wait1) return null;
+      return finish({ legs: [w1, { ...ride, wait: wait1 }, w2], id: '' }, depart);
+    });
   }
 
   // --- com 1 baldeação
@@ -277,31 +276,35 @@ export function plan({ buses, paradas, wait, origin, dest, depart }) {
   for (const c of transList) {
     const { p1, a, s, y, h } = c;
     const w1 = walkLeg(origin, stopPt(index, p1.ids[a.pos]), 'Origem', stopName(index, p1.ids[a.pos]), a.d);
-    const wait1 = waitFor(wait, p1.bus, addMin(depart, w1.min));
-    if (!wait1) { closed += 1; continue; }
     const r1 = rideLeg(index, p1, a.pos, s);
-    const legs = [w1, { ...r1, wait: wait1 }];
-    let t = addMin(depart, w1.min + wait1.min + r1.min);
     const sameStop = y.id === p1.ids[s];
+    let change = null; // trecho a pé entre as duas paradas da baldeação
     if (!sameStop && y.d > 15) {
-      const wt = walkLeg(stopPt(index, p1.ids[s]), stopPt(index, y.id), stopName(index, p1.ids[s]), stopName(index, y.id), y.d);
-      legs.push(wt);
-      t = addMin(t, wt.min);
+      change = walkLeg(stopPt(index, p1.ids[s]), stopPt(index, y.id), stopName(index, p1.ids[s]), stopName(index, y.id), y.d);
     } else if (!sameStop) {
       // paradas a menos de 15 m: é a mesma esquina; considera 1 min a pé
-      legs.push({ type: 'walk', from: stopPt(index, p1.ids[s]), to: stopPt(index, y.id), fromLabel: stopName(index, p1.ids[s]), toLabel: stopName(index, y.id), meters: Math.round(walkMeters(y.d)), min: 1, refined: false, coords: [stopPt(index, p1.ids[s]), stopPt(index, y.id)] });
-      t = addMin(t, 1);
+      change = { type: 'walk', from: stopPt(index, p1.ids[s]), to: stopPt(index, y.id), fromLabel: stopName(index, p1.ids[s]), toLabel: stopName(index, y.id), meters: Math.round(walkMeters(y.d)), min: 1, refined: false, coords: [stopPt(index, p1.ids[s]), stopPt(index, y.id)] };
     }
-    const wait2 = waitFor(wait, h.pat.bus, t);
-    if (!wait2) { closed += 1; continue; }
     const r2 = rideLeg(index, h.pat, h.posY, h.posB);
     const w3 = walkLeg(stopPt(index, h.pat.ids[h.posB]), dest, stopName(index, h.pat.ids[h.posB]), 'Destino', h.dD);
-    legs.push({ ...r2, wait: wait2 }, w3);
-    raw.push(finish({ legs, id: '' }, depart));
+    builders.push((depart) => {
+      const wait1 = waitFor(wait, p1.bus, addMin(depart, w1.min));
+      if (!wait1) return null;
+      const t = addMin(depart, w1.min + wait1.min + r1.min + (change ? change.min : 0));
+      const wait2 = waitFor(wait, h.pat.bus, t);
+      if (!wait2) return null;
+      const legs = [w1, { ...r1, wait: wait1 }, ...(change ? [change] : []), { ...r2, wait: wait2 }, w3];
+      return finish({ legs, id: '' }, depart);
+    });
   }
+  return { builders, oStops, dStops };
+}
 
-  // --- ordena; opções com as MESMAS paradas de embarque/desembarque viram uma só, com as outras linhas como alternativas
-  const score = (o) => o.totalMin + o.transfers * CFG.transferPenalty;
+/**
+ * Opções com as MESMAS paradas de embarque/desembarque viram uma só, com as outras linhas como alternativas.
+ * `score` ordena (menor é melhor); `fits(principal, outra)` diz se a outra linha serve como alternativa.
+ */
+function assemble(raw, score, fits = () => true) {
   raw.sort((x, y) => score(x) - score(y));
   const bySig = new Map();
   const options = [];
@@ -309,6 +312,7 @@ export function plan({ buses, paradas, wait, origin, dest, depart }) {
     const sig = o.legs.filter((l) => l.type !== 'walk').map((l) => `${l.boardId}-${l.alightId}`).join('|') || 'a-pe';
     const first = bySig.get(sig);
     if (first) {
+      if (!fits(first, o)) continue;
       o.legs.forEach((l, i) => {
         if (l.type === 'walk') return;
         const main = first.legs[i];
@@ -322,29 +326,93 @@ export function plan({ buses, paradas, wait, origin, dest, depart }) {
     bySig.set(sig, copy);
     options.push(copy);
   }
-  tagOptions(options);
-  let reason = null;
-  if (!options.length) {
-    reason = !oStops.length ? 'no-origin' : !dStops.length ? 'no-dest' : closed > 0 ? 'closed' : 'none';
-  } else if (options.length === 1 && options[0].key === 'a-pe' && (!oStops.length || !dStops.length)) {
-    reason = !oStops.length ? 'no-origin' : 'no-dest';
+  return tagOptions(options);
+}
+
+const emptyReason = (options, { oStops, dStops }, otherwise) => {
+  if (!options.length) return !oStops.length ? 'no-origin' : !dStops.length ? 'no-dest' : otherwise;
+  if (options.length === 1 && options[0].key === 'a-pe' && (!oStops.length || !dStops.length)) return !oStops.length ? 'no-origin' : 'no-dest';
+  return null;
+};
+
+/**
+ * plan({ buses, paradas, wait, origin:[lat,lng], dest:[lat,lng], depart:Date })
+ * -> { options, reason, closed }
+ *   options: até CFG.maxOptions, ordenadas (tempo + penalidade por baldeação); reason (quando vazio): 'no-origin' | 'no-dest' | 'none' | 'closed'
+ */
+export function plan({ depart, ...args }) {
+  const found = candidates(args);
+  if (found.invalid) return { options: [], reason: 'none', closed: 0 };
+  const raw = [];
+  let closed = 0;
+  for (const build of found.builders) {
+    const o = build(depart);
+    if (o) raw.push(o); else closed += 1;
   }
-  return { options, reason, closed };
+  const options = assemble(raw, (o) => o.totalMin + o.transfers * CFG.transferPenalty);
+  return { options, reason: emptyReason(options, found, closed > 0 ? 'closed' : 'none'), closed };
 }
 
 /**
- * Chegar até `arriveBy`: calcula a saída para trás em duas passadas (chuta a duração, refaz com a duração achada)
- * e só mantém as opções que chegam a tempo.
+ * Última saída (minuto a minuto) em que a rota chega até `arriveBy`, sem sair antes de `earliest`; null se não houver.
+ * Em regra, sair mais tarde não faz chegar mais cedo: recua até achar uma saída que serve e depois aproxima por bisseção.
  */
-export function planArriveBy(args, arriveBy) {
-  let dep = addMin(arriveBy, -45);
-  let res = plan({ ...args, depart: dep });
-  for (let k = 0; k < 2 && res.options.length; k += 1) {
-    const best = Math.min(...res.options.map((o) => o.totalMin));
-    dep = addMin(arriveBy, -Math.ceil(best + 2));
-    res = plan({ ...args, depart: dep });
+function latestFit(build, arriveBy, earliest) {
+  let late = arriveBy; // saída que comprovadamente não serve
+  let dep = new Date(Math.max(earliest.getTime(), addMin(arriveBy, -30).getTime()));
+  let open = false; // alguma tentativa encontrou as linhas em serviço
+  for (;;) {
+    const o = build(dep);
+    if (o) {
+      open = true;
+      if (o.arrive <= arriveBy) break;
+    }
+    if (dep <= earliest) return { option: null, open };
+    late = dep;
+    const over = o ? (o.arrive - arriveBy) / 60000 : 0;
+    dep = new Date(Math.max(earliest.getTime(), addMin(dep, -Math.ceil(Math.min(30, Math.max(10, over)))).getTime()));
   }
-  const ok = res.options.filter((o) => o.arrive.getTime() <= arriveBy.getTime() + 60000);
-  if (!ok.length && res.options.length) return { options: [], reason: 'late', closed: res.closed, depart: dep };
-  return { ...res, options: ok, depart: dep };
+  let option = build(dep);
+  while (late - option.depart > 60000) {
+    const mid = addMin(option.depart, Math.floor((late - option.depart) / 120000) || 1);
+    const o = build(mid);
+    if (o && o.arrive <= arriveBy) option = o; else late = mid;
+  }
+  // a espera estimada pode variar de um sentido para outro: confere se há saída ainda mais tarde
+  for (let t = addMin(late, 3); t < arriveBy; t = addMin(t, 3)) {
+    const o = build(t);
+    if (o && o.arrive <= arriveBy) option = o;
+  }
+  return { option, open };
+}
+
+const MAX_LEAD = 6 * 60; // min: não sugere sair mais de 6 h antes do horário pedido
+const MAX_SPREAD = 60; // min: descarta quem obriga a sair muito antes da melhor opção
+
+/**
+ * Chegar até `arriveBy`: para cada rota possível acha a saída mais tarde que ainda chega a tempo.
+ * `now` impede sugerir saída que já passou.
+ */
+export function planArriveBy(args, arriveBy, { now = new Date() } = {}) {
+  const found = candidates(args);
+  if (found.invalid) return { options: [], reason: 'none', closed: 0 };
+  const earliest = new Date(Math.max(Math.ceil(now.getTime() / 60000) * 60000, addMin(arriveBy, -MAX_LEAD).getTime()));
+  const raw = [];
+  let closed = 0;
+  if (earliest < arriveBy) {
+    for (const build of found.builders) {
+      const { option, open } = latestFit(build, addMin(arriveBy, 1), earliest); // 1 min de folga: são estimativas
+      if (option) raw.push(option);
+      else if (!open) closed += 1;
+    }
+  }
+  const lead = (o) => (arriveBy - o.depart) / 60000;
+  const best = Math.min(...raw.map(lead));
+  const options = assemble(
+    raw.filter((o) => lead(o) <= best + MAX_SPREAD),
+    (o) => lead(o) + o.transfers * CFG.transferPenalty,
+    (main, other) => other.depart >= main.depart // só é alternativa se, saindo na mesma hora, também chega a tempo
+  );
+  const allClosed = found.builders.length > 0 && closed === found.builders.length;
+  return { options, reason: emptyReason(options, found, allClosed ? 'closed' : found.builders.length ? 'late' : 'none'), closed };
 }

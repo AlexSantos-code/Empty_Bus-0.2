@@ -101,10 +101,29 @@ test('applyWalk troca o trecho a pé e refaz os totais', () => {
 
 test('chegar até: só opções que chegam a tempo, saída calculada para trás', () => {
   const arriveBy = new Date('2026-12-28T15:00:00Z');
-  const r = planArriveBy({ buses, paradas: P, wait: ok, origin: at('S1'), dest: at('S4') }, arriveBy);
+  const now = new Date('2026-12-28T10:00:00Z');
+  const r = planArriveBy({ buses, paradas: P, wait: ok, origin: at('S1'), dest: at('S4') }, arriveBy, { now });
   assert.ok(r.options.length >= 1);
   r.options.forEach((o) => assert.ok(o.arrive.getTime() <= arriveBy.getTime() + 60000));
-  assert.ok(r.depart.getTime() < arriveBy.getTime());
+  r.options.forEach((o) => assert.ok(o.depart >= now && o.depart < arriveBy));
+});
+
+// linha que sai de hora em hora (nos minutos :00 UTC) e leva alguns minutos de S1 a S4
+const hourly = (bus, when) => ({ minutes: (60 - when.getUTCMinutes()) % 60, reliable: true, headway: 60 });
+
+test('chegar até: com espera longa ainda acha a saída anterior que serve', () => {
+  const args = { buses: [A], paradas: P, wait: hourly, origin: at('S1'), dest: at('S4') };
+  const arriveBy = new Date('2026-12-28T15:05:00Z'); // o ônibus das 15:00 chega tarde: só o das 14:00 serve
+  const r = planArriveBy(args, arriveBy, { now: new Date('2026-12-28T10:00:00Z') });
+  assert.equal(r.options.length, 1);
+  assert.equal(r.options[0].depart.toISOString(), '2026-12-28T14:00:00.000Z');
+});
+
+test('chegar até: não sugere saída que já passou', () => {
+  const args = { buses: [A], paradas: P, wait: hourly, origin: at('S1'), dest: at('S4') };
+  const r = planArriveBy(args, new Date('2026-12-28T15:05:00Z'), { now: new Date('2026-12-28T14:30:00Z') });
+  assert.deepEqual(r.options, []);
+  assert.equal(r.reason, 'late');
 });
 
 test('índice: paradas próximas ordenadas por distância e dentro do raio', () => {

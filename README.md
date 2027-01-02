@@ -4,7 +4,7 @@ Protótipo web/mobile (largura máxima de 430 px) para acompanhar linhas de ôni
 
 > Status: protótipo/demonstração. Linhas, paradas, itinerários e trajetos são **reais** (GTFS do Grande Recife); a lotação é **simulada** e a espera é **estimada** pelos horários do feed. Contas, favoritos, viagem atual e foto ficam no Supabase, com cópia no navegador. Veja [`error.md`](error.md) para os problemas identificados e o andamento das correções.
 >
-> **Versão atual: v0.2.49** · veja o [histórico de versões](#histórico-de-versões).
+> **Versão atual: v0.2.50** · veja o [histórico de versões](#histórico-de-versões).
 >
 > Feito com **Vite + React (JavaScript)**, sem servidor próprio: o navegador fala direto com o Supabase e com os serviços do OpenStreetMap.
 
@@ -205,7 +205,8 @@ As cópias servem para abrir rápido e funcionar sem rede; quando há conexão, 
 
 | Versão | O que mudou |
 |--------|-------------|
-| **v0.2.49** | ✅ Lote 9 (contas): o link do e-mail funciona mesmo depois de um login sem "Manter conectado"; falha na exclusão da conta não apaga mais a foto; sem conexão, a sessão e as cópias locais são mantidas (`error.md` A-27, A-30, A-31). |
+| **v0.2.50** | ✅ Lote 10 (planejador): "Chegar até" acha a última saída que chega a tempo, não sugere horário que já passou e avisa quando a caminhada real estoura o horário; busca de endereço antiga não aparece mais sob texto novo (`error.md` A-28, A-29, A-32). |
+| v0.2.49 | ✅ Lote 9 (contas): o link do e-mail funciona mesmo depois de um login sem "Manter conectado"; falha na exclusão da conta não apaga mais a foto; sem conexão, a sessão e as cópias locais são mantidas (`error.md` A-27, A-30, A-31). |
 | v0.2.48 | 🔍 Só documentação: nova verificação registrada no `error.md` (seção 11). |
 | v0.2.47 | ✅ Lote final (`error.md` 3.7, 3.8, 4.2, 4.3): foto só JPG/PNG/WebP até 15 MB; exclusão de conta exige senha recente no servidor (migração 5); mapa no endereço oficial do OpenStreetMap e provedores configuráveis; metrô e VLT com nomes legíveis. |
 | v0.2.46 | ✅ `error.md` A-20 e A-26: saudação, arquivo exportado e data do relato no horário do Recife; tela da linha cabe em celulares estreitos. |

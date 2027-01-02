@@ -63,6 +63,7 @@ Gravidade: 🔴 alta · 🟠 média · 🟡 baixa
 | v0.2.47 | ✅ Lote final (seção 10): 3.7 e nomes legíveis; 3.8, 4.2 e 4.3 com o código pronto e passos do dono pendentes; 3.5 depende do painel |
 | v0.2.48 | 🔍 Nova verificação depois do lote final (seção 11): A-27 a A-38 registrados; A-23 reaberto. Só documentação |
 | v0.2.49 | ✅ Lote 9 (contas): A-27, A-30 e A-31 corrigidos |
+| v0.2.50 | ✅ Lote 10 (planejador): A-28, A-29 e A-32 corrigidos |
 |--------|--------|
 | `js/auth.js` | `src/lib/auth.js` (+ `AuthContext.jsx`) |
 | `js/login.js` | `src/screens/Login.jsx` |
@@ -668,13 +669,15 @@ Revisão independente do código mais testes de cenários não cobertos antes (s
 - Cenário: errar a senha com a caixa desmarcada, pedir o link e abri-lo em aba nova: o verificador ficou no `sessionStorage` e o link não conclui. O cadastro usa o mesmo caminho.
 - Solução: gravar o verificador (`code-verifier`) sempre no `localStorage`.
 
-**A-28 · ALTO · planejador · ⏳ pendente · comprovado**
+**A-28 · ALTO · planejador · ✅ v0.2.50 · comprovado**
+- Feito: para cada rota é procurada a última saída que ainda chega a tempo (folga de 1 min). Em 894 consultas com dados reais, os falsos "não há opção" foram de 205 para 0; em 7 ainda existe uma saída alguns minutos mais tarde que a sugerida.
 - Problema: "Chegar até" diz que não há opção quando há.
 - Local: `src/lib/planner.js` (`planArriveBy`)
 - Cenário: Joana Bezerra → Cajueiro Seco, chegar até 10h de 30/12: responde que nada chega a tempo, mas saindo 125 min antes chega às 09:55. O revisor mediu 193 falsos "não há" em 1.350 consultas (14%).
 - Solução: testar saídas progressivamente mais cedo e manter tudo o que chega a tempo.
 
-**A-29 · ALTO · planejador · ⏳ pendente · comprovado**
+**A-29 · ALTO · planejador · ✅ v0.2.50 · comprovado**
+- Feito: não sugere saída anterior a agora; se o trecho a pé pelas ruas passar do horário pedido, a opção é marcada "Passa do horário", com o atraso em minutos.
 - Problema: "Chegar até" sugere saída que já passou e não reconfere depois da rota a pé real.
 - Local: `src/lib/planner.js` (`planArriveBy`, `applyWalk`)
 - Cenário: às 15:00, pedir chegada até 15:10 mostra "13:10 → ~15:08". O revisor também mostrou opção passando 9,7 min do prazo quando a caminhada real é maior que a estimada.
@@ -694,7 +697,8 @@ Revisão independente do código mais testes de cenários não cobertos antes (s
 - Cenário: abrir com token vencido e Supabase sem resposta: tela de login e cópias de favoritos e foto apagadas.
 - Solução: não chamar `purgeLocalData` quando `getSession` falhar.
 
-**A-32 · MÉDIO · planejador · ⏳ pendente · no código (e reproduzido pelo revisor)**
+**A-32 · MÉDIO · planejador · ✅ v0.2.50 · no código (e reproduzido pelo revisor)**
+- Feito: só a resposta da busca mais recente preenche a lista; digitar ou escolher descarta a anterior.
 - Problema: Resposta de uma busca de endereço antiga aparece sob um texto novo.
 - Local: `src/screens/Planner.jsx` (`PlacePicker.search`)
 - Cenário: buscar um endereço e digitar outro antes da resposta: a sugestão antiga aparece e dá para escolher o ponto errado.
@@ -743,11 +747,13 @@ Endereços inválidos na barra (11 casos), 60 trocas rápidas de tela, armazenam
 | Lote | Itens | Risco |
 |---|---|---|
 | 9 ✅ v0.2.49 | A-27, A-30, A-31 (contas) | médio |
-| 10 | A-28, A-29, A-32 (planejador) | médio |
+| 10 ✅ v0.2.50 | A-28, A-29, A-32 (planejador) | médio |
 | 11 | A-33 a A-38 | baixo |
 
 Não testado: Supabase real, e-mails, Vercel, aparelho físico e Safari.
 
 **v0.2.49 (lote 9):** 124 verificações no navegador (390 e 1440 px, claro e escuro) com Supabase simulado, sem erro no console; 47 testes JavaScript.
+
+**v0.2.50 (lote 10):** 49 testes JavaScript; 48 verificações novas no navegador (280, 390 e 1280 px, claro e escuro) e 90 do planejador, sem erro no console, com serviços externos simulados.
 
 **Sugestão M-06 (aguarda autorização):** em feriado ou dia especial, o planejador diz "Tente outro horário" mesmo quando nenhum horário do dia serve (ex.: 31/12, com linhas que só rodam em dias úteis). Sugerir outro dia e avisar que a data tem horário especial.
