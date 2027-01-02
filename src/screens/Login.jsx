@@ -1,6 +1,6 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { PasswordField, TextField } from '../components/Fields.jsx';
-import { BACKEND_OK, takeNotice } from '../lib/auth.js';
+import { BACKEND_OK, subscribe, takeNotice } from '../lib/auth.js';
 import { useAuth } from '../lib/AuthContext.jsx';
 
 const NO_BACKEND_MSG = 'O servidor de contas não está configurado neste ambiente.';
@@ -10,6 +10,11 @@ export default function Login() {
   const { login, register, requestPasswordReset } = useAuth();
   const [tab, setTab] = useState('login'); // 'login' | 'register' | 'forgot'
   const [message, setMessage] = useState(() => (BACKEND_OK ? takeNotice() : NO_BACKEND_MSG));
+  // aviso que chegou depois de a tela abrir
+  useEffect(() => subscribe(() => {
+    const n = takeNotice();
+    if (n) setMessage(n);
+  }), []);
   const [busy, setBusy] = useState(null); // 'login' | 'register' | 'forgot' | null
   const [forgotError, setForgotError] = useState('');
   const forgotForm = useRef();

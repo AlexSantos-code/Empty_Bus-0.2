@@ -80,13 +80,16 @@ export const leaveRide = (userId) => guard(async () => {
 // ---------- foto de perfil (bucket privado "avatars", um arquivo por usuário) ----------
 const photoPath = (userId) => `${userId}/foto.jpg`;
 
-/** A foto da conta como Blob, ou null se não tiver. */
+const isMissingFile = (e) => String(e?.statusCode) === '404' || e?.status === 404 || /object not found/i.test(e?.message || '');
+
+/** A foto da conta como Blob, ou null se não tiver (inclusive se o perfil apontar para um arquivo que já não existe). */
 export const downloadPhoto = (userId) => guard(async () => {
   const { data: row, error: rowError } = await supabase.from('profiles').select('photo_path').eq('id', userId).maybeSingle();
   if (rowError) return fail(rowError);
   if (!row?.photo_path) return done(null);
   const { data, error } = await supabase.storage.from('avatars').download(row.photo_path);
-  return error ? fail(error) : done(data);
+  if (error) return isMissingFile(error) ? done(null) : fail(error);
+  return done(data);
 });
 
 export const uploadPhoto = (userId, blob) => guard(async () => {
@@ -131,10 +134,22 @@ export const exportAll = (userId) => guard(async () => {
 /**
  * Exclui a conta: primeiro o arquivo da foto (pela API do Storage, para não deixar arquivo órfão),
  * depois a função delete_my_account do banco, que apaga o usuário e, em cascata, todo o resto.
+ * Se a função falhar, a foto é devolvida à conta (ou, se não der, o perfil deixa de apontar para ela).
  */
 export const deleteAccount = (userId) => guard(async () => {
+  const backup = await downloadPhoto(userId);
   const removed = await supabase.storage.from('avatars').remove([photoPath(userId)]);
   if (removed.error) return fail(removed.error);
-  const { error } = await supabase.rpc('delete_my_account');
-  return error ? fail(error) : done();
+  const { error } = await guard(async () => supabase.rpc('delete_my_account'));
+  if (!error) return done();
+  await restorePhoto(userId, backup.data);
+  return fail(error);
 });
+
+async function restorePhoto(userId, blob) {
+  // a resposta pode ter se perdido com a conta já excluída: só devolve a foto se a conta ainda existir
+  const who = await guard(async () => supabase.auth.getUser());
+  if (who.error) return;
+  if (blob && (await uploadPhoto(userId, blob)).ok) return;
+  await guard(async () => supabase.from('profiles').update({ photo_path: null }).eq('id', userId));
+}

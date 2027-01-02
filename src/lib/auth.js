@@ -7,7 +7,7 @@
  * Quem usa na interface é o AuthProvider (src/lib/AuthContext.jsx).
  */
 import * as Cloud from './cloud.js';
-import { BACKEND_OK, clearAuthLeftovers, clearStoredSession, setRemember, supabase } from './supabase.js';
+import { BACKEND_OK, clearAuthLeftovers, detachStoredSession, hasStoredSession, setRemember, supabase } from './supabase.js';
 
 export const HOME_PAGE = '#inicio';
 export { BACKEND_OK };
@@ -141,7 +141,13 @@ export async function init() {
 
   if (user && readRecovery() === user.id) setRecovery(true, user.id);
 
-  purgeLocalData(user?.id ?? null); // cópias de contas antigas ou de quem saiu não ficam no aparelho
+  // Sessão guardada mas sem usuário = o servidor não respondeu para renová-la (se ele a recusasse, o supabase-js
+  // a apagaria): as cópias locais ficam, e a sessão volta sozinha quando houver conexão.
+  if (!user && hasStoredSession()) {
+    notice = notice || 'Sem conexão com o servidor. Sua sessão foi mantida: tente recarregar quando a internet voltar.';
+    emit(); // a resposta pode demorar mais que a abertura da tela (ver main.jsx): o login já montado precisa saber
+  }
+  else purgeLocalData(user?.id ?? null); // cópias de contas antigas ou de quem saiu não ficam no aparelho
 
   // confere em segundo plano se a conta ainda existe no servidor (sem travar a primeira tela nem deslogar offline)
   if (user) {
@@ -193,9 +199,10 @@ export async function login({ email, password, remember }) {
   if (!supabase) return noBackend;
 
   setRemember(remember);
-  clearStoredSession(); // evita herdar o lugar de uma sessão antiga ("manter conectado" diferente)
+  const restoreSession = detachStoredSession(); // evita herdar o lugar de uma sessão antiga ("manter conectado" diferente)
   const { data, error } = await supabase.auth.signInWithPassword({ email: mail, password });
   if (error) {
+    if (isNetwork(error) || isRate(error) || error.status >= 500) restoreSession(); // falha do servidor não desloga
     if (error.code === 'email_not_confirmed')
       return { ok: false, errors: { form: 'Confirme seu e-mail antes de entrar. Procure a mensagem que enviamos (e a caixa de spam).' } };
     if (error.code === 'invalid_credentials' || error.status === 400)

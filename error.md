@@ -62,6 +62,7 @@ Gravidade: 🔴 alta · 🟠 média · 🟡 baixa
 | v0.2.46 | ✅ A-20 (data e saudação no fuso do Recife) e A-26 (tela da linha em telas estreitas) |
 | v0.2.47 | ✅ Lote final (seção 10): 3.7 e nomes legíveis; 3.8, 4.2 e 4.3 com o código pronto e passos do dono pendentes; 3.5 depende do painel |
 | v0.2.48 | 🔍 Nova verificação depois do lote final (seção 11): A-27 a A-38 registrados; A-23 reaberto. Só documentação |
+| v0.2.49 | ✅ Lote 9 (contas): A-27, A-30 e A-31 corrigidos |
 |--------|--------|
 | `js/auth.js` | `src/lib/auth.js` (+ `AuthContext.jsx`) |
 | `js/login.js` | `src/screens/Login.jsx` |
@@ -660,7 +661,8 @@ Melhorias M-01 a M-05 ficam fora dos lotes até serem autorizadas. Itens não re
 
 Revisão independente do código mais testes de cenários não cobertos antes (servidores simulados). **Nada foi corrigido.** "Comprovado" = reproduzido em execução; "no código" = só lido.
 
-**A-27 · ALTO · contas · ⏳ pendente · no código (e reproduzido pelo revisor)**
+**A-27 · ALTO · contas · ✅ v0.2.49 · no código (e reproduzido pelo revisor)**
+- Feito: o verificador PKCE é gravado sempre no `localStorage`.
 - Problema: "Esqueci minha senha" pode falhar depois de uma tentativa de login sem "Manter conectado".
 - Local: `src/lib/supabase.js` (`storage.setItem`), `src/lib/auth.js`
 - Cenário: errar a senha com a caixa desmarcada, pedir o link e abri-lo em aba nova: o verificador ficou no `sessionStorage` e o link não conclui. O cadastro usa o mesmo caminho.
@@ -678,13 +680,15 @@ Revisão independente do código mais testes de cenários não cobertos antes (s
 - Cenário: às 15:00, pedir chegada até 15:10 mostra "13:10 → ~15:08". O revisor também mostrou opção passando 9,7 min do prazo quando a caminhada real é maior que a estimada.
 - Solução: descartar saídas anteriores a agora; depois de `applyWalk`, recalcular ou avisar o atraso.
 
-**A-30 · ALTO · contas · ⏳ pendente · no código (e reproduzido pelo revisor)**
+**A-30 · ALTO · contas · ✅ v0.2.49 · no código (e reproduzido pelo revisor)**
+- Feito: foto ausente conta como "sem foto"; se a exclusão falhar, a foto volta para a conta (ou o perfil deixa de apontar para ela).
 - Problema: Se a exclusão da conta falha, a foto já foi apagada e "Exportar meus dados" passa a falhar.
 - Local: `src/lib/cloud.js` (`deleteAccount`, `downloadPhoto`)
 - Cenário: a remoção da foto funciona e `delete_my_account` falha (rede ou recusa). A migração 5 da v0.2.47 cria mais um motivo de recusa: **corrigir antes de levar à produção.**
 - Solução: tratar arquivo ausente como "sem foto" e limpar `photo_path` quando a exclusão falhar.
 
-**A-31 · MÉDIO · contas · ⏳ pendente · no código (e reproduzido pelo revisor)**
+**A-31 · MÉDIO · contas · ✅ v0.2.49 · no código (e reproduzido pelo revisor)**
+- Feito: com a sessão guardada e o servidor sem resposta, as cópias locais ficam e o login avisa; tentar entrar sem rede não apaga mais a sessão.
 - Problema: Sessão vencida com o servidor inacessível cai no login e apaga as cópias locais.
 - Local: `src/lib/auth.js` (início)
 - Cenário: abrir com token vencido e Supabase sem resposta: tela de login e cópias de favoritos e foto apagadas.
@@ -738,8 +742,12 @@ Endereços inválidos na barra (11 casos), 60 trocas rápidas de tela, armazenam
 ### 11.2 Lotes propostos (aguardam autorização)
 | Lote | Itens | Risco |
 |---|---|---|
-| 9 | A-27, A-30, A-31 (contas) | médio |
+| 9 ✅ v0.2.49 | A-27, A-30, A-31 (contas) | médio |
 | 10 | A-28, A-29, A-32 (planejador) | médio |
 | 11 | A-33 a A-38 | baixo |
 
 Não testado: Supabase real, e-mails, Vercel, aparelho físico e Safari.
+
+**v0.2.49 (lote 9):** 124 verificações no navegador (390 e 1440 px, claro e escuro) com Supabase simulado, sem erro no console; 47 testes JavaScript.
+
+**Sugestão M-06 (aguarda autorização):** em feriado ou dia especial, o planejador diz "Tente outro horário" mesmo quando nenhum horário do dia serve (ex.: 31/12, com linhas que só rodam em dias úteis). Sugerir outro dia e avisar que a data tem horário especial.

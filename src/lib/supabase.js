@@ -34,7 +34,9 @@ const storage = {
   },
   setItem(k, v) {
     try {
-      const useLocal = sessionStorage.getItem(k) !== null ? false : localStorage.getItem(k) !== null ? true : remember;
+      // o verificador PKCE precisa existir na aba aberta pelo link do e-mail: vai sempre para o localStorage
+      const useLocal = k.endsWith('-code-verifier') ? true
+        : sessionStorage.getItem(k) !== null ? false : localStorage.getItem(k) !== null ? true : remember;
       (useLocal ? localStorage : sessionStorage).setItem(k, v);
       (useLocal ? sessionStorage : localStorage).removeItem(k);
     } catch { /* navegador sem armazenamento: a sessão vale só até recarregar */ }
@@ -44,6 +46,21 @@ const storage = {
   },
 };
 export const clearStoredSession = () => storage.removeItem(SESSION_KEY);
+/** Há uma sessão guardada neste aparelho (mesmo que o servidor não tenha respondido agora)? */
+export const hasStoredSession = () => storage.getItem(SESSION_KEY) !== null;
+/** Tira a sessão guardada antes de um novo login e devolve como recolocá-la se o servidor não responder. */
+export const detachStoredSession = () => {
+  let raw = null;
+  let area = null;
+  try {
+    area = [sessionStorage, localStorage].find((a) => a.getItem(SESSION_KEY) !== null) || null;
+    raw = area?.getItem(SESSION_KEY) ?? null;
+  } catch { /* sem armazenamento */ }
+  clearStoredSession();
+  return () => {
+    try { if (raw !== null) area.setItem(SESSION_KEY, raw); } catch { /* ignora */ }
+  };
+};
 /** Ao sair: apaga também os verificadores PKCE que sobraram de pedidos de e-mail não concluídos. */
 export const clearAuthLeftovers = () => {
   try {
